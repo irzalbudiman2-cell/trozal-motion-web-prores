@@ -66,6 +66,8 @@ jobs:
 
       - name: Verify Canvas 3D motion paths, per-object interpolation and 3-axis orbit
         run: node tests/canvas-3d-animation-system.browser.cjs
+      - name: Exercise CANVAS 3D shadow map controls and Scene JSON in Chromium
+        run: node tests/canvas-3d-shadow-map-controls.browser.cjs
 
       - name: Verify Hybrid Canvas, bitrate, Ollama and GPU health regression guards
         run: |
