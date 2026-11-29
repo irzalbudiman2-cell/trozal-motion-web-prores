@@ -57,6 +57,7 @@ function glbFixture() {
 
  const obj='o Triangle\nv -1 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n';
  await page.locator('#t3dMultiFile').setInputFiles({name:'triangle.obj',mimeType:'text/plain',buffer:Buffer.from(obj)});
+ await page.waitForFunction(()=>document.querySelectorAll('#t3dMultiPreview canvas').length===1);
  await page.waitForFunction(()=>!document.getElementById('t3dMultiApply').disabled);
  assert.equal(await page.locator('#t3dMultiPreview canvas').count(),1,'Model must have a visual preview before Apply.');
  await page.locator('#t3dMultiApply').click();

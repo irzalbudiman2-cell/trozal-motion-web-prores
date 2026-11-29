@@ -48,6 +48,7 @@ function glbFixture(){
   await page.waitForFunction(()=>document.getElementById('t3dMultiStatus').textContent.includes('Validasi berhasil · JSON.'));
   await page.locator('#t3dMultiApply').click();
   await page.waitForFunction(()=>TROZAL_CANVAS_3D.getProject().skeletalAssets?.length===1);
+  await page.locator('#t3dMultiClose').click();
   assert.ok(result.project.objects.some(o=>o.skeletal),'Scene objects must retain skeletal primitive references.');
   assert.equal(result.clipValue,'0');assert.equal(result.clipOptions,3,'One placeholder plus two animation clips should be available.');
   await page.locator('#trozal3DSkeletalBlendClip').selectOption('1');
@@ -56,6 +57,13 @@ function glbFixture(){
   assert.equal(blendState.asset.blendClip,1,'Secondary clip selection must persist in Scene JSON.');
   assert.equal(blendState.asset.blendWeight,.5,'Clip blend weight must persist in Scene JSON.');
   assert.equal(blendState.weight,'50%');assert.equal(blendState.api,'function');
+  await page.locator('#trozal3DSkeletalClip').selectOption('1');
+  await page.locator('#trozal3DSkeletalTransitionTarget').selectOption('0');
+  await page.locator('#trozal3DSkeletalTransitionDuration').fill('1.2');
+  await page.locator('#trozal3DSkeletalTransitionEasing').selectOption('ease-in-out');
+  await page.locator('#trozal3DSkeletalTransitionApply').click();
+  const transitionState=await page.evaluate(()=>TROZAL_CANVAS_3D.getProject().skeletalAssets[0].transition);
+  assert.deepEqual(transitionState,{fromClip:1,toClip:0,startTime:0,duration:1.2,easing:'ease-in-out'});
   assert.ok(result.skinInfo.includes('GPU skinning'));
   assert.ok(Math.abs(result.pose0)<1e-5&&Math.abs(result.poseMid-.5)<1e-4,'Animation must update joint matrices across the clip.');
   const glState=await page.evaluate(()=>{const c=document.getElementById('trozal3DCanvas'),gl=c.getContext('webgl2');gl.finish();return {error:gl.getError(),width:c.width,height:c.height};});
