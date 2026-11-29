@@ -268,12 +268,12 @@ function gpuEnvironmentBindGroup(){
 }
 function drawGPU(time,force){
  const g=state.gpu;if(!g)return;if(!force&&performance.now()-state.lastDraw<1000/state.fps)return;state.lastDraw=performance.now();
- const c=g.canvas,cam=camera(c.width,c.height),pv=mul(cam.proj,cam.view),enc=g.device.createCommandEncoder(),light=state.lights?.[0]||{x:-3,y:4,z:4},eye=[Number(light.x)||-3,Number(light.y)||4,Number(light.z)||4],lightPV=mul(orthographic(7,1,.1,40),lookAt(eye,[0,0,0]));
+ const c=g.canvas,cam=camera(c.width,c.height),pv=mul(cam.proj,cam.view),enc=g.device.createCommandEncoder(),light=state.lights?.[0]||{x:-3,y:4,z:4},eye=[Number(light.x)||-3,Number(light.y)||4,Number(light.z)||4],lightPV=mul(orthographic(7,1,.1,40),lookAt(eye,[0,0,0])),depthBias=ident();depthBias[10]=.5;depthBias[14]=.5;const lightDepthPV=mul(depthBias,lightPV);
  gpuShadowUniform(lightPV);
  if(state.shadowMapSettings.enabled&&g.shadowView){
   const shadowPass=enc.beginRenderPass({colorAttachments:[],depthStencilAttachment:{view:g.shadowView,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}});
   shadowPass.setPipeline(g.shadowDepthPipeline);
-  state.objects.forEach(o=>{if(o.skeletal)return;const m=model(o,time),mesh=gpuMesh(o.meshData?'mesh:'+o.id:o.type,o.meshData),bind=gpuWrite('__shadow_'+o.id,m,mul(lightPV,m),cam,o,false);shadowPass.setBindGroup(0,bind);shadowPass.setVertexBuffer(0,mesh.buffer);shadowPass.draw(mesh.count);});
+  state.objects.forEach(o=>{if(o.skeletal)return;const m=model(o,time),mesh=gpuMesh(o.meshData?'mesh:'+o.id:o.type,o.meshData),bind=gpuWrite('__shadow_'+o.id,m,mul(lightDepthPV,m),cam,o,false);shadowPass.setBindGroup(0,bind);shadowPass.setVertexBuffer(0,mesh.buffer);shadowPass.draw(mesh.count);});
   shadowPass.end();
  }
  const pass=enc.beginRenderPass({colorAttachments:[{view:g.context.getCurrentTexture().createView(),clearValue:(()=>{const bg=environmentClear().clear;return {r:bg[0],g:bg[1],b:bg[2],a:1};})(),loadOp:'clear',storeOp:'store'}],depthStencilAttachment:{view:g.depthView,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'discard'}});
