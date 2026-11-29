@@ -293,6 +293,9 @@ jobs:
       - name: Verify CANVAS 3D WebGPU image texture pipeline
         run: node tests/canvas-3d-webgpu-textures.test.cjs
 
+      - name: Verify CANVAS 3D WebGPU HDRI environment pipeline
+        run: node tests/canvas-3d-webgpu-hdri.test.cjs
+
       - name: Test procedural organic creature generator and editable anatomy
         run: node tests/canvas-3d-organic.browser.cjs
 
