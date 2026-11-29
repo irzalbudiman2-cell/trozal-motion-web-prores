@@ -36,5 +36,5 @@ const objectUniformStart = source.indexOf('function gpuWrite(key,m,mvp,cam,o,fla
 const objectUniformEnd = source.indexOf('function gpuMesh(', objectUniformStart);
 assert.ok(objectUniformStart >= 0 && objectUniformEnd > objectUniformStart, 'Per-object GPU uniform writer must exist.');
 const objectUniformWriter = source.slice(objectUniformStart, objectUniformEnd);
-assert.ok(objectUniformWriter.includes('d[79]=state.hdriDataUrl?clamp(state.hdriIntensity,0,3):0'), 'HDRI intensity must be written to the per-object uniform consumed by the material shader.');
+assert.ok(objectUniformWriter.includes('d[79]=state.hdriEnabled&&state.hdriDataUrl?clamp(state.hdriIntensity,0,3):0'), 'HDRI intensity must be written to the per-object uniform consumed by the material shader.');
 console.log('OLLAMA CANVAS 3D WebGPU HDRI environment guards passed.');

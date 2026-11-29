@@ -13,7 +13,7 @@ const shaderChecks = [
   ['@group(1) @binding(1) var colorSampler: sampler', 'WGSL sampler binding'],
   ['@location(2) uv: vec2<f32>', 'WGSL UV input/output'],
   ['textureSample(colorTexture,colorSampler,i.uv)', 'fragment texture sampling'],
-  ['let ambient=u.color.rgb*(0.28+0.16*u.viewPos.w)', 'ambient light baseline']
+  ['let ambient=u.color.rgb*(0.28+0.16*max(u.viewPos.w,0.0))*step(0.0,u.viewPos.w)', 'ambient light baseline']
 ];
 for (const [needle, label] of shaderChecks) assert.ok(shader.includes(needle), 'Missing '+label+'.');
 
