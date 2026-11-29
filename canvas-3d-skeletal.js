@@ -260,6 +260,17 @@ function computeBlendedPose(asset,clipA,timeA,clipB,timeB,weight){
  const blended=a.map((trs,index)=>({translation:trs.translation.map((v,k)=>v+(b[index].translation[k]-v)*w),scale:trs.scale.map((v,k)=>v+(b[index].scale[k]-v)*w),rotation:quatSlerp(trs.rotation,b[index].rotation,w)}));
  return poseFromTRS(asset,blended);
 }
+function computeTransitionPose(asset,fromClip,toClip,time,startTime,duration,easing='smoothstep'){
+ const start=Math.max(0,Number(startTime)||0),span=Math.max(0,Number(duration)||0),now=Math.max(0,Number(time)||0);
+ if(now<start)return computePose(asset,fromClip,now);
+ if(span<=1e-6||now>=start+span)return computePose(asset,toClip,now);
+ let p=Math.max(0,Math.min(1,(now-start)/span));
+ if(easing==='ease-in')p=p*p;
+ else if(easing==='ease-out')p=1-(1-p)*(1-p);
+ else if(easing==='ease-in-out')p=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+ else if(easing==='smoothstep')p=p*p*(3-2*p);
+ return computeBlendedPose(asset,fromClip,now,toClip,now,p);
+}
 function boundsAndRoot(asset){
  let low=[Infinity,Infinity,Infinity],high=[-Infinity,-Infinity,-Infinity],count=0;
  const worlds=worldMatrices(asset.nodes,asset.nodes.map(n=>n.matrix||composeTRS(n.translation,n.rotation,n.scale)));
@@ -321,7 +332,7 @@ function sanitizeAsset(raw){
   return {name:String(a.name||('Animation '+(i+1))),start,duration,samplers:normalizedSamplers,channels:normalizedChannels};
  });
  const rootTransform=Array.isArray(raw.rootTransform)&&raw.rootTransform.length===16?raw.rootTransform.map(Number):identity();finiteArray(rootTransform,'root transform',16);
- return {version:1,id:String(raw.id||('skeletal-'+Math.random().toString(36).slice(2,10))),name:String(raw.name||'Imported Skeletal Model').slice(0,96),nodes,skins,primitives,animations,activeClip:Number.isInteger(raw.activeClip)&&raw.activeClip>=0&&raw.activeClip<animations.length?raw.activeClip:0,blendClip:Number.isInteger(raw.blendClip)&&raw.blendClip>=0&&raw.blendClip<animations.length?raw.blendClip:-1,blendWeight:Math.max(0,Math.min(1,Number.isFinite(Number(raw.blendWeight))?Number(raw.blendWeight):0)),rootTransform,bounds:raw.bounds||null,warnings:Array.isArray(raw.warnings)?raw.warnings.map(String):[]};
+ return {version:1,id:String(raw.id||('skeletal-'+Math.random().toString(36).slice(2,10))),name:String(raw.name||'Imported Skeletal Model').slice(0,96),nodes,skins,primitives,animations,activeClip:Number.isInteger(raw.activeClip)&&raw.activeClip>=0&&raw.activeClip<animations.length?raw.activeClip:0,blendClip:Number.isInteger(raw.blendClip)&&raw.blendClip>=0&&raw.blendClip<animations.length?raw.blendClip:-1,blendWeight:Math.max(0,Math.min(1,Number.isFinite(Number(raw.blendWeight))?Number(raw.blendWeight):0)),transition:(raw.transition&&Number.isInteger(raw.transition.fromClip)&&raw.transition.fromClip>=0&&raw.transition.fromClip<animations.length&&Number.isInteger(raw.transition.toClip)&&raw.transition.toClip>=0&&raw.transition.toClip<animations.length&&raw.transition.fromClip!==raw.transition.toClip&&Number.isFinite(Number(raw.transition.startTime))&&Number.isFinite(Number(raw.transition.duration))&&Number(raw.transition.startTime)>=0&&Number(raw.transition.duration)>=0)?{fromClip:raw.transition.fromClip,toClip:raw.transition.toClip,startTime:Number(raw.transition.startTime),duration:Math.min(30,Number(raw.transition.duration)),easing:['linear','ease-in','ease-out','ease-in-out','smoothstep'].includes(raw.transition.easing)?raw.transition.easing:'smoothstep'}:null,rootTransform,bounds:raw.bounds||null,warnings:Array.isArray(raw.warnings)?raw.warnings.map(String):[]};
 }
 async function parseFiles(files,rootFile){
  const {json,buffers}=await readContainer(files,rootFile);if(!Array.isArray(json.skins)||!json.skins.length)return null;const read=accessorReader(json,buffers),nodes=buildNodes(json),skins=buildSkins(json,read);
@@ -333,5 +344,5 @@ async function parseFiles(files,rootFile){
  Object.assign(asset,boundsAndRoot(asset));
  return sanitizeAsset(asset);
 }
-return {parseFiles,computePose,computeBlendedPose,sanitizeAsset,limits:{maxFileBytes:MAX_FILE_BYTES,maxNodes:MAX_NODES,maxJoints:MAX_JOINTS,maxVertices:MAX_VERTICES}};
+return {parseFiles,computePose,computeBlendedPose,computeTransitionPose,sanitizeAsset,limits:{maxFileBytes:MAX_FILE_BYTES,maxNodes:MAX_NODES,maxJoints:MAX_JOINTS,maxVertices:MAX_VERTICES}};
 });
