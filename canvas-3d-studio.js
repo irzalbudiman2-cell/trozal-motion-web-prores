@@ -137,7 +137,7 @@ const GPU_SHADOW_WGSL=[
 'struct Out { @builtin(position) position: vec4<f32>, @location(0) uv: vec2<f32>, @location(1) fade: f32 };',
 '@vertex fn vsShadow(@location(0) p: vec3<f32>, @location(1) uv: vec3<f32>) -> Out { var o: Out; o.position=u.mvp*vec4<f32>(p,1.0); o.uv=uv.xy; o.fade=uv.z; return o; }',
 '@fragment fn fsShadow(i:Out)->@location(0) vec4<f32>{let d=length((i.uv-vec2<f32>(0.5))*2.0);let edge=1.0-smoothstep(0.18+u.material.x*0.55,1.0,d);let core=1.0-smoothstep(0.0,0.42+u.material.x*0.28,d);let a=clamp(u.color.a*i.fade*edge*(0.28+0.72*core),0.0,0.72);return vec4<f32>(0.0,0.0,0.0,a);}'
-].join('\\n');
+].join('\n');
 function gpuWriteShadow(mvp,cam){const g=state.gpu,r=gpuUniform('__contact_shadow__'),d=new Float32Array(84);d.set(mvp,0);d.set(ident(),16);d.set([1,0,0,0],32);d.set([0,1,0,0],36);d.set([0,0,1,0],40);d.set([0,0,0,clamp(state.contactShadows.intensity,0,1)*.68],44);d.set([...cam.eye,state.light],48);d.set([0,0,0,0],52);d.set([0,0,0,0],56);d.set([0,0,0,0],60);d.set([0,0,0,0],64);d.set([0,0,0,0],68);d.set([0,0,0,0],72);d.set([0,0,0,0],76);d.set([clamp(state.contactShadows.softness,.15,1),0,0,0],80);g.device.queue.writeBuffer(r.buffer,0,d);return r.bindGroup;}
 \nconst GPU_WGSL=[
 'struct U { mvp: mat4x4<f32>, model: mat4x4<f32>, n0: vec4<f32>, n1: vec4<f32>, n2: vec4<f32>, color: vec4<f32>, viewPos: vec4<f32>, lp0: vec4<f32>, lp1: vec4<f32>, lp2: vec4<f32>, lc0: vec4<f32>, lc1: vec4<f32>, lc2: vec4<f32>, power: vec4<f32>, material: vec4<f32> };',
