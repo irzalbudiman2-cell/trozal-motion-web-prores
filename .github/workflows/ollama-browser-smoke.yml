@@ -68,6 +68,10 @@ jobs:
         run: node tests/canvas-3d-animation-system.browser.cjs
       - name: Exercise CANVAS 3D shadow map controls and Scene JSON in Chromium
         run: node tests/canvas-3d-shadow-map-controls.browser.cjs
+      - name: Exercise universal Ambient and HDRI controls and Scene JSON in Chromium
+        run: |
+          node --check tests/canvas-3d-universal-lighting.browser.cjs
+          node tests/canvas-3d-universal-lighting.browser.cjs
 
       - name: Verify Hybrid Canvas, bitrate, Ollama and GPU health regression guards
         run: |
