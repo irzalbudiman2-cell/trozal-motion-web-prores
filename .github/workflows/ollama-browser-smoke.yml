@@ -295,6 +295,11 @@ jobs:
 
       - name: Verify CANVAS 3D WebGPU HDRI environment pipeline
         run: node tests/canvas-3d-webgpu-hdri.test.cjs
+      - name: Verify CANVAS 3D Stage 7C directional shadow geometry
+        run: |
+          node --check canvas-3d-studio.js
+          node --check tests/canvas-3d-shadow-depth.test.cjs
+          node tests/canvas-3d-shadow-depth.test.cjs
 
       - name: Test procedural organic creature generator and editable anatomy
         run: node tests/canvas-3d-organic.browser.cjs
