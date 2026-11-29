@@ -21,6 +21,7 @@ const checks=[
  ['WebGPU shadow group is bound in material pass','pass.setBindGroup(3,g.shadowBindGroup)'],
  ['shadow quality settings reach WebGPU','state.shadowMapSettings.bias,1/Math.max(1,g.shadowSize),state.shadowMapSettings.softness'],
  ['resolution changes rebuild WebGPU shadow resources','if(state.gpu)gpuShadowMapResize(next)'],
+ ['Scene JSON import restores WebGPU shadow resolution','if(state.gpu){gpuShadowMapResize(state.shadowMapSettings.resolution);}'],
  ['shadow resource replacement disposes old texture','if(previous)previous.destroy()'],
  ['Stage 7C contact shadow fallback preserved','state.contactShadows&&state.contactShadows.enabled'],
  ['skeletal WebGPU limitation is explicit','if(o.skeletal)return']
