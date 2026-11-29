@@ -37,7 +37,7 @@ assert.ok(source.includes('uniform sampler2D uEnvironmentMap') && source.include
 assert.ok(source.includes('id="trozal3DHdriFile"') && source.includes('hdriDataUrl') && source.includes('hdriIntensity'), 'HDRI upload, intensity and Scene JSON persistence must be wired.');
 assert.ok(source.includes('ENVIRONMENTS={studio:') && source.includes('daylight:') && source.includes('warm:') && source.includes('neon:') && source.includes('dark:'), 'Canvas 3D must provide five preview environment presets.');
 assert.ok(source.includes('environment:state.environment') && source.includes("data.environment)?data.environment:'studio'"), 'Preview environment must persist through Scene JSON export and import.');
-assert.ok(source.includes('base*(.28+.16*uLight)') && source.includes('base*(0.28+0.16*uLight)') && source.includes('u.color.rgb*(0.28+0.16*u.viewPos.w)'), 'WebGL2, WebGL1 and WebGPU must use the brighter ambient baseline with optional texture color.');
+assert.ok(source.includes('base*(.28+.16*uLight)*uAmbientEnabled') && source.includes('base*(0.28+0.16*uLight)*uAmbientEnabled') && source.includes('u.color.rgb*(0.28+0.16*max(u.viewPos.w,0.0))*step(0.0,u.viewPos.w)'), 'WebGL2, WebGL1 and WebGPU must use the shared toggleable ambient baseline with optional texture color.');
 assert.ok(source.includes('let diffuse=.28;') && source.includes('diffuse+state.light*.16'), 'Canvas2D software 3D fallback must use the brighter ambient baseline.');
 assert.match(source, /WebGL2 tidak tersedia/);
 assert.doesNotMatch(source, /three\.min\.js|cdnjs\.cloudflare\.com\/ajax\/libs\/three/i,
