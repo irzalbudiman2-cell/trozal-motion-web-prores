@@ -18,7 +18,9 @@ assert.match(studioSource,/uniformMatrix3fv\(l\.normal,false,normalMatrix\(m\)\)
     await page.goto('http://127.0.0.1:4173/index.html',{waitUntil:'domcontentloaded'});
     await page.waitForSelector('#trozalCanvas3DOpen',{timeout:15000});
     await page.locator('#trozalCanvas3DOpen').click();
-    await page.waitForSelector('#trozal3DCanvas',{timeout:10000});
+    // Auto mode may select WebGPU and hide the WebGL2 canvas. This suite validates WebGL2 behavior.
+    await page.evaluate(async()=>await window.TROZAL_CANVAS_3D.setRenderer('webgl2'));
+    await page.waitForSelector('#trozal3DCanvas',{state:'visible',timeout:10000});
     await page.waitForFunction(()=>window.TROZAL_CANVAS_3D?.status?.webgl===true,null,{timeout:15000});
     const initial=await page.evaluate(()=>window.TROZAL_CANVAS_3D.getProject());
     assert.equal(initial.objects.length,3,'The starter 3D scene should contain three independently editable meshes.');
