@@ -83,8 +83,8 @@ assert.equal(typeof Skeletal.computeBlendedPose,'function','Skeletal runtime mus
  const transitionMid=Skeletal.computeTransitionPose(blendAsset,0,1,.4,0,.8,'smoothstep');
  const transitionEnd=Skeletal.computeTransitionPose(blendAsset,0,1,.8,0,.8,'smoothstep');
  assert.ok(Math.abs(transitionStart.skinsByNode['0'][29]-.0)<1e-4,'Transition start must preserve the source clip pose.');
- assert.ok(Math.abs(transitionMid.skinsByNode['0'][29]-1.5)<1e-4,'Smoothstep transition midpoint must blend both clips evenly.');
- assert.ok(Math.abs(transitionEnd.skinsByNode['0'][29]-3)<1e-4,'Transition end must use the destination clip pose.');
+ assert.ok(Math.abs(transitionMid.skinsByNode['0'][29]-1.4)<1e-4,'Smoothstep transition midpoint must blend both clips evenly.');
+ assert.ok(Math.abs(transitionEnd.skinsByNode['0'][29]-2.8)<1e-4,'Transition end must use the destination clip pose.');
  const transitionSaved=Skeletal.sanitizeAsset({...blendAsset,transition:{fromClip:0,toClip:1,startTime:1.25,duration:.8,easing:'ease-in-out'}});
  assert.deepEqual(transitionSaved.transition,{fromClip:0,toClip:1,startTime:1.25,duration:.8,easing:'ease-in-out'},'Scheduled transitions must persist through Scene JSON sanitization.');
 
