@@ -191,7 +191,7 @@ const GPU_SHADOW_DEPTH_WGSL=[
 'struct U { mvp: mat4x4<f32>, model: mat4x4<f32>, n0: vec4<f32>, n1: vec4<f32>, n2: vec4<f32>, color: vec4<f32>, viewPos: vec4<f32>, lp0: vec4<f32>, lp1: vec4<f32>, lp2: vec4<f32>, lc0: vec4<f32>, lc1: vec4<f32>, lc2: vec4<f32>, power: vec4<f32>, material: vec4<f32> };',
 '@group(0) @binding(0) var<uniform> u: U;',
 '@vertex fn vsDepth(@location(0) p: vec3<f32>) -> @builtin(position) vec4<f32> { return u.mvp*vec4<f32>(p,1.0); }'
-].join('\\n');
+].join('\n');
 
 const GPU_WGSL=[
 'struct U { mvp: mat4x4<f32>, model: mat4x4<f32>, n0: vec4<f32>, n1: vec4<f32>, n2: vec4<f32>, color: vec4<f32>, viewPos: vec4<f32>, lp0: vec4<f32>, lp1: vec4<f32>, lp2: vec4<f32>, lc0: vec4<f32>, lc1: vec4<f32>, lc2: vec4<f32>, power: vec4<f32>, material: vec4<f32> };',
