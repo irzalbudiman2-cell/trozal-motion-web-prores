@@ -92,6 +92,8 @@ jobs:
           node tests/canvas-3d-shadow-map-stage7d2.test.cjs
           node --check tests/canvas-3d-universal-lighting.test.cjs
           node tests/canvas-3d-universal-lighting.test.cjs
+          node --check tests/canvas-3d-universal-lighting.browser.cjs
+          node tests/canvas-3d-universal-lighting.browser.cjs
           node tests/canvas-3d-ai-theme-terminal.test.cjs
       - name: Validate Mode 5 preview ratio, custom size, loop and guides
         run: node tests/image-to-code-preview-controls.test.cjs
