@@ -134,7 +134,7 @@ precision highp float;in vec2 vUv;in float vFade;uniform float uIntensity;unifor
 const SHADOW_VS1=`attribute vec3 aPosition;attribute vec3 aUv;uniform mat4 uMvp;varying vec2 vUv;varying float vFade;void main(){gl_Position=uMvp*vec4(aPosition,1.0);vUv=aUv.xy;vFade=aUv.z;}`;
 const SHADOW_FS1=`precision highp float;varying vec2 vUv;varying float vFade;uniform float uIntensity;uniform float uSoftness;void main(){float d=length((vUv-vec2(0.5))*2.0);float edge=1.0-smoothstep(0.18+uSoftness*0.55,1.0,d);float core=1.0-smoothstep(0.0,0.42+uSoftness*0.28,d);float a=clamp(uIntensity*vFade*edge*(0.28+0.72*core),0.0,0.72);gl_FragColor=vec4(0.0,0.0,0.0,a);}`;
 
-const SHADOW_DEPTH_VS='attribute vec3 aPosition;uniform mat4 uLightMvp;void main(){gl_Position=uLightMvp*vec4(aPosition,1.0);}';
+const SHADOW_DEPTH_VS='attribute vec3 aPosition;attribute vec4 aJoints;attribute vec4 aWeights;uniform mat4 uLightMvp;uniform sampler2D uJointTexture;uniform int uJointCount;uniform float uHasSkin;mat4 readJoint(float rawIndex){int index=clamp(int(rawIndex+0.5),0,max(0,uJointCount-1));return mat4(texelFetch(uJointTexture,ivec2(0,index),0),texelFetch(uJointTexture,ivec2(1,index),0),texelFetch(uJointTexture,ivec2(2,index),0),texelFetch(uJointTexture,ivec2(3,index),0));}void main(){vec4 localPosition=vec4(aPosition,1.0);if(uHasSkin>0.5){mat4 skin=readJoint(aJoints.x)*aWeights.x+readJoint(aJoints.y)*aWeights.y+readJoint(aJoints.z)*aWeights.z+readJoint(aJoints.w)*aWeights.w;localPosition=skin*localPosition;}gl_Position=uLightMvp*localPosition;}';
 const SHADOW_DEPTH_FS='precision mediump float;void main(){gl_FragColor=vec4(1.0);}';
 function createShadowMap(gl,resolution){
  const maxSize=gl.getParameter(gl.MAX_TEXTURE_SIZE)||1024,size=Math.min(Math.max(256,Number(resolution)||1024),maxSize),texture=gl.createTexture(),framebuffer=gl.createFramebuffer();
@@ -148,29 +148,50 @@ function createShadowMap(gl,resolution){
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,null);
  if(!complete){gl.deleteFramebuffer(framebuffer);gl.deleteTexture(texture);throw new Error('Stage 7D.1: shadow depth framebuffer incomplete');}
  const program=gl.createProgram();gl.attachShader(program,compile(gl,gl.VERTEX_SHADER,SHADOW_DEPTH_VS));gl.attachShader(program,compile(gl,gl.FRAGMENT_SHADER,SHADOW_DEPTH_FS));gl.linkProgram(program);
- if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program)||'Shadow depth program link failed');
- const bias=ident();bias[0]=.5;bias[5]=.5;bias[10]=.5;bias[12]=.5;bias[13]=.5;bias[14]=.5;
- return {size,texture,framebuffer,program,matrix:ident(),bias,enabled:state.shadowMapSettings.enabled,biasValue:state.shadowMapSettings.bias,softness:state.shadowMapSettings.softness};
-}
-function rebuildShadowMap(gl,resolution){const previous=state.shadowDepth,next=createShadowMap(gl,resolution);state.shadowDepth=next;if(previous){gl.deleteFramebuffer(previous.framebuffer);gl.deleteTexture(previous.texture);gl.deleteProgram(previous.program);}return next;}
-function renderShadowMap(gl,time){
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Errfunction renderShadowMap(gl,time){
  const sm=state.shadowDepth;if(!sm||!sm.enabled)return;
  const light=state.lights&&state.lights[0];if(!light)return;
  const eye=[Number(light.x)||-3,Number(light.y)||4,Number(light.z)||4],view=lookAt(eye,[0,0,0]),projection=orthographic(7,1,.1,40),lightPV=mul(projection,view);
  sm.matrix=mul(sm.bias,lightPV);
- const canvas=$('trozal3DCanvas'),oldViewport=gl.getParameter(gl.VIEWPORT);
+ const oldViewport=gl.getParameter(gl.VIEWPORT);
  gl.bindFramebuffer(gl.FRAMEBUFFER,sm.framebuffer);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);gl.viewport(0,0,sm.size,sm.size);
  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.colorMask(false,false,false,false);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(sm.program);
- const pos=gl.getAttribLocation(sm.program,'aPosition'),mvp=gl.getUniformLocation(sm.program,'uLightMvp');
+ const pos=gl.getAttribLocation(sm.program,'aPosition'),mvp=gl.getUniformLocation(sm.program,'uLightMvp'),joints=gl.getAttribLocation(sm.program,'aJoints'),weights=gl.getAttribLocation(sm.program,'aWeights'),jointTexture=gl.getUniformLocation(sm.program,'uJointTexture'),jointCount=gl.getUniformLocation(sm.program,'uJointCount'),hasSkin=gl.getUniformLocation(sm.program,'uHasSkin');
+ gl.uniform1i(jointTexture,2);
+ const poseCache=new Map();
  state.objects.forEach(o=>{
-  if(o.skeletal)return;
-  const g=mesh(gl,o.meshData?'mesh:'+o.id:o.type,o.meshData),m=model(o,time);
-  gl.uniformMatrix4fv(mvp,false,mul(lightPV,m));gl.bindBuffer(gl.ARRAY_BUFFER,g.p);gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,g.count);
+  let asset=null,primitive=null,pose=null,skinMatrices=null;
+  if(o.skeletal){
+   asset=state.skeletalAssets.get(o.skeletal.assetId)||null;
+   if(!asset)return;
+   primitive=asset.primitives[o.skeletal.primitiveIndex]||null;
+   if(!primitive)return;
+   if(!poseCache.has(asset.id)){
+    const S=window.TROZAL_CANVAS3D_SKELETAL;
+    poseCache.set(asset.id,S?(asset.transition?S.computeTransitionPose(asset,asset.transition.fromClip,asset.transition.toClip,time,asset.transition.startTime,asset.transition.duration,asset.transition.easing):(Number.isInteger(asset.blendClip)&&asset.blendClip>=0&&asset.blendWeight>0?S.computeBlendedPose(asset,Number(asset.activeClip)||0,time,asset.blendClip,time,asset.blendWeight):S.computePose(asset,Number(asset.activeClip)||0,time))):null);
+   }
+   pose=poseCache.get(asset.id);
+   if(primitive&&pose&&o.skeletal.skinIndex!=null)skinMatrices=pose.skinsByNode[String(o.skeletal.nodeIndex)]||null;
+  }
+  const g=primitive?mesh(gl,'skeletal:'+asset.id+':'+o.skeletal.primitiveIndex,primitive):mesh(gl,o.meshData?'mesh:'+o.id:o.type,o.meshData);
+  let m=model(o,time);
+  if(asset&&primitive&&pose){const root=new Float32Array(asset.rootTransform),nodeWorld=new Float32Array(pose.nodeWorld[o.skeletal.nodeIndex]);m=mul(m,mul(root,nodeWorld));}
+  gl.uniformMatrix4fv(mvp,false,mul(lightPV,m));
+  gl.bindBuffer(gl.ARRAY_BUFFER,g.p);gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);
+  if(skinMatrices&&g.joints&&g.weights){
+   const key=asset.id+':node:'+o.skeletal.nodeIndex,tex=uploadJointTexture(gl,key,skinMatrices);
+   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,tex.texture);gl.uniform1i(jointCount,tex.count);gl.uniform1f(hasSkin,1);
+   attr4(g.joints,joints);attr4(g.weights,weights);
+  }else{
+   gl.uniform1i(jointCount,1);gl.uniform1f(hasSkin,0);
+   gl.disableVertexAttribArray(joints);gl.vertexAttrib4f(joints,0,0,0,0);
+   gl.disableVertexAttribArray(weights);gl.vertexAttrib4f(weights,1,0,0,0);
+  }
+  gl.drawArrays(gl.TRIANGLES,0,g.count);
  });
  gl.colorMask(true,true,true,true);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(oldViewport[0],oldViewport[1],oldViewport[2],oldViewport[3]);
  gl.useProgram(state.program);gl.activeTexture(gl.TEXTURE0);
 }
-
 function makeShadowProgram(gl,webgl1){const p=gl.createProgram();gl.attachShader(p,compile(gl,gl.VERTEX_SHADER,webgl1?SHADOW_VS1:SHADOW_VS2));gl.attachShader(p,compile(gl,gl.FRAGMENT_SHADER,webgl1?SHADOW_FS1:SHADOW_FS2));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p)||'Contact shadow shader link failed');return p;}
 function contactShadowVertices(m){const floor=-1.118,height=Math.max(0,(m[13]||0)-floor),sx=Math.max(.2,Math.hypot(m[0],m[1],m[2])),sz=Math.max(.2,Math.hypot(m[8],m[9],m[10])),r=clamp(.28*Math.max(sx,sz)+.2,.18,2.2),stretch=1+Math.min(height*.10,.75),rx=r*stretch,rz=r*.72,fade=Math.exp(-height*.34);if(fade<.015)return [];const light=state.lights?.[0]||{x:-3,z:2},dx=m[12]-light.x,dz=m[14]-(light.z||0),len=Math.max(.001,Math.hypot(dx,dz)),nx=dx/len,nz=dz/len,offset=Math.min(height*.28,1.25),cx=m[12]+nx*offset,cz=m[14]+nz*offset,angle=Math.atan2(nz,nx),cs=Math.cos(angle),sn=Math.sin(angle),y=floor;const corners=[[-rx,-rz,0,0],[rx,-rz,1,0],[rx,rz,1,1],[-rx,-rz,0,0],[rx,rz,1,1],[-rx,rz,0,1]],out=[];for(const [px,pz,u,v] of corners)out.push(cx+px*cs-pz*sn,y,cz+px*sn+pz*cs,u,v,fade);return out;}
 function drawContactShadowsGL(gl,program,buffer,pv,time,webgl1){if(!gl||!program||!buffer||!state.contactShadows?.enabled)return;const verts=[];state.objects.forEach(o=>{const m=model(o,time),shadowVerts=contactShadowVertices(m);verts.push(...shadowVerts);});if(!verts.length)return;gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);const pos=gl.getAttribLocation(program,'aPosition'),uv=gl.getAttribLocation(program,'aUv');gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(uv);gl.vertexAttribPointer(uv,3,gl.FLOAT,false,24,12);gl.uniformMatrix4fv(gl.getUniformLocation(program,'uMvp'),false,pv);gl.uniform1f(gl.getUniformLocation(program,'uIntensity'),clamp(state.contactShadows.intensity,0,1)*.68);gl.uniform1f(gl.getUniformLocation(program,'uSoftness'),clamp(state.contactShadows.softness,.15,1));gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,verts.length/6);gl.depthMask(true);gl.disable(gl.BLEND);gl.useProgram(webgl1?state.program1:state.program);}
