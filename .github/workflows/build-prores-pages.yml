@@ -76,6 +76,7 @@ jobs:
           cp icon-logo-motion-studio.js site/icon-logo-motion-studio.js
           cp canvas-3d-studio.js site/canvas-3d-studio.js
           cp canvas-3d-skeletal.js site/canvas-3d-skeletal.js
+          cp canvas-3d-organic.js site/canvas-3d-organic.js
           cp browser-render-engine-groups.js site/browser-render-engine-groups.js
           cp canvas-3d-ai-theme-studio.js site/canvas-3d-ai-theme-studio.js
           cp canvas-3d-terminal.js site/canvas-3d-terminal.js
@@ -214,6 +215,8 @@ jobs:
           test -s site/icon-logo-motion-studio.js
           test -s site/canvas-3d-studio.js
           test -s site/canvas-3d-skeletal.js
+          test -s site/canvas-3d-organic.js
+          node --check site/canvas-3d-organic.js
           node --check site/canvas-3d-skeletal.js
           node --check site/canvas-3d-studio.js
           node --check tests/canvas-3d-skeletal-foundation.test.cjs
@@ -230,6 +233,7 @@ jobs:
           node --check site/canvas-3d-multi-terminal.js
           node --check site/canvas-3d-preview-renderer.js
           node --check site/canvas-3d-multi-preview.js
+          grep -q 'canvas-3d-organic.js' site/index.html
           grep -q 'canvas-3d-terminal.js' site/index.html
           grep -q 'canvas-3d-multi-terminal.js' site/index.html
           grep -q 'canvas-3d-preview-renderer.js' site/index.html
