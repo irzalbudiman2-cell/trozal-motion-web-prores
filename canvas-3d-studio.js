@@ -148,7 +148,12 @@ function createShadowMap(gl,resolution){
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,null);
  if(!complete){gl.deleteFramebuffer(framebuffer);gl.deleteTexture(texture);throw new Error('Stage 7D.1: shadow depth framebuffer incomplete');}
  const program=gl.createProgram();gl.attachShader(program,compile(gl,gl.VERTEX_SHADER,SHADOW_DEPTH_VS));gl.attachShader(program,compile(gl,gl.FRAGMENT_SHADER,SHADOW_DEPTH_FS));gl.linkProgram(program);
- if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Errfunction renderShadowMap(gl,time){
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program)||'Shadow depth program link failed');
+ const bias=ident();bias[0]=.5;bias[5]=.5;bias[10]=.5;bias[12]=.5;bias[13]=.5;bias[14]=.5;
+ return {size,texture,framebuffer,program,matrix:ident(),bias,enabled:state.shadowMapSettings.enabled,biasValue:state.shadowMapSettings.bias,softness:state.shadowMapSettings.softness};
+}
+function rebuildShadowMap(gl,resolution){const previous=state.shadowDepth,next=createShadowMap(gl,resolution);state.shadowDepth=next;if(previous){gl.deleteFramebuffer(previous.framebuffer);gl.deleteTexture(previous.texture);gl.deleteProgram(previous.program);}return next;}
+function renderShadowMap(gl,time){
  const sm=state.shadowDepth;if(!sm||!sm.enabled)return;
  const light=state.lights&&state.lights[0];if(!light)return;
  const eye=[Number(light.x)||-3,Number(light.y)||4,Number(light.z)||4],view=lookAt(eye,[0,0,0]),projection=orthographic(7,1,.1,40),lightPV=mul(projection,view);
