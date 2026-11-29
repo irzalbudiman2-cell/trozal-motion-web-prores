@@ -15,8 +15,8 @@ const { chromium } = require('playwright');
       assert.equal(await page.locator('#'+id).count(),1,'Expected visible shadow control #'+id);
     }
     await page.locator('#trozal3DShadowMapResolution').selectOption('512');
-    await page.locator('#trozal3DShadowMapBias').fill('0.004');
-    await page.locator('#trozal3DShadowMapSoftness').fill('1.7');
+    await page.locator('#trozal3DShadowMapBias').evaluate(el=>{el.value='0.004';el.dispatchEvent(new Event('input',{bubbles:true}));});
+    await page.locator('#trozal3DShadowMapSoftness').evaluate(el=>{el.value='1.7';el.dispatchEvent(new Event('input',{bubbles:true}));});
     await page.locator('#trozal3DShadowMapEnabled').uncheck();
     let settings=await page.evaluate(()=>window.TROZAL_CANVAS_3D.getProject().shadowMap);
     assert.deepEqual(settings,{enabled:false,resolution:512,bias:0.004,softness:1.7},'UI controls must update renderer settings and Scene JSON');
@@ -24,7 +24,7 @@ const { chromium } = require('playwright');
     settings=await page.evaluate(()=>window.TROZAL_CANVAS_3D.getProject().shadowMap);
     assert.deepEqual(settings,{enabled:false,resolution:512,bias:0.004,softness:1.7},'Shadow-map settings must survive Scene JSON round-trip');
     assert.equal(await page.locator('#trozal3DShadowMapEnabled').isChecked(),false,'Imported disabled state must be reflected in UI');
-    assert.equal(await page.locator('#trozal3DShadowMapResolution').inputValue(),'512','Imported resolution must be reflected in UI');
+    assert.equal(await page.locator('#trozal3DShadowMapResolution').evaluate(el=>el.value),'512','Imported resolution must be reflected in UI');
     assert.deepEqual(errors,[],'Unexpected page errors while exercising shadow-map controls');
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exit(1);});
