@@ -9,6 +9,9 @@ on:
       - 'index.html'
       - 'canvas-3d-studio.js'
       - 'canvas-3d-skeletal.js'
+      - 'canvas-3d-organic.js'
+      - 'tests/canvas-3d-organic.test.cjs'
+      - 'tests/canvas-3d-organic.browser.cjs'
       - 'browser-render-engine-groups.js'
       - 'canvas-3d-ai-theme-studio.js'
       - 'canvas-3d-terminal.js'
@@ -108,6 +111,12 @@ jobs:
 
       - name: Test render frame store and Logo Studio contract
         run: node --test tests/render-frame-store.test.cjs tests/logo-studio-contract.test.cjs tests/illustrative-logo-studio.test.cjs
+
+      - name: Validate procedural organic creature mesh generator
+        run: |
+          node --check canvas-3d-organic.js
+          node --check tests/canvas-3d-organic.test.cjs
+          node tests/canvas-3d-organic.test.cjs
 
       - name: Vendor FFmpeg worker package and JSZip locally
         shell: bash
