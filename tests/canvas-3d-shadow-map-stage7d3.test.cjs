@@ -16,6 +16,7 @@ const checks=[
  ['shadowed direct lighting','shadowVisibility(i.world)'],
  ['WebGPU depth-only pass','colorAttachments:[],depthStencilAttachment:{view:g.shadowView'],
  ['WebGPU depth pipeline is used','shadowPass.setPipeline(g.shadowDepthPipeline)'],
+ ['WebGPU depth pass maps OpenGL projection into 0..1 depth range','depthBias[10]=.5;depthBias[14]=.5;const lightDepthPV=mul(depthBias,lightPV)'],
  ['WebGPU shadow depth is drawn from scene meshes','shadowPass.draw(mesh.count)'],
  ['WebGPU shadow group is bound in material pass','pass.setBindGroup(3,g.shadowBindGroup)'],
  ['shadow quality settings reach WebGPU','state.shadowMapSettings.bias,1/Math.max(1,g.shadowSize),state.shadowMapSettings.softness'],
