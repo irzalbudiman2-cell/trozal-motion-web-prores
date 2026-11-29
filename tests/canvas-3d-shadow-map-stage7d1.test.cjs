@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const source = fs.readFileSync('canvas-3d-studio.js', 'utf8');
 const required = [
-  ['function createShadowMap(gl)', 'reusable WebGL2 shadow-map resources'],
+  ['function createShadowMap(gl,resolution)', 'reusable WebGL2 shadow-map resources'],
   ['gl.DEPTH_COMPONENT24', 'depth texture allocation'],
   ['gl.DEPTH_ATTACHMENT', 'depth-only framebuffer attachment'],
   ['gl.checkFramebufferStatus(gl.FRAMEBUFFER)', 'framebuffer completeness validation'],
