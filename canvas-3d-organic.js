@@ -104,10 +104,10 @@
   const key=String(species||'dragon').toLowerCase(),detailMap={low:8,medium:12,high:18},detail=detailMap[String(quality||'medium')]||12,parts=[];
   if(key==='dragon')buildDragon(detail,parts);else if(key==='fire-goat'||key==='fire_goat'||key==='firegoat')buildGoat(detail,parts);else throw new Error('Unsupported organic creature preset: '+key);
   const tag='organic-creature-v1:'+key;
-  const objects=parts.map((p,index)=>({id:'organic-'+key+'-'+index+'-'+Math.random().toString(36).slice(2,7),name:(key==='dragon'?'Dragon':'Fire Goat')+' · '+p.name,type:'mesh',x:p.position[0],y:p.position[1],z:p.position[2],rx:0,ry:0,rz:0,sx:1,sy:1,sz:1,color:p.color,metallic:p.metallic,roughness:p.roughness,emission:0,materialPreset:'custom',animation:'none',speed:.5,amount:.5,parentId:null,keyframes:[],generatorTag:tag,meshData:p.meshData}));
+  const objects=parts.map((p,index)=>({id:'organic-'+key+'-'+index,name:(key==='dragon'?'Dragon':'Fire Goat')+' · '+p.name,type:'mesh',x:p.position[0],y:p.position[1],z:p.position[2],rx:0,ry:0,rz:0,sx:1,sy:1,sz:1,color:p.color,metallic:p.metallic,roughness:p.roughness,emission:0,materialPreset:'custom',animation:'none',speed:.5,amount:.5,parentId:null,keyframes:[],generatorTag:tag,meshData:p.meshData}));
   const vertexCount=objects.reduce((sum,o)=>sum+o.meshData.positions.length/3,0);
-  if(objects.length>64||vertexCount>90000)throw new Error('Organic creature exceeds the safe mesh budget.');
+  if(objects.length>64||vertexCount>250000)throw new Error('Organic creature exceeds the safe mesh budget.');
   return {species:key,quality:String(quality||'medium'),objects,partCount:objects.length,vertexCount};
  }
- return {generate,limits:{maxParts:64,maxVertices:90000,detailLevels:['low','medium','high']}};
+ return {generate,limits:{maxParts:64,maxVertices:250000,detailLevels:['low','medium','high']}};
 });
