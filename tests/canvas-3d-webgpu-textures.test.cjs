@@ -23,7 +23,7 @@ const sourceChecks = [
   ['textureLayout=device.createBindGroupLayout({entries:', 'material texture bind-group layout'],
   ['binding:0,visibility:GPUShaderStage.FRAGMENT,texture:', 'fragment-visible texture binding'],
   ['binding:1,visibility:GPUShaderStage.FRAGMENT,sampler:', 'fragment-visible sampler binding'],
-  ['createPipelineLayout({bindGroupLayouts:[bindLayout,textureLayout,environmentLayout]})', 'pipeline texture + environment layout']
+  ['createPipelineLayout({bindGroupLayouts:[bindLayout,textureLayout,environmentLayout,shadowLayout]})', 'pipeline texture + environment layout']
 ];
 for (const [needle, label] of sourceChecks) assert.ok(source.includes(needle), 'Missing '+label+'.');
 
