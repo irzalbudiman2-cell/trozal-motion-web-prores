@@ -86,8 +86,8 @@ jobs:
           node tests/canvas-3d-studio.test.cjs
           node --check tests/canvas-3d-webgpu-hdri.test.cjs
           node tests/canvas-3d-webgpu-hdri.test.cjs
-          node --check tests/canvas-3d-shadow-depth.test.cjs
-          node tests/canvas-3d-shadow-depth.test.cjs
+          node --check tests/canvas-3d-shadow-map-stage7d1.test.cjs
+          node tests/canvas-3d-shadow-map-stage7d1.test.cjs
           node tests/canvas-3d-ai-theme-terminal.test.cjs
       - name: Validate Mode 5 preview ratio, custom size, loop and guides
         run: node tests/image-to-code-preview-controls.test.cjs
