@@ -73,6 +73,9 @@ jobs:
         run: |
           node --check canvas-3d-studio.js
           node --check canvas-3d-skeletal.js
+          node --check canvas-3d-organic.js
+          node --check tests/canvas-3d-organic.test.cjs
+          node tests/canvas-3d-organic.test.cjs
           node --check tests/canvas-3d-skeletal-foundation.test.cjs
           node tests/canvas-3d-skeletal-foundation.test.cjs
           node --check canvas-3d-ai-theme-studio.js
