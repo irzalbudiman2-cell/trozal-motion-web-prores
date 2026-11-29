@@ -48,6 +48,7 @@ function glbFixture(){
   await page.waitForFunction(()=>document.getElementById('t3dMultiStatus').textContent.includes('Validasi berhasil · JSON.'));
   await page.locator('#t3dMultiApply').click();
   await page.waitForFunction(()=>TROZAL_CANVAS_3D.getProject().skeletalAssets?.length===1);
+  await page.locator('#t3dMultiClose').click();
   assert.ok(result.project.objects.some(o=>o.skeletal),'Scene objects must retain skeletal primitive references.');
   assert.equal(result.clipValue,'0');assert.equal(result.clipOptions,3,'One placeholder plus two animation clips should be available.');
   await page.locator('#trozal3DSkeletalBlendClip').selectOption('1');
