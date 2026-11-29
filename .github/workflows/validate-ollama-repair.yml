@@ -90,6 +90,8 @@ jobs:
           node tests/canvas-3d-shadow-map-stage7d1.test.cjs
           node --check tests/canvas-3d-shadow-map-stage7d2.test.cjs
           node tests/canvas-3d-shadow-map-stage7d2.test.cjs
+          node --check tests/canvas-3d-shadow-map-stage7d3.test.cjs
+          node tests/canvas-3d-shadow-map-stage7d3.test.cjs
           node --check tests/canvas-3d-universal-lighting.test.cjs
           node tests/canvas-3d-universal-lighting.test.cjs
           node tests/canvas-3d-ai-theme-terminal.test.cjs
