@@ -16,3 +16,5 @@ const broken={...graph,transitions:[{from:'missing',to:'source'}]};
 assert.equal(M.validateGraph(broken).valid,false);
 assert.throws(()=>M.createGraphFromSamples([{time:0,x:0,y:0,energy:0}]),/two motion samples/);
 console.log('Stage 7K motion graph core tests passed.');
+
+require('./canvas-3d-physics-stage7l.test.cjs');
