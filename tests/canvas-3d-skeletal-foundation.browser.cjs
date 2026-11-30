@@ -20,6 +20,8 @@ function glbFixture(){
   const page=await browser.newPage({viewport:{width:1440,height:1000}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:4173/index.html',{waitUntil:'domcontentloaded'});
+  // Keep the WebGL2 regression isolated from WebGPU auto-init on SwiftShader; restore WebGPU for the second half of the test.
+  await page.evaluate(()=>Object.defineProperty(navigator,'gpu',{configurable:true,value:null}));
   await page.waitForFunction(()=>!!window.TROZAL_CANVAS3D_SKELETAL&&!!window.TROZAL_CANVAS_3D,{timeout:15000});
   await page.locator('#trozalCanvas3DOpen').click();
   await page.waitForSelector('#trozal3DHeader');
@@ -66,7 +68,7 @@ function glbFixture(){
   assert.deepEqual(transitionState,{fromClip:1,toClip:0,startTime:0,duration:1.2,easing:'ease-in-out'});
   assert.ok(result.skinInfo.includes('GPU skinning'));
   assert.ok(Math.abs(result.pose0)<1e-5&&Math.abs(result.poseMid-.5)<1e-4,'Animation must update joint matrices across the clip.');
-  const glState=await page.evaluate(()=>{const c=document.getElementById('trozal3DCanvas'),gl=c.getContext('webgl2');gl.finish();return {error:gl.getError(),width:c.width,height:c.height};});
+  const glState=await page.evaluate(()=>{const c=document.getElementById('trozal3DCanvas'),gl=c.getContext('webgl2');gl.finish();const result={error:gl.getError(),width:c.width,height:c.height};delete navigator.gpu;return result;});
   assert.equal(glState.error,0,'WebGL2 skinning draw should not leave a GL error.');
   const webgpu=await page.evaluate(async()=>{
    if(!navigator.gpu)return {available:false,reason:'WebGPU API unavailable in this Chromium adapter.'};
