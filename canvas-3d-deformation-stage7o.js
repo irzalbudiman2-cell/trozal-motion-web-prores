@@ -17,7 +17,7 @@
    ['spine',/(spine|torso|back)/,'z',8,'rotation'],['neck',/(neck)/,'x',10,'rotation'],
    ['head',/(head|skull)/,'x',6,'rotation'],['tail',/(tail)/,'z',22,'rotation'],
    ['front-leg',/(front.*(leg|shoulder)|shoulder.*front|foreleg|frontleg|frontpaw)/,'x',28,'rotation'],
-   ['hind-leg',/(hind.*(leg|hip)|hip.*hind|hindleg|hindleg|backleg|rearleg)/,'x',30,'rotation'],
+   ['hind-leg',/(hind.*(leg|hip)|hip.*hind|hindleg|backleg|rearleg)/,'x',30,'rotation'],
    ['knee',/(knee|hock|elbow)/,'x',20,'rotation'],['foot',/(paw|hoof|foot)/,'x',10,'rotation']
   ]},
   serpentine:{label:'Serpentine',rules:[
