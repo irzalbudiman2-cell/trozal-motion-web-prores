@@ -308,11 +308,11 @@ function sanitizeAsset(raw){
  const nodes=raw.nodes.map((n,i)=>{
   if(!n||!Number.isInteger(n.parent===null?null:n.parent)&&n.parent!==null)fail('node '+i+' parent index invalid.');
   if(n.parent!==null&&(n.parent<0||n.parent>=raw.nodes.length||n.parent===i))fail('node '+i+' parent is out of range.');
-  const translation=(n.translation||[0,0,0]).map(Number),rotation=(n.rotation||[0,0,0,1]).map(Number),scale=(n.scale||[1,1,1]).map(Number);if(translation.length!==3||rotation.length!==4||scale.length!==3)fail('node '+i+' TRS values must have 3/4/3 components.');const node={name:String(n.name||('Node '+(i+1))),parent:n.parent,children:Array.isArray(n.children)?n.children.slice():[],mesh:n.mesh==null?null:Number(n.mesh),skin:n.skin==null?null:Number(n.skin),translation,rotation:normalizeQuat(rotation),scale,matrix:n.matrix?n.matrix.map(Number):null};
+  const translation=(n.translation||[0,0,0]).map(Number),rotation=(n.rotation||[0,0,0,1]).map(Number),scale=(n.scale||[1,1,1]).map(Number);if(translation.length!==3||rotation.length!==4||scale.length!==3)fail('node '+i+' TRS values must have 3/4/3 components.');const node={name:String(n.name||('Node '+(i+1))),parent:n.parent,children:Array.isArray(n.children)?n.children.slice():[],mesh:n.mesh==null?null:Number(n.mesh),skin:n.skin==null?null:Number(n.skin),translation,rotation:normalizeQuat(rotation),scale,matrix:n.matrix?n.matrix.map(Number):null,morphWeights:Array.isArray(n.morphWeights)?n.morphWeights.map(Number):[]};
   if(node.children.some(child=>!Number.isInteger(child)||child<0||child>=raw.nodes.length))fail('node '+i+' children array contains an invalid node index.');
   return node;
  });
- nodes.forEach((n,i)=>{if([...n.translation,...n.rotation,...n.scale].some(v=>!Number.isFinite(v))||(n.matrix&&(n.matrix.length!==16||n.matrix.some(v=>!Number.isFinite(v)))))fail('node '+i+' transform invalid.');});
+ nodes.forEach((n,i)=>{if([...n.translation,...n.rotation,...n.scale,...n.morphWeights].some(v=>!Number.isFinite(v))||(n.matrix&&(n.matrix.length!==16||n.matrix.some(v=>!Number.isFinite(v)))))fail('node '+i+' transform/morph weights invalid.');if(n.morphWeights.length>32)fail('node '+i+' exceeds morph-target limit.');});
  const skins=raw.skins.map((s,i)=>{
   if(!Array.isArray(s.joints)||s.joints.length<1||s.joints.length>MAX_JOINTS||!Array.isArray(s.inverseBindMatrices)||s.inverseBindMatrices.length!==s.joints.length*16)fail('skin '+i+' data invalid.');
   if(s.joints.some(j=>!Number.isInteger(j)||j<0||j>=nodes.length))fail('skin '+i+' joint node out of range.');
@@ -336,12 +336,12 @@ function sanitizeAsset(raw){
    for(let k=0;k<p.joints.length;k++)if(!Number.isInteger(p.joints[k])||p.joints[k]<0||p.joints[k]>=skins[p.skinIndex].joints.length)fail('primitive '+i+' joint index invalid.');
    for(let k=0;k<p.weights.length;k+=4){const w=p.weights.slice(k,k+4);if(w.some(v=>v<0)||w.reduce((sum,v)=>sum+v,0)<=1e-8)fail('primitive '+i+' contains invalid skin weights.');}
   }
-  return {name:String(p.name||('Primitive '+(i+1))),nodeIndex:p.nodeIndex,skinIndex:p.skinIndex,sourceMesh:Number(p.sourceMesh||0),sourcePrimitive:Number(p.sourcePrimitive||0),material:p.material==null?null:Number(p.material),positions:p.positions.map(Number),normals:p.normals.map(Number),uvs:p.uvs.map(Number),joints:p.joints.map(Number),weights:p.weights.map(Number),vertexCount:n};
+  const morphTargets=(p.morphTargets||[]).map((target,ti)=>{if(!Array.isArray(target.positions)||!Array.isArray(target.normals)||target.positions.length!==n*3||target.normals.length!==n*3)fail('primitive '+i+' morph target '+ti+' attribute lengths invalid.');finiteArray(target.positions,'morph POSITION deltas',MAX_VERTICES*3);finiteArray(target.normals,'morph NORMAL deltas',MAX_VERTICES*3);return {positions:target.positions.map(Number),normals:target.normals.map(Number)};});if(morphTargets.length>32)fail('primitive '+i+' exceeds morph-target limit.');if((nodes[p.nodeIndex].morphWeights||[]).length!==morphTargets.length)fail('primitive '+i+' morph target count does not match its node defaults.');return {name:String(p.name||('Primitive '+(i+1))),nodeIndex:p.nodeIndex,skinIndex:p.skinIndex,sourceMesh:Number(p.sourceMesh||0),sourcePrimitive:Number(p.sourcePrimitive||0),material:p.material==null?null:Number(p.material),positions:p.positions.map(Number),normals:p.normals.map(Number),uvs:p.uvs.map(Number),joints:p.joints.map(Number),weights:p.weights.map(Number),morphTargets,vertexCount:n};
  });
  const animations=raw.animations.map((a,i)=>{
   const samplers=a.samplers||[],channels=a.channels||[];if(channels.length>4096)fail('animation '+i+' channel count exceeds limit.');
   const normalizedSamplers=samplers.map((sampler,si)=>{
-   if(!Array.isArray(sampler.times)||!Array.isArray(sampler.output)||!Number.isInteger(sampler.outputSize)||![3,4].includes(sampler.outputSize))fail('animation '+i+' sampler '+si+' is invalid.');
+   if(!Array.isArray(sampler.times)||!Array.isArray(sampler.output)||!Number.isInteger(sampler.outputSize)||sampler.outputSize<1||sampler.outputSize>32)fail('animation '+i+' sampler '+si+' is invalid.');
    finiteArray(sampler.times,'animation '+i+' sampler timestamps',MAX_VERTICES);
    finiteArray(sampler.output,'animation '+i+' sampler outputs',MAX_VERTICES*12);
    if(!sampler.times.length||sampler.times.some((v,k)=>v<0||(k&&v<sampler.times[k-1])))fail('animation '+i+' sampler timestamps must be ascending and non-negative.');
@@ -350,7 +350,7 @@ function sanitizeAsset(raw){
    return {times:sampler.times.map(Number),output:sampler.output.map(Number),outputSize:sampler.outputSize,interpolation};
   });
   const normalizedChannels=channels.map(c=>({node:Number(c.node),path:String(c.path),sampler:Number(c.sampler)}));
-  for(const c of normalizedChannels){if(!Number.isInteger(c.node)||c.node<0||c.node>=nodes.length||!['translation','rotation','scale'].includes(c.path)||!Number.isInteger(c.sampler)||c.sampler<0||c.sampler>=normalizedSamplers.length)fail('animation '+i+' channel reference invalid.');if(nodes[c.node].matrix)fail('animated node '+c.node+' must use TRS properties.');const expected=c.path==='rotation'?4:3;if(normalizedSamplers[c.sampler].outputSize!==expected)fail('animation '+i+' channel output size invalid.');}
+  for(const c of normalizedChannels){if(!Number.isInteger(c.node)||c.node<0||c.node>=nodes.length||!['translation','rotation','scale','weights'].includes(c.path)||!Number.isInteger(c.sampler)||c.sampler<0||c.sampler>=normalizedSamplers.length)fail('animation '+i+' channel reference invalid.');if(nodes[c.node].matrix)fail('animated node '+c.node+' must use TRS properties.');const expected=c.path==='weights'?nodes[c.node].morphWeights.length:(c.path==='rotation'?4:3);if(!expected||normalizedSamplers[c.sampler].outputSize!==expected)fail('animation '+i+' channel output size invalid.');}
   const start=Number(a.start)||0,duration=Number(a.duration);if(!Number.isFinite(start)||!Number.isFinite(duration)||duration<=0)fail('animation '+i+' duration is invalid.');
   return {name:String(a.name||('Animation '+(i+1))),start,duration,samplers:normalizedSamplers,channels:normalizedChannels};
  });
@@ -363,7 +363,7 @@ async function parseFiles(files,rootFile){
  const primitives=buildPrimitives(json,read,nodes,skins),animations=buildAnimations(json,read,nodes);
  if(!primitives.some(p=>p.skinIndex!==null))return null;
  const asset={version:1,id:'skeletal-'+Math.random().toString(36).slice(2,10),name:String(json.asset?.generator||rootFile.name||'GLTF Skeletal Asset').slice(0,96),nodes,skins,primitives,animations,warnings:[]};
- if((json.animations||[]).length&&animations.length<(json.animations||[]).length)asset.warnings.push('Some morph-weight animation channels were skipped; TRS animation is supported.');
+ 
  Object.assign(asset,boundsAndRoot(asset));
  return sanitizeAsset(asset);
 }
