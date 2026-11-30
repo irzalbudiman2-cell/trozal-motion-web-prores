@@ -76,6 +76,7 @@
    trackKeys.add(chain.root+':rotation');trackKeys.add(chain.middle+':rotation');
    reports.push({side:chain.side||'custom',intervals:intervals.map(v=>({start:v.start,end:v.end,frames:v.endIndex-v.startIndex+1})),lockedFrames:locked.size,unreachableSamples:unreachable.length,maxReachError:unreachable.reduce((m,v)=>Math.max(m,v.error),0),joints:ids});
   }
+  if(!reports.some(r=>r.lockedFrames>0))throw new Error(mode==='auto'?'No stance contacts detected. Lower the thresholds or switch to manual contact interval.':'The manual contact interval did not overlap the sampled clip.');
   const tracks=new Map();
   for(const key of trackKeys){const [nodeText,path]=key.split(':'),node=Number(nodeText),size=path==='rotation'?4:3,output=[];for(let i=0;i<count;i++)output.push(...correctedPoses[i][node][path]);tracks.set(key,{node,path,size,output});}
   const samplers=[],channels=[];for(const track of tracks.values()){const sampler=samplers.length;samplers.push({times:times.slice(),output:track.output,outputSize:track.size,interpolation:'LINEAR'});channels.push({node:track.node,path:track.path,sampler});}
