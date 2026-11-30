@@ -20,7 +20,7 @@ function analyze(html,options){
  for(const token of tokens){if(token.startsWith('<!--')||token.startsWith('<!'))continue;const close=/^<\//.test(token),mt=token.match(/^<\/?\s*([a-zA-Z][\w:-]*)/);if(!mt)continue;const tag=mt[1].toLowerCase();if(close){for(let i=stack.length-1;i>=0;i--){if(stack[i].tag===tag){stack.length=i;break;}}continue;}tagCount++;const at=attrs(token.slice(mt[0].length,token.length-1)),classes=(at.class||'').split(/\s+/).filter(Boolean),style={};
  for(const rule of rules){const s=rule.selector;if(s===tag||s==='#'+at.id||classes.some(c=>s==='.'+c)||classes.some(c=>s===tag+'.'+c))Object.assign(style,rule.decl);}
  String(at.style||'').split(';').forEach(p=>{const i=p.indexOf(':');if(i>0)style[p.slice(0,i).trim().toLowerCase()]=p.slice(i+1).trim();});
- const parent=stack.length?stack[stack.length-1]:null,txt=at.alt||at['aria-label']||'';const visible=!!(txt||at.id||at.class||style.background||style['background-color']||style.border||style.transform||style.width||style.height||['img','canvas','video','button','h1','h2','h3','p','span'].includes(tag));
+ const parent=stack.length?stack[stack.length-1]:null,txt=at.alt||at['aria-label']||'';const visible=!!(txt||at.id||at.class||style.background||style['background-color']||style.border||style.transform||style.width||style.height||style.animation||style['animation-name']||['img','canvas','video','button','h1','h2','h3','p','span'].includes(tag));
  let objectId=null;
  if(!SKIP.has(tag)&&visible&&objects.length<MAX_OBJECTS){const idBase=(at.id||tag+'-'+(++seq)).replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,64)||'element-'+seq;let id=idBase,n=1;while(ids.has(id))id=idBase+'-'+(++n);ids.add(id);objectId=id;
   const fontSize=parseFloat(style['font-size'])||16,t=transform(style.transform||style['-webkit-transform']);if(style.left||style.top){if(!style.transform){t.position[0]=(parseFloat(style.left)||0)*.01;t.position[1]=-(parseFloat(style.top)||0)*.01;}}const w=parseFloat(style.width)||parseFloat(at.width)||100,h=parseFloat(style.height)||parseFloat(at.height)||(txt||['p','span','h1','h2','h3','button'].includes(tag)?Math.max(24,fontSize*1.6):60),depth=parseFloat(style['--depth'])||20;
@@ -32,7 +32,7 @@ function analyze(html,options){
   if(parent&&parent.objectId)o.parentId=parent.objectId;objects.push(o);
   if(style.filter||style['mix-blend-mode']||style.clip||style['clip-path'])warnings.push(tag+'#'+(at.id||id)+': filter/blend/clip effects are not represented in TC3D v1.0.');
   if(tag==='canvas'||tag==='video'||tag==='img')warnings.push(tag+'#'+(at.id||id)+': media pixels are not embedded; converted as a placeholder plane.');
-  if(style.animation&&!anim.frames.length)warnings.push(tag+'#'+id+': animation "'+style.animation+'" was not found in inline @keyframes; JS/external animation cannot be reconstructed.');
+  if((style.animation||style['animation-name'])&&!anim.frames.length)warnings.push(tag+'#'+id+': animation "'+style.animation+'" was not found in inline @keyframes; JS/external animation cannot be reconstructed.');
   if(style.transform&&/matrix|perspective/i.test(style.transform))warnings.push(tag+'#'+id+': matrix/perspective transform is approximated.');
  }
  if(!VOID.has(tag))stack.push({tag,objectId});
