@@ -125,6 +125,11 @@ jobs:
           python -m py_compile TROZAL_UNIVERSAL_RIG_SERVER.py
           node tests/ollama-universal-rig.test.cjs
           node tests/adaptive-character-motion-controls.test.cjs
+      - name: Validate Canvas 3D Stage 7J prompt and image orchestration
+        run: |
+          node --check canvas-3d-ai-3d.js
+          node --check canvas-3d-ai-3d-ui.js
+          node tests/canvas-3d-ai-3d-stage7j.test.cjs
       - name: Validate inline JavaScript syntax
         shell: bash
         run: |
