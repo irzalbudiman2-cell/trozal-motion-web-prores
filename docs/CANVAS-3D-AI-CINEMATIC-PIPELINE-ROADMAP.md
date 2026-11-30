@@ -1,87 +1,141 @@
-# TROZAL MOTION — AI Cinematic 3D Creation Pipeline Roadmap
+# TROZAL MOTION — Universal 3D Animation & AI Cinematic Creation Roadmap
 
-**Specification locked:** input = all (text prompt, image, video, 3D asset, mixed references); quality = cinematic; targets = Browser AI and Ollama with parity; hardware profile = adaptive for 16 GB RAM / GTX 1660 Super class systems.
+**Product direction:** UNIVERSAL 3D ANIMATION. Complex dragon creation is a flagship stress-test and a specialized module, not the definition or limit of the product.
 
-## Product outcome
+**Locked scope:** inputs = text prompt, images, video, imported 3D assets, and mixed references; quality target = cinematic with adaptive resource budgets; targets = Browser AI and Ollama with aligned capabilities and scene schema. Hardware baseline includes 16 GB RAM / GTX 1660 Super-class systems.
 
-Create an editable 3D scene from one or more inputs, not a flattened video or a collection of unrelated primitives. The output must preserve editable geometry, material assignments, object/part hierarchy, skeleton/skin data where supported, animation tracks, camera, lighting, and scene metadata in Canvas 3D Scene JSON.
+## 1. Product outcome — one universal creation system
 
-## Input modes
+TROZAL MOTION must create and animate editable 3D scenes across multiple domains:
 
-1. **Text-to-3D:** parse prompt into a structured character/scene specification, then generate or import geometry through a dedicated geometry backend.
-2. **Image-to-3D:** accept one or multiple views; estimate shape, segmentation, materials, and confidence. A single image must be labelled as inferred reconstruction, not guaranteed hidden-side accuracy.
-3. **Video-to-motion:** extract motion/reference timing and retarget supported motion to a compatible rig. Non-human anatomy (wings, tails, multi-legged creatures) requires custom procedural motion controls.
-4. **3D model-to-animation:** import GLB/glTF first; validate nodes, skins, joints, clips, morph targets, and materials; offer rigging assistance when no rig exists.
-5. **Mixed reference:** combine prompt, images, video, and imported models with explicit source priority and conflict resolution.
-6. **Procedural modular builder:** build editable organic characters from semantic parts and parameters; generated geometry must not be limited to primitive placeholders.
+- **Characters and creatures:** humans, humanoids, animals, monsters, dragons, winged and serpentine creatures.
+- **Mechanical objects:** robots, vehicles, aircraft, machinery, articulated devices and industrial assemblies.
+- **Products and props:** consumer products, furniture, tools, accessories and detailed hard-surface objects.
+- **Architecture and environments:** buildings, interiors, landscapes, city scenes and set dressing.
+- **Motion and effects:** object animation, cameras, particles, procedural effects, environmental motion and cinematic scene direction.
 
-## Architecture
+The output is an editable scene, not a flattened video or a collection of unrelated primitives. Preserve geometry, materials, UVs/normals, object and part hierarchy, rig/skin data where applicable, animation tracks, camera, lighting, metadata and provenance in Canvas 3D Scene JSON.
 
-- **Input & understanding layer:** prompt parser, image/video feature extraction adapters, semantic part map, asset validation, provenance and confidence.
-- **Generation orchestration:** provider-neutral job schema; Browser and Ollama adapters; cancellable jobs; progress and resource budgets.
-- **Geometry layer:** procedural mesh and optional external/local model adapters; topology, normals, UVs, LODs, bounds, part IDs.
-- **Character layer:** skeleton hierarchy, joint constraints, skin weights, retarget profiles, morph/blendshape tracks.
-- **Motion layer:** clip sequencing, procedural motion graphs, root motion, retargeting, crossfades, secondary motion.
-- **Simulation layer:** deterministic spring/constraint systems first; optional heavier physics behind capability checks.
-- **Look-dev layer:** PBR materials, environment/HDRI, shadows, tone mapping, volumetrics with scalable quality tiers.
-- **Canvas integration:** editable object hierarchy, Scene JSON persistence, undo/redo, timeline, preview and render.
-- **Export:** preserve existing MP4, ProRes 4444 Alpha, and PNG sequence paths; validate alpha and frame determinism.
+## 2. Two complementary layers
 
-## Staged roadmap
+### A. Universal 3D Animation Core
 
-### Gate 7F — Multi-Clip Animation Sequencer
-Complete existing PRs #231 (Browser) and #157 (Ollama). Required: Validate, Browser Smoke where configured, ProRes build, regression tests, matching tested head SHA, no conflicts. Do not start merge until all required checks are green.
+This is the foundation used by every asset category:
 
-### Stage 7G — Advanced Character Rigging & Articulation
-- Inspect imported skeletons and report missing/invalid joints, skin weights, bind matrices, and hierarchy.
-- Add semantic rig profiles for biped, quadruped, winged creature, serpentine body, and mechanical rig.
-- Add editable bone controls, joint limits, mirror tools, weight diagnostics, and safe auto-rig suggestions.
+1. Universal scene graph and semantic object/part hierarchy.
+2. Procedural and imported geometry pipeline with topology, normals, UVs, bounds, LOD and editable part IDs.
+3. Universal transform animation, skeletal animation, morphs, constraints, clip sequencing, motion graphs and camera animation.
+4. Shared materials, lighting, environment/HDRI, rendering and export.
+5. Provider-neutral AI orchestration, validation, cancellation, progress reporting and adaptive resource management.
+6. Scene JSON persistence, undo/redo, timeline, preview and deterministic frame evaluation.
+
+### B. Specialized domain modules
+
+Modules extend the core without narrowing or replacing it:
+
+- **Organic Creature System:** anatomy-aware characters and creatures, including the advanced dragon builder.
+- **Mechanical Rigging System:** pivots, joints, hierarchies, constraints and motion profiles for robots, vehicles and machinery.
+- **Product / Hard-Surface Builder:** dimensioned components, assembly hierarchy and material assignment.
+- **Architecture / Environment Builder:** modular structures, spatial layout, terrain and environment assembly.
+- **VFX System:** particles, trails, procedural effects and secondary environmental motion.
+
+The dragon is a flagship benchmark for the Organic Creature System and for the Universal Core's ability to handle complex geometry, rigging, animation, lighting and export. It must not cause non-dragon categories to be treated as secondary or unsupported.
+
+## 3. Input modes
+
+1. **Text-to-3D:** parse a prompt into a structured scene brief, asset category, semantic parts, geometry constraints, materials, motion and camera intent.
+2. **Image-to-3D:** accept one or multiple views; estimate shape, segmentation and materials with confidence labels. A single image is an inferred reconstruction, not guaranteed hidden-side accuracy.
+3. **Video-to-motion:** extract motion/reference timing and retarget to compatible rigs or object hierarchies. Non-human anatomy and mechanical systems require domain-specific motion controls.
+4. **3D model-to-animation:** import GLB/glTF first; validate nodes, meshes, materials, skins, joints, clips and morph targets; offer suitable rigging assistance when absent.
+5. **Mixed references:** combine prompt, images, video and imported models with explicit source priority, provenance and conflict resolution.
+6. **Procedural generation:** generate editable geometry and semantic parts; primitive placeholders may be used for blockout only, never presented as final high-quality assets.
+
+## 4. Shared technical architecture
+
+- **Input & understanding:** prompt parser, image/video feature adapters, asset classification, semantic part map, validation, provenance and confidence.
+- **AI orchestration:** provider-neutral job schema; Browser AI and Ollama adapters; cancellable jobs, progress, retry and resource budgets. Local/free paths must work without silently requiring a paid API.
+- **Universal geometry:** procedural mesh and optional local/external geometry providers; topology, normals, UVs, LODs, bounds, part IDs and mesh validation.
+- **Rigging:** shared skeleton/skin foundation plus domain profiles for biped, quadruped, winged, serpentine and mechanical articulation.
+- **Motion:** transforms, clip sequencing, crossfades, root motion, retargeting, motion graphs, constraints and secondary motion.
+- **Simulation:** deterministic lightweight spring/constraint systems first; heavier physics optional and capability-gated.
+- **Look development:** PBR, HDRI/environment, shadows, tone mapping, camera rigs, depth of field and scalable optional volumetrics.
+- **Canvas integration:** editable hierarchy, Scene JSON persistence, undo/redo, timeline, preview and render.
+- **Export:** preserve MP4, ProRes 4444 Alpha and PNG sequence; validate alpha, deterministic frame sampling and export parity.
+
+## 5. Staged roadmap
+
+### Gate 7F — Multi-Clip Animation Sequencer (merged foundation)
+The sequencer foundation is merged in Browser AI and Ollama. Preserve its compatibility while extending it to universal object, character and domain-specific motion.
+
+### Stage 7G — Universal Rigging & Articulation Foundation
+- Extend rig inspection and semantic profiles beyond character-only terminology.
+- Support biped, quadruped, winged creature, serpentine, generic skeletal and mechanical articulation profiles.
+- Diagnose joints, hierarchy, skin weights, bind matrices, root structure and invalid references.
+- Build toward editable bone/pivot controls, joint limits, mirror tools, weight diagnostics and safe auto-rig suggestions.
 - Persist rig metadata in Scene JSON without breaking legacy scenes.
-- Acceptance: fixtures for each rig profile; deterministic serialization; malformed rigs fail safely; no regressions in GLTF skinning, facial blendshapes, or sequencer.
+- **Acceptance:** fixtures for organic and mechanical profiles; deterministic serialization; malformed rigs fail safely; no regressions in GLTF skinning, facial blendshapes or sequencer.
 
-### Stage 7H — Organic Creature & Procedural Dragon Builder
-- Semantic parts: skull, jaw, horns, neck segments, torso, limbs, claws, wing membranes/fingers, tail segments.
-- Generate connected organic surfaces with controllable silhouette, topology, UVs, normals, and part IDs; no primitive-only placeholder accepted as final output.
+### Stage 7H — Universal Procedural Asset & Object Builder
+- Generate editable semantic parts for characters, creatures, props, products, robots, vehicles, machinery and environment assets.
+- Support both organic surface construction and hard-surface/component assembly.
+- Provide object dimensions, part relationships, material slots, topology/UV/normal validation and controllable detail.
+- Preview/blockout and final-quality modes must be clearly distinguished.
+- **Acceptance:** representative fixtures across multiple asset domains; editable hierarchy; valid geometry and bounds; stable Scene JSON round-trip; bounded mesh and memory budgets.
+
+### Stage 7I — Specialized Organic Creature System & Advanced Dragon Builder
+- Anatomy-aware parts: skull, jaw, horns, segmented neck, torso, limbs, claws, wing membranes/fingers and segmented tail.
+- Generate connected organic surfaces with controllable silhouette, topology, UVs, normals and semantic part IDs.
+- Support creature-specific rigging and motion: breathing, blinking, jaw, gait, wing articulation, flight, landing, tail balance and expressions.
 - Provide preview/quality modes and bounded mesh budgets.
-- Acceptance: generated creature has connected/intentional topology, editable parts, valid normals/bounds, stable Scene JSON round-trip, and a rig-ready hierarchy.
+- **Acceptance:** a complex dragon has editable connected/intentional topology, valid normals/bounds, rig-ready hierarchy, stable Scene JSON round-trip and working animation. This is a benchmark module, not a restriction on the universal product.
 
-### Stage 7I — Prompt-to-3D & Image-to-3D Orchestration
-- Convert prompts and image references into a structured generation brief and semantic part constraints.
+### Stage 7J — Prompt-to-3D & Image-to-3D Orchestration (all asset categories)
+- Convert prompts and image references into structured generation briefs for any supported asset category.
+- Use category-aware semantic decomposition, geometry constraints and material intent.
 - Support single-image inferred reconstruction and multi-view reconstruction with confidence labels.
 - Define pluggable geometry providers; local/free path preferred, external provider optional and never silently required.
-- Acceptance: test fixtures for prompt parsing, image metadata, missing provider, cancellation, invalid outputs, and provenance; no claim of image-to-3D if only a 2D preview is produced.
+- **Acceptance:** fixtures for multiple categories, prompt parsing, image metadata, missing provider, cancellation, invalid outputs and provenance. Never claim 3D generation if only a 2D preview is produced.
 
-### Stage 7J — Video-to-Motion & AI Motion Graph
-- Extract timed motion cues from video; retarget only to compatible rigs.
-- Provide creature-specific procedural wing, tail, neck, gait, flight, landing, and jaw motion layers.
-- Blend motion layers with Stage 7F sequence and facial/morph tracks.
-- Acceptance: deterministic time sampling, loop and crossfade tests, retarget compatibility warnings, and motion preview fixtures.
+### Stage 7K — Video-to-Motion & Universal Motion Graph
+- Extract timed motion cues from video and retarget only to compatible rigs or object structures.
+- Support character/creature movement, mechanical articulation, vehicle motion, camera movement and environmental motion.
+- Add domain-specific procedural layers such as wing/tail motion and mechanical joint cycles.
+- Blend layers with the sequencer and facial/morph tracks.
+- **Acceptance:** deterministic time sampling, loop/crossfade tests, compatibility warnings and representative motion fixtures across domains.
 
-### Stage 7K — Physics & Secondary Motion
-- Add stable lightweight spring/constraint motion for tails, wings, antennae, cloth-like membranes, and follow-through.
-- Heavy physics must be optional and capability-gated.
-- Acceptance: bounded CPU/GPU cost, deterministic fallback, pause/resume and export frame consistency.
+### Stage 7L — Physics, Constraints & Secondary Motion
+- Add stable lightweight spring/constraint motion for tails, wings, antennae, suspension, articulated mechanisms, cloth-like surfaces and follow-through.
+- Heavy physics remains optional and capability-gated.
+- **Acceptance:** bounded CPU/GPU cost, deterministic fallback, pause/resume and export-frame consistency.
 
-### Stage 7L — Cinematic Look Development & Scene Direction
-- PBR materials, metallic scales, HDRI/environment controls, shadow quality, tone mapping, camera rigs, depth of field and optional volumetrics.
-- Add adaptive quality presets: Draft, Balanced, High, Cinematic; preview and final render budgets are separate.
-- Acceptance: WebGL2/WebGPU fallback tests, lighting parity checks, no black-scene regressions, render/export regression suite.
+### Stage 7M — Cinematic Look Development & Scene Direction
+- Shared PBR materials, environment/HDRI, shadow quality, tone mapping, camera rigs, depth of field and optional volumetrics.
+- Provide adaptive quality presets: Draft, Balanced, High and Cinematic; preview and final-render budgets are separate.
+- Ensure domain-neutral lighting/material controls, with optional category-aware presets (e.g. metallic machinery, organic skin/scales, product studio).
+- **Acceptance:** WebGL2/WebGPU fallback tests, lighting parity checks, no black-scene regressions and render/export regression suite.
 
-### Stage 7M — End-to-End Creation Wizard & Production Validation
-- One guided flow for prompt/image/video/model/mixed input.
-- Show each stage, editable intermediate results, progress, warnings, cancel/retry, and reproducible project package.
-- Acceptance: end-to-end dragon benchmark from input through editable scene, rig, animation, lighting, and export on Browser and Ollama.
+### Stage 7N — End-to-End Universal Creation Wizard & Production Validation
+- One guided flow for prompt/image/video/model/mixed input and all supported asset categories.
+- Show editable intermediate results, stage progress, warnings, cancel/retry and reproducible project packages.
+- Validate at least these end-to-end benchmarks: complex dragon, articulated robot or vehicle, detailed product/prop, and an architectural/environment scene.
+- **Acceptance:** Browser AI and Ollama produce editable scenes with valid hierarchy, geometry, motion, lighting and export; report unsupported capabilities honestly.
 
-## Quality and safety gates
+## 6. Quality, compatibility and merge gates
 
-- Develop only on feature branches; never push feature work directly to main.
-- Keep Browser and Ollama behavior/schema aligned; adapter-specific implementation is acceptable.
-- PRs remain draft until unit, regression, validation, smoke, build, and relevant export tests pass.
-- Merge only when PR is open, mergeable, conflict-free, required checks are green, and the current PR head SHA exactly matches the tested SHA.
-- Preserve existing Scene JSON compatibility and ProRes/MP4/PNG export behavior.
-- Never label a stage complete based only on documentation or UI presence; require an executable test and a representative Canvas 3D scene.
-- Performance: detect available GPU/backend and use bounded mesh/texture/animation budgets; degrade preview quality before compromising final project data.
+- Develop only on isolated feature branches; never push feature work directly to main.
+- Keep Browser AI and Ollama behavior/schema aligned; adapter-specific implementation is acceptable.
+- Keep PRs draft until unit, regression, validation, smoke, build and relevant export tests pass.
+- Merge only when the PR is open, mergeable, conflict-free, all required checks are green, and the current PR head SHA exactly matches the tested SHA.
+- Preserve legacy Scene JSON compatibility and MP4/ProRes 4444 Alpha/PNG export behavior.
+- Never label a stage complete based only on documentation or UI presence; require executable tests and representative Canvas 3D scenes.
+- Detect available GPU/backend and use bounded mesh, texture and animation budgets. Degrade preview quality before compromising final project data.
+- Report provider, GPU and feature limitations explicitly; do not silently substitute a 2D result for a requested 3D asset.
 
-## Current implementation boundary
+## 7. Implementation status boundary
 
-Stage 7E facial blendshapes is merged. Stage 7F sequencer PRs are currently under validation. Stages 7G–7M above are planned and must not be represented as implemented until code and tests land.
+- Stage 7E facial blendshapes: merged.
+- Stage 7F multi-clip sequencer: merged in Browser AI and Ollama.
+- Stage 7G universal rigging foundation: implementation PRs are separate and must pass current validation before merge.
+- Stages 7H–7N: roadmap/planned until code, tests and representative scene validation are completed.
+
+**Important:** this document defines product scope and acceptance criteria. It does not claim that planned generation, auto-rigging, physics or AI reconstruction capabilities already exist in the application.
