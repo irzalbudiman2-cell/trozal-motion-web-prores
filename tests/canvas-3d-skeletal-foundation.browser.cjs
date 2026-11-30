@@ -15,7 +15,7 @@ function glbFixture(){
  return Buffer.concat([h,jh,jp,bh,bp]);
 }
 (async()=>{
- const browser=await chromium.launch({headless:true,args:['--use-gl=swiftshader','--enable-webgl']});
+ const browser=await chromium.launch({headless:true,args:['--use-gl=swiftshader','--enable-webgl','--enable-unsafe-webgpu','--use-angle=swiftshader','--ignore-gpu-blocklist']});
  try{
   const page=await browser.newPage({viewport:{width:1440,height:1000}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -68,7 +68,18 @@ function glbFixture(){
   assert.ok(Math.abs(result.pose0)<1e-5&&Math.abs(result.poseMid-.5)<1e-4,'Animation must update joint matrices across the clip.');
   const glState=await page.evaluate(()=>{const c=document.getElementById('trozal3DCanvas'),gl=c.getContext('webgl2');gl.finish();return {error:gl.getError(),width:c.width,height:c.height};});
   assert.equal(glState.error,0,'WebGL2 skinning draw should not leave a GL error.');
+  const webgpu=await page.evaluate(async()=>{
+   if(!navigator.gpu)return {available:false,reason:'WebGPU API unavailable in this Chromium adapter.'};
+   try{
+    const adapter=await navigator.gpu.requestAdapter();
+    if(!adapter)return {available:false,reason:'No WebGPU adapter exposed by this CI runner.'};
+    await TROZAL_CANVAS_3D.setRenderer('webgpu');
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    return {available:true,renderer:TROZAL_CANVAS_3D.status.renderer,webgpu:TROZAL_CANVAS_3D.status.webgpu};
+   }catch(error){return {available:true,renderer:TROZAL_CANVAS_3D.status.renderer,error:error.message||String(error)};}
+  });
+  if(webgpu.available){assert.equal(webgpu.renderer,'webgpu','Rigged GLB must render on WebGPU when an adapter is available.');assert.equal(webgpu.webgpu,true,'WebGPU device should remain active after skeletal draw.');}
   assert.deepEqual(errors,[],'Unexpected browser errors.');
-  console.log(JSON.stringify({result:'PASS',gpuSkinning:'WebGL2 vertex shader + float joint-matrix texture',glbImport:'PASS',hierarchy:'PASS',inverseBind:'PASS',animationClip:'PASS',sceneJsonRoundTrip:'PASS',glError:glState.error},null,2));
+  console.log(JSON.stringify({result:'PASS',gpuSkinning:'WebGL2 and optional WebGPU',webgpu,glbImport:'PASS',hierarchy:'PASS',inverseBind:'PASS',animationClip:'PASS',sceneJsonRoundTrip:'PASS',glError:glState.error},null,2));
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exit(1);});
