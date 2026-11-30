@@ -23,6 +23,8 @@ on:
       - 'tests/canvas-3d-deformation-stage7o.test.cjs'
       - 'canvas-3d-retarget-stage7p.js'
       - 'tests/canvas-3d-retarget-stage7p.test.cjs'
+      - 'canvas-3d-ik-contact-stage7q.js'
+      - 'tests/canvas-3d-ik-contact-stage7q.test.cjs'
       - 'tests/canvas-3d-motion-graph-stage7k.test.cjs'
       - 'tests/canvas-3d-organic.test.cjs'
       - 'tests/canvas-3d-organic.browser.cjs'
@@ -108,6 +110,7 @@ jobs:
           cp canvas-3d-creation-wizard-ui-stage7n.js site/canvas-3d-creation-wizard-ui-stage7n.js
           cp canvas-3d-deformation-stage7o.js site/canvas-3d-deformation-stage7o.js
           cp canvas-3d-retarget-stage7p.js site/canvas-3d-retarget-stage7p.js
+          cp canvas-3d-ik-contact-stage7q.js site/canvas-3d-ik-contact-stage7q.js
           cp browser-render-engine-groups.js site/browser-render-engine-groups.js
           cp canvas-3d-ai-theme-studio.js site/canvas-3d-ai-theme-studio.js
           cp canvas-3d-terminal.js site/canvas-3d-terminal.js
@@ -274,6 +277,10 @@ jobs:
           node tests/canvas-3d-deformation-stage7o.test.cjs
           test -s site/canvas-3d-retarget-stage7p.js
           node --check site/canvas-3d-retarget-stage7p.js
+          test -s site/canvas-3d-ik-contact-stage7q.js
+          node --check site/canvas-3d-ik-contact-stage7q.js
+          node --check tests/canvas-3d-ik-contact-stage7q.test.cjs
+          node tests/canvas-3d-ik-contact-stage7q.test.cjs
           node --check tests/canvas-3d-retarget-stage7p.test.cjs
           node tests/canvas-3d-retarget-stage7p.test.cjs
           node --check site/canvas-3d-skeletal.js
