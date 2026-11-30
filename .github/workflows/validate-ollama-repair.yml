@@ -142,6 +142,10 @@ jobs:
           node --check canvas-3d-cinematic-lookdev-stage7m.js
           node --check tests/canvas-3d-cinematic-lookdev-stage7m.test.cjs
           node tests/canvas-3d-cinematic-lookdev-stage7m.test.cjs
+          node --check canvas-3d-creation-wizard-stage7n.js
+          node --check canvas-3d-creation-wizard-ui-stage7n.js
+          node --check tests/canvas-3d-creation-wizard-stage7n.test.cjs
+          node tests/canvas-3d-creation-wizard-stage7n.test.cjs
       - name: Validate inline JavaScript syntax
         shell: bash
         run: |
