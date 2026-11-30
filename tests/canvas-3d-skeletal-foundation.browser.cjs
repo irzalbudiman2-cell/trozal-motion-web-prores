@@ -90,7 +90,7 @@ function glbFixture(){
    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
    return {available:true,renderer:TROZAL_CANVAS_3D.status.renderer,webgpu:TROZAL_CANVAS_3D.status.webgpu,imported,assets:TROZAL_CANVAS_3D.getProject().skeletalAssets.length};
   },bytes);
-  if(webgpu.available){assert.equal(webgpu.renderer,'webgpu','Rigged GLB must render on WebGPU when an adapter is available. Diagnostics: '+JSON.stringify(webgpu));assert.equal(webgpu.webgpu,true,'WebGPU device should remain active after skeletal draw.');assert.equal(webgpu.imported.joints,2);assert.equal(webgpu.assets,1);}
+  if(webgpu.available){assert.equal(webgpu.renderer,'webgpu','Rigged GLB must render on WebGPU when an adapter is available. Diagnostics: '+JSON.stringify(webgpu));assert.equal(webgpu.webgpu,true,'WebGPU device should remain active after skeletal draw. Diagnostics: '+JSON.stringify(webgpu));assert.equal(webgpu.imported.joints,2);assert.equal(webgpu.assets,1);}
   assert.deepEqual(errors,[],'Unexpected WebGL2 browser errors.');
   assert.deepEqual(gpuErrors,[],'Unexpected WebGPU browser errors.');
   console.log(JSON.stringify({result:'PASS',gpuSkinning:'WebGL2 and optional WebGPU',webgpu,glbImport:'PASS',hierarchy:'PASS',inverseBind:'PASS',animationClip:'PASS',sceneJsonRoundTrip:'PASS',glError:glState.error},null,2));
