@@ -31,7 +31,7 @@ assert.deepEqual(skeletal.computePose(asset,1,0.75).morphWeightsByNode[0],[0,0],
 assert.deepEqual(skeletal.computePose(asset,1,1).morphWeightsByNode[0],[0,1],'STEP morph weights reach the final key');
 assert.deepEqual(skeletal.computePose(asset,2,0.5).morphWeightsByNode[0],[0.5,0],'CUBICSPLINE morph weights evaluate Hermite tangents');
 assert.deepEqual(skeletal.computeBlendedPose(asset,0,1,1,1,0.5).morphWeightsByNode[0],[0.5,0.5],'clip blending interpolates morph weights');
-const transition=skeletal.computeTransitionPose(asset,0,1,1,0,1,'linear');
+const transition=skeletal.computeTransitionPose(asset,0,1,0.5,0,1,'linear');
 assert.deepEqual(transition.morphWeightsByNode[0],[0.25,0],'transition blending interpolates sampled source/target morph weights at the transition midpoint');
 const malformed=baseAsset();malformed.primitives[0].morphTargets[0].positions.pop();
 assert.throws(()=>skeletal.sanitizeAsset(malformed),/morph target.*attribute lengths invalid/i,'malformed morph delta lengths are rejected');
