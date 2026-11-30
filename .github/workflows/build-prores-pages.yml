@@ -9,6 +9,9 @@ on:
       - 'index.html'
       - 'canvas-3d-studio.js'
       - 'canvas-3d-tc3d.js'
+      - 'html-to-tc3d.js'
+      - 'tests/html-to-tc3d.test.cjs'
+      - 'docs/HTML-TO-TC3D-INTELLIGENCE.md'
       - 'tests/canvas-3d-tc3d.test.cjs'
       - 'docs/CANVAS-3D-TC3D-UNIVERSAL-INTERCHANGE.md'
       - 'schemas/tc3d-1.0.0.schema.json'
@@ -110,6 +113,7 @@ jobs:
           cp icon-logo-motion-studio.js site/icon-logo-motion-studio.js
           cp canvas-3d-studio.js site/canvas-3d-studio.js
           cp canvas-3d-tc3d.js site/canvas-3d-tc3d.js
+          cp html-to-tc3d.js site/html-to-tc3d.js
           mkdir -p site/schemas
           cp schemas/tc3d-1.0.0.schema.json site/schemas/tc3d-1.0.0.schema.json
           cp canvas-3d-skeletal.js site/canvas-3d-skeletal.js
@@ -132,6 +136,12 @@ jobs:
           cp canvas-3d-preview-renderer.js site/canvas-3d-preview-renderer.js
           cp canvas-3d-multi-preview.js site/canvas-3d-multi-preview.js
           touch site/.nojekyll
+
+      - name: Test HTML-to-TC3D Intelligence Converter
+        run: |
+          node --check html-to-tc3d.js
+          node --check tests/html-to-tc3d.test.cjs
+          node tests/html-to-tc3d.test.cjs
 
       - name: Validate inline JavaScript syntax
         shell: bash
