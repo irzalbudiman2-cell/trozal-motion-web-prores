@@ -132,7 +132,12 @@ function buildNodes(json){
  raw.forEach((node,i)=>{for(const child of node.children||[]){if(!Number.isInteger(child)||child<0||child>=raw.length)fail('node '+i+' references an invalid child.');if(parents[child]!=null)fail('node '+child+' has more than one parent.');parents[child]=i;}});
  const nodes=raw.map((node,i)=>{
   const translation=(node.translation||[0,0,0]).map(Number),rotation=(node.rotation||[0,0,0,1]).map(Number),scale=(node.scale||[1,1,1]).map(Number);if(translation.length!==3||rotation.length!==4||scale.length!==3)fail('node '+i+' TRS values must have 3/4/3 components.');
-  const n={name:String(node.name||('Node '+(i+1))).slice(0,72),parent:parents[i],children:(node.children||[]).slice(),mesh:node.mesh==null?null:Number(node.mesh),skin:node.skin==null?null:Number(node.skin),translation,rotation:normalizeQuat(rotation),scale,matrix:node.matrix?node.matrix.map(Number):null};
+  const meshDef=node.mesh==null?null:json.meshes?.[node.mesh],targetCount=meshDef?.primitives?.[0]?.targets?.length||0;
+  if(targetCount>32)fail('node '+i+' exceeds the 32 morph-target limit.');
+  if(meshDef?.primitives?.some(p=>(p.targets||[]).length!==targetCount))fail('mesh '+node.mesh+' primitives must use a consistent morph-target count.');
+  const defaults=Array.isArray(node.weights)?node.weights:(Array.isArray(meshDef?.weights)?meshDef.weights:new Array(targetCount).fill(0));
+  if(defaults.length!==targetCount||defaults.some(v=>!Number.isFinite(Number(v))))fail('node '+i+' morph weights do not match its mesh targets.');
+  const n={name:String(node.name||('Node '+(i+1))).slice(0,72),parent:parents[i],children:(node.children||[]).slice(),mesh:node.mesh==null?null:Number(node.mesh),skin:node.skin==null?null:Number(node.skin),translation,rotation:normalizeQuat(rotation),scale,matrix:node.matrix?node.matrix.map(Number):null,morphWeights:defaults.map(Number)};
   if(n.matrix&&n.matrix.length!==16)fail('node '+i+' matrix must contain 16 values.');
   if(!n.matrix&&([...n.translation,...n.rotation,...n.scale].some(v=>!Number.isFinite(v))))fail('node '+i+' transform contains invalid values.');
   if(n.mesh!=null&&(!json.meshes||!json.meshes[n.mesh]))fail('node '+i+' references a missing mesh.');
@@ -172,13 +177,20 @@ function buildPrimitives(json,read,nodes,skins){
    if(joints&&joints.count!==pos.count||weights&&weights.count!==pos.count)fail('skin attribute counts must match POSITION.');
    const indices=primitive.indices==null?Array.from({length:pos.count},(_,i)=>i):read(primitive.indices).data.map(Number);
    const tris=triangleIndices(indices,primitive.mode==null?4:Number(primitive.mode));
-   const p=[],n=[],uvs=[],jointData=[],weightData=[];
+   const p=[],n=[],uvs=[],jointData=[],weightData=[],morphTargets=(primitive.targets||[]).map((target,targetIndex)=>{
+    const delta={positions:new Array(pos.count*3).fill(0),normals:new Array(pos.count*3).fill(0)};
+    if(target.POSITION!=null){const a=read(target.POSITION);if(a.size!==3||a.count!==pos.count)fail('morph target '+targetIndex+' POSITION must be VEC3 and match POSITION count.');delta.positions=a.data.map(Number);}
+    if(target.NORMAL!=null){const a=read(target.NORMAL);if(a.size!==3||a.count!==pos.count)fail('morph target '+targetIndex+' NORMAL must be VEC3 and match POSITION count.');delta.normals=a.data.map(Number);}
+    if([...delta.positions,...delta.normals].some(v=>!Number.isFinite(v)))fail('morph target '+targetIndex+' contains non-finite deltas.');
+    return delta;
+   });
    for(let t=0;t<tris.length;t+=3){
     const ids=tris.slice(t,t+3);if(ids.some(i=>!Number.isInteger(i)||i<0||i>=pos.count))fail('triangle index is outside POSITION accessor.');
     const a=ids.map(i=>pos.data.slice(i*3,i*3+3));
     const face=normal?null:crossNormal(a[0],a[1],a[2]);
     for(let k=0;k<3;k++){
      const vi=ids[k];p.push(...a[k]);n.push(...(normal?normal.data.slice(vi*3,vi*3+3):face));uvs.push(...(uv?uv.data.slice(vi*2,vi*2+2):[0,0]));
+     for(const target of morphTargets){target.positionsExpanded||(target.positionsExpanded=[]);target.normalsExpanded||(target.normalsExpanded=[]);target.positionsExpanded.push(...target.positions.slice(vi*3,vi*3+3));target.normalsExpanded.push(...target.normals.slice(vi*3,vi*3+3));}
      if(joints){
       const ji=joints.data.slice(vi*4,vi*4+4).map(Number),ww=weights.data.slice(vi*4,vi*4+4).map(Number);
       if(ji.some(v=>!Number.isInteger(v)||v<0||v>=skins[node.skin].joints.length))fail('vertex joint index exceeds the node skin joint list.');
@@ -188,7 +200,7 @@ function buildPrimitives(json,read,nodes,skins){
     }
    }
    totalVertices+=p.length/3;if(totalVertices>MAX_VERTICES)fail('model exceeds '+MAX_VERTICES+' expanded vertices.');
-   result.push({name:String(meshDef.name||node.name||('Mesh '+(result.length+1))).slice(0,72),nodeIndex,skinIndex:node.skin,sourceMesh:node.mesh,sourcePrimitive:primitiveIndex,material:primitive.material==null?null:Number(primitive.material),positions:p,normals:n,uvs,joints:jointData,weights:weightData,vertexCount:p.length/3});
+   result.push({name:String(meshDef.name||node.name||('Mesh '+(result.length+1))).slice(0,72),nodeIndex,skinIndex:node.skin,sourceMesh:node.mesh,sourcePrimitive:primitiveIndex,material:primitive.material==null?null:Number(primitive.material),positions:p,normals:n,uvs,joints:jointData,weights:weightData,morphTargets:morphTargets.map(t=>({positions:t.positionsExpanded,normals:t.normalsExpanded})),vertexCount:p.length/3});
   });
  });
  if(!result.length)fail('scene has no mesh primitives.');
@@ -207,15 +219,18 @@ function buildAnimations(json,read,nodes){
   (animation.channels||[]).forEach((channel,ci)=>{
    const node=Number(channel.target?.node),path=String(channel.target?.path||'');
    if(!Number.isInteger(node)||node<0||node>=nodes.length)fail('animation '+index+' channel '+ci+' has an invalid target node.');
-   if(path==='weights')return;
-   if(!['translation','rotation','scale'].includes(path))fail('animation '+index+' has unsupported target path '+path+'.');
-   if(nodes[node].matrix)fail('animated node '+node+' must use TRS properties, not a fixed matrix.');
+   if(!['translation','rotation','scale','weights'].includes(path))fail('animation '+index+' has unsupported target path '+path+'.');
    const sampler=samplers[channel.sampler];if(!sampler)fail('animation '+index+' channel '+ci+' has a missing sampler.');
-   const expected=path==='rotation'?4:3,expectedCount=sampler.times.length*(sampler.interpolation==='CUBICSPLINE'?3:1);
-   if(sampler.outputSize!==expected||sampler.output.length!==expectedCount*expected)fail('animation '+index+' channel '+ci+' output size does not match '+path+'.');
-   channels.push({node,path,sampler:channel.sampler});
+   const expected=path==='weights'?nodes[node].morphWeights.length:(path==='rotation'?4:3),expectedCount=sampler.times.length*(sampler.interpolation==='CUBICSPLINE'?3:1);
+   if(path==='weights'){
+    if(expected<1||expected>32||sampler.outputSize!==1||sampler.output.length!==expectedCount*expected)fail('animation '+index+' channel '+ci+' morph-weight output does not match target count.');
+    const cloned={...sampler,outputSize:expected};samplers.push(cloned);channels.push({node,path,sampler:samplers.length-1});
+   }else{
+    if(nodes[node].matrix)fail('animated node '+node+' must use TRS properties, not a fixed matrix.');
+    if(sampler.outputSize!==expected||sampler.output.length!==expectedCount*expected)fail('animation '+index+' channel '+ci+' output size does not match '+path+'.');
+    channels.push({node,path,sampler:channel.sampler});
+   }
   });
-  // Clips containing only morph-target weights are intentionally skipped in this first skeletal release.
   if(!channels.length)return null;
   if(!samplers.length)fail('animation '+index+' contains channels but no samplers.');
   const start=Math.min(...samplers.map(s=>s.times[0]||0)),end=Math.max(...samplers.map(s=>s.times[s.times.length-1]||0));
@@ -241,24 +256,32 @@ function sampleClipTRS(asset,clipIndex,time){
  const trs=asset.nodes.map(n=>({translation:n.translation.slice(),rotation:n.rotation.slice(),scale:n.scale.slice()})),clip=asset.animations?.[clipIndex]||null;
  if(!clip)return trs;
  const t=clip.start+Math.max(0,Math.min(clip.duration,Number(time)||0));
- for(const channel of clip.channels){const value=sampleSampler(clip.samplers[channel.sampler],t,channel.path);trs[channel.node][channel.path]=channel.path==='rotation'?normalizeQuat(value):value;}
+ for(const channel of clip.channels){if(channel.path==='weights')continue;const value=sampleSampler(clip.samplers[channel.sampler],t,channel.path);trs[channel.node][channel.path]=channel.path==='rotation'?normalizeQuat(value):value;}
  return trs;
 }
-function poseFromTRS(asset,trs){
+function sampleClipMorphWeights(asset,clipIndex,time){
+ const weights=asset.nodes.map(n=>(n.morphWeights||[]).slice()),clip=asset.animations?.[clipIndex]||null;
+ if(!clip)return weights;
+ const t=clip.start+Math.max(0,Math.min(clip.duration,Number(time)||0));
+ for(const channel of clip.channels){if(channel.path!=='weights')continue;weights[channel.node]=sampleSampler(clip.samplers[channel.sampler],t,'weights');}
+ return weights;
+}
+function poseFromTRS(asset,trs,morphWeightsByNode){
  const locals=asset.nodes.map((n,i)=>n.matrix?n.matrix.slice():localNodeMatrix(n,trs[i])),worlds=worldMatrices(asset.nodes,locals),skinsByNode={};
  asset.nodes.forEach((node,nodeIndex)=>{
   if(node.skin==null)return;const skin=asset.skins[node.skin],inverseMesh=invert(worlds[nodeIndex]),matrices=[];
   skin.joints.forEach((jointIndex,j)=>{const m=multiply(multiply(inverseMesh,worlds[jointIndex]),skin.inverseBindMatrices.slice(j*16,(j+1)*16));matrices.push(...m);});
   skinsByNode[nodeIndex]=matrices;
  });
- return {nodeWorld:worlds,skinsByNode};
+ return {nodeWorld:worlds,skinsByNode,morphWeightsByNode:morphWeightsByNode||asset.nodes.map(n=>(n.morphWeights||[]).slice())};
 }
-function computePose(asset,clipIndex,time){return poseFromTRS(asset,sampleClipTRS(asset,clipIndex,time));}
+function computePose(asset,clipIndex,time){return poseFromTRS(asset,sampleClipTRS(asset,clipIndex,time),sampleClipMorphWeights(asset,clipIndex,time));}
 function computeBlendedPose(asset,clipA,timeA,clipB,timeB,weight){
- const a=sampleClipTRS(asset,clipA,timeA),b=sampleClipTRS(asset,clipB,timeB),w=Math.max(0,Math.min(1,Number(weight)||0));
- if(w<=0)return poseFromTRS(asset,a);if(w>=1)return poseFromTRS(asset,b);
+ const a=sampleClipTRS(asset,clipA,timeA),b=sampleClipTRS(asset,clipB,timeB),ma=sampleClipMorphWeights(asset,clipA,timeA),mb=sampleClipMorphWeights(asset,clipB,timeB),w=Math.max(0,Math.min(1,Number(weight)||0));
+ if(w<=0)return poseFromTRS(asset,a,ma);if(w>=1)return poseFromTRS(asset,b,mb);
  const blended=a.map((trs,index)=>({translation:trs.translation.map((v,k)=>v+(b[index].translation[k]-v)*w),scale:trs.scale.map((v,k)=>v+(b[index].scale[k]-v)*w),rotation:quatSlerp(trs.rotation,b[index].rotation,w)}));
- return poseFromTRS(asset,blended);
+ const morph=ma.map((values,index)=>values.map((v,k)=>v+((mb[index]?.[k]??v)-v)*w));
+ return poseFromTRS(asset,blended,morph);
 }
 function computeTransitionPose(asset,fromClip,toClip,time,startTime,duration,easing='smoothstep'){
  const start=Math.max(0,Number(startTime)||0),span=Math.max(0,Number(duration)||0),now=Math.max(0,Number(time)||0);
