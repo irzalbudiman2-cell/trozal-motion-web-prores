@@ -49,3 +49,4 @@ Validation still required:
 - Run Validate, Browser Smoke and Build ProRes workflows on both repositories.
 - Exercise a rigged GLB in an actual WebGPU-capable browser/device, compare animated shadow silhouettes against WebGL2 Stage 7D.4, and inspect device-loss / resource-lifetime behavior.
 - CI shader/contract tests do not replace physical GPU visual verification. This branch must not merge until checks pass and visual validation is recorded.
+\n\n## Merge status — 2026-11-30\n\nStage 7D.5 runtime work was merged to main after BROWSER Validate, OLLAMA Browser Smoke, OLLAMA JavaScript validation, and both ProRes builds passed. Physical-GPU visual verification remains a separate hardware check; CI software adapters do not replace it.\n
