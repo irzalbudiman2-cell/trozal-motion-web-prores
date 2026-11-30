@@ -6,7 +6,7 @@ const source=fs.readFileSync('canvas-3d-studio.js','utf8');
 new vm.Script(source,{filename:'canvas-3d-studio.js'});
 const skeletalShader=source.slice(source.indexOf('const GPU_WGSL=['),source.indexOf('function gpuBuffer'));
 const depthShader=source.slice(source.indexOf('const GPU_SHADOW_DEPTH_WGSL=['),source.indexOf('const GPU_WGSL=['));
-assert.ok(depthShader.includes(String.raw`].join('\\n');`),'Depth WGSL must join shader lines with real newline characters, not literal backslash-n tokens.');
+assert.ok(depthShader.includes(String.raw`].join('\n');`),'Depth WGSL must join shader lines with real newline characters, not literal backslash-n tokens.');
 assert.ok(source.includes('module.getCompilationInfo()'),'WebGPU shader modules report WGSL compilation errors before pipeline creation.');
 assert.ok(source.includes("device.pushErrorScope('validation')")&&source.includes('device.popErrorScope()'),'WebGPU pipeline layout validation errors are surfaced directly.');
 assert.ok(depthShader.includes(String.raw`].join('\n');`),'Depth WGSL must join shader lines with real newline characters, not literal backslash-n tokens.');
