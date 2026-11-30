@@ -104,7 +104,7 @@
 function applyCreatureMotion(objects,species,motion){
  const mode=['idle','flight','walk','attack'].includes(String(motion||'idle'))?String(motion||'idle'):'idle';
  const key=(mode==='flight'&&species!=='dragon')?'walk':mode;
- const wave=(a)=>[{time:0,values:a[0],easing:'ease-in-out'},{time:1,values:a[1],easing:'ease-in-out'},{time:2,values:a[2],easing:'ease-in-out'},{time:3,values:a[1],easing:'ease-in-out'},{time:4,values:a[0],easing:'ease-in-out'}];
+ const wave=(a)=>[{time:0,values:a[0],easing:'ease-in-out'},{time:2,values:a[1],easing:'ease-in-out'},{time:4,values:a[2],easing:'ease-in-out'},{time:6,values:a[1],easing:'ease-in-out'},{time:8,values:a[0],easing:'ease-in-out'}];
  for(const o of objects){
   const n=String(o.name||'').toLowerCase();
   if(key==='idle'){
