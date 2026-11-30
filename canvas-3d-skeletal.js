@@ -372,7 +372,7 @@ function computeSequencePose(asset,time){
 
 function analyzeRig(asset){
  if(!asset||!Array.isArray(asset.nodes)||!Array.isArray(asset.skins)||!Array.isArray(asset.primitives))throw new Error('A sanitized skeletal asset is required for rig diagnostics.');
- const nodes=asset.nodes,skins=asset.skins,allJoints=new Set(skins.flatMap(s=>s.joints||[])),names=[...allJoints].map(i=>String(nodes[i]?.name||'')).join(' ').toLowerCase();
+ const nodes=asset.nodes,skins=asset.skins,primitives=asset.primitives,allJoints=new Set(skins.flatMap(s=>s.joints||[])),names=[...allJoints].map(i=>String(nodes[i]?.name||'')).join(' ').toLowerCase();
  const count=(pattern)=>[...allJoints].filter(i=>pattern.test(String(nodes[i]?.name||''))).length;
  const wing=count(/wing|feather/i)>0,tail=count(/tail/i)>0,spine=count(/spine|vertebra/i);
  const legs=count(/leg|foot|paw|hoof/i),arms=count(/arm|hand|shoulder|elbow/i);
