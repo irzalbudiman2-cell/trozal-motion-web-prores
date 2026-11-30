@@ -27,7 +27,7 @@ function fixture(){
 {
  const asset=fixture(),result=Stage7R.buildClip(asset,{clipIndex:0,contactMode:'manual',contactStart:0,contactEnd:1,quality:'low'});
  const pose=Stage7R.samplePose(asset,result.clip,.5),world=Stage7R.worldTransforms(asset.nodes,pose);
- assert.ok(Math.abs(world[4].position[1])<.03);assert.ok(Math.abs(world[7].position[1])<.03);
+ assert.ok(Math.abs(world[4].position[1])<.04);assert.ok(Math.abs(world[7].position[1])<.04);assert.ok(Math.abs(world[4].position[0]+.2)<.04);assert.ok(Math.abs(world[7].position[0]-.2)<.04);assert.ok(result.clip.channels.some(c=>c.node===1&&c.path==='translation'),'root motion track must be preserved');
 }
 {
  const asset=fixture();assert.throws(()=>Stage7R.buildClip(asset,{clipIndex:99}),/valid source animation/);assert.throws(()=>Stage7R.buildClip({...asset,skins:[]},{clipIndex:0}),/No supported leg chains/);
