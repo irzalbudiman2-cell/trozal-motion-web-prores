@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const api=require('../canvas-3d-ai-3d.js');
+const procedural=require('../canvas-3d-procedural-assets.js');
+const organic=require('../canvas-3d-organic.js');
+const dragon=api.analyzePrompt('A giant cinematic red dragon flying with high detail');
+assert.equal(dragon.family,'dragon');assert.equal(dragon.motion,'flight');assert.equal(dragon.quality,'high');assert.equal(dragon.color,'#d94b45');assert.ok(dragon.scale>1);
+const robot=api.analyzePrompt('blue futuristic robot');assert.equal(robot.family,'robot');assert.equal(robot.color,'#397fd5');
+const img=api.analyzeImageData(new Uint8ClampedArray([255,0,0,255,0,0,255,255]),2,1);
+assert.equal(img.width,2);assert.equal(img.aspectRatio,2);assert.match(img.averageColor,/^#[0-9a-f]{6}$/);
+const builtDragon=api.build({prompt:'dragon flying',imageAnalysis:img},{procedural,organic});
+assert.ok(builtDragon.objects.length>10);assert.equal(builtDragon.intent.family,'dragon');assert.equal(builtDragon.intent.motion,'flight');assert.equal(builtDragon.imageAnalysis.averageColor,img.averageColor);
+const builtRobot=api.build({prompt:'blue robot'}, {procedural,organic});
+assert.ok(builtRobot.objects.length>=8);assert.equal(builtRobot.intent.family,'robot');
+assert.throws(()=>api.analyzePrompt(''),/description/i);
+assert.throws(()=>api.analyzeImageData([],0,0),/unavailable/i);
+console.log('Stage 7J prompt/image orchestration tests passed.');
