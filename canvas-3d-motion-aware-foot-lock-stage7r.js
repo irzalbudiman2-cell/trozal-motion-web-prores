@@ -57,7 +57,7 @@
   for(const channel of sourceClip.channels||[])if(Number.isInteger(channel.node)&&['translation','rotation','scale'].includes(channel.path))trackKeys.add(channel.node+':'+channel.path);
   for(const chain of chains){
    const ids=[chain.root,chain.middle,chain.end];if(ids.some(i=>!Number.isInteger(i)||!asset.nodes[i]))throw new Error('A limb chain references a missing joint.');
-   if(ids.slice(0,2).some(i=>asset.nodes[i].matrix))throw new Error('IK joints must use editable TRS transforms, not fixed matrices.');
+   for(const id of ids){let ancestor=id;while(Number.isInteger(ancestor)){if(asset.nodes[ancestor]?.matrix)throw new Error('IK chain ancestors must use editable TRS transforms, not fixed matrices.');ancestor=asset.nodes[ancestor].parent;}}
    const footPositions=worlds.map(w=>w[chain.end].position);
    let intervals;
    if(mode==='manual'){const cs=clamp(Number(options.contactStart)||0,0,span),ce=clamp(Number.isFinite(Number(options.contactEnd))?Number(options.contactEnd):span,0,span),first=Math.max(0,times.findIndex(t=>t>=cs)),last=Math.max(0,times.findIndex(t=>t>=ce));intervals=last>first?[{startIndex:first,endIndex:last,start:times[first],end:times[last]}]:[];}
