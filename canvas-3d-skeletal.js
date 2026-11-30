@@ -369,6 +369,47 @@ function computeSequencePose(asset,time){
  }
  return computePose(asset,current.clip,sequenceLocalTime(asset,current,now));
 }
+
+function analyzeRig(asset){
+ if(!asset||!Array.isArray(asset.nodes)||!Array.isArray(asset.skins)||!Array.isArray(asset.primitives))throw new Error('A sanitized skeletal asset is required for rig diagnostics.');
+ const nodes=asset.nodes,skins=asset.skins,primitives=asset.primitives,allJoints=new Set(skins.flatMap(s=>s.joints||[])),names=[...allJoints].map(i=>String(nodes[i]?.name||'')).join(' ').toLowerCase();
+ const count=(pattern)=>[...allJoints].filter(i=>pattern.test(String(nodes[i]?.name||''))).length;
+ const wing=count(/wing|feather/i)>0,tail=count(/tail/i)>0,spine=count(/spine|vertebra/i);
+ const legs=count(/leg|foot|paw|hoof/i),arms=count(/arm|hand|shoulder|elbow/i);
+ let profile='generic';
+ if(wing&&tail)profile='winged-creature';
+ else if(tail||spine>=3)profile='serpentine';
+ else if(legs>=4)profile='quadruped';
+ else if(arms>=2||/hip|pelvis|spine|neck/i.test(names))profile='biped';
+ else if(/gear|hinge|servo|piston|mechanical/i.test(names))profile='mechanical';
+ const depthOf=index=>{let depth=0,cursor=index,seen=new Set();while(cursor!=null&&Number.isInteger(cursor)&&cursor>=0&&cursor<nodes.length&&!seen.has(cursor)){seen.add(cursor);cursor=nodes[cursor].parent; if(cursor!=null)depth++;}return depth;};
+ let rootJointCount=0,maxDepth=0,unusedJoints=0,weightedVertices=0,weightWarningVertices=0;
+ const warnings=[],skinReports=[];
+ skins.forEach((skin,skinIndex)=>{
+  const jointSet=new Set(skin.joints),usage=new Array(skin.joints.length).fill(0);
+  const roots=skin.joints.filter(nodeIndex=>!jointSet.has(nodes[nodeIndex]?.parent));
+  rootJointCount+=roots.length;
+  skin.joints.forEach(index=>{maxDepth=Math.max(maxDepth,depthOf(index));});
+  let skinVertices=0,skinWeightWarnings=0;
+  primitives.filter(p=>p.skinIndex===skinIndex).forEach(p=>{
+   for(let v=0;v<p.positions.length/3;v++){
+    let sum=0,active=0;
+    for(let k=0;k<4;k++){const at=v*4+k,j=Number(p.joints[at]),w=Number(p.weights[at]);sum+=w;if(w>1e-5){active++;if(j>=0&&j<usage.length)usage[j]++;}}
+    if(sum>1e-8){skinVertices++;weightedVertices++;if(Math.abs(sum-1)>.02){skinWeightWarnings++;weightWarningVertices++;}}
+    if(active===0){skinWeightWarnings++;weightWarningVertices++;}
+   }
+  });
+  const unused=usage.map((n,i)=>n===0?i:-1).filter(i=>i>=0);unusedJoints+=unused.length;
+  if(roots.length!==1)warnings.push('Skin '+(skinIndex+1)+' has '+roots.length+' root joints; verify its skeleton hierarchy.');
+  if(unused.length)warnings.push('Skin '+(skinIndex+1)+' has '+unused.length+' joint(s) with no weighted vertices.');
+  if(skinWeightWarnings)warnings.push('Skin '+(skinIndex+1)+' has '+skinWeightWarnings+' vertex weight issue(s).');
+  skinReports.push({name:skin.name||('Skin '+(skinIndex+1)),jointCount:skin.joints.length,rootJointCount:roots.length,weightedVertices:skinVertices,unusedJointIndices:unused});
+ });
+ if(!skins.length)warnings.push('No skin is attached to this asset.');
+ if(!asset.primitives.some(p=>p.skinIndex!=null))warnings.push('No skinned mesh primitive is bound to a skin.');
+ return {profile,profileLabel:({generic:'Generic / unclassified',biped:'Biped',quadruped:'Quadruped',serpentine:'Serpentine / long-body', 'winged-creature':'Winged creature',mechanical:'Mechanical'})[profile],skinCount:skins.length,jointCount:allJoints.size,rootJointCount,maxDepth,weightedVertices,unusedJoints,weightWarningVertices,quality:warnings.length?'needs-review':'good',warnings,skins:skinReports};
+}
+
 function boundsAndRoot(asset){
  let low=[Infinity,Infinity,Infinity],high=[-Infinity,-Infinity,-Infinity],count=0;
  const worlds=worldMatrices(asset.nodes,asset.nodes.map(n=>n.matrix||composeTRS(n.translation,n.rotation,n.scale)));
@@ -442,5 +483,5 @@ async function parseFiles(files,rootFile){
  Object.assign(asset,boundsAndRoot(asset));
  return sanitizeAsset(asset);
 }
-return {parseFiles,computePose,computeBlendedPose,computeTransitionPose,computeSequencePose,upsertAnimationSequenceEntry,sanitizeAsset,facialExpressions:Object.keys(FACIAL_EXPRESSIONS),facialExpressionWeights,upsertFacialKeyframe,sampleFacialTrack,limits:{maxFileBytes:MAX_FILE_BYTES,maxNodes:MAX_NODES,maxJoints:MAX_JOINTS,maxVertices:MAX_VERTICES}};
+return {parseFiles,computePose,computeBlendedPose,computeTransitionPose,computeSequencePose,upsertAnimationSequenceEntry,analyzeRig,sanitizeAsset,facialExpressions:Object.keys(FACIAL_EXPRESSIONS),facialExpressionWeights,upsertFacialKeyframe,sampleFacialTrack,limits:{maxFileBytes:MAX_FILE_BYTES,maxNodes:MAX_NODES,maxJoints:MAX_JOINTS,maxVertices:MAX_VERTICES}};
 });
