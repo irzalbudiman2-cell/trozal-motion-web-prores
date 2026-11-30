@@ -1,8 +1,12 @@
 'use strict';
 const assert=require('node:assert/strict');
 const Converter=require('../html-to-tc3d.js');
+const TC3D=require('../canvas-3d-tc3d.js');
 const html='<!doctype html><html><head><style>.card{width:240px;height:120px;background:#ff6600;transform:translate3d(20px,10px,30px) rotateY(25deg);animation:float 2s infinite}@keyframes float{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(0,-40px,20px) rotateY(90deg)}}</style></head><body><div id="hero" class="card"><h1>Hello TROZAL</h1></div><script>requestAnimationFrame(()=>{})</script></body></html>';
-const result=Converter.analyze(html);
+const result=Converter.analyze(html,{validator:TC3D.validate});
+const project=TC3D.toProject(result.document);
+assert.equal(project.version,2);
+assert.equal(project.objects[0].keyframes.length,2);
 assert.equal(result.document.format,'TC3D');
 assert.equal(result.document.scene.objects.length,2);
 assert.equal(result.document.scene.objects[0].id,'hero');
