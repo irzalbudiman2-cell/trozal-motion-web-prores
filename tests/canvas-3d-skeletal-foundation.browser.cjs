@@ -78,7 +78,7 @@ function glbFixture(){
     return {available:true,renderer:TROZAL_CANVAS_3D.status.renderer,webgpu:TROZAL_CANVAS_3D.status.webgpu};
    }catch(error){return {available:true,renderer:TROZAL_CANVAS_3D.status.renderer,error:error.message||String(error)};}
   });
-  if(webgpu.available){assert.equal(webgpu.renderer,'webgpu','Rigged GLB must render on WebGPU when an adapter is available.');assert.equal(webgpu.webgpu,true,'WebGPU device should remain active after skeletal draw.');}
+  if(webgpu.available){assert.equal(webgpu.renderer,'webgpu','Rigged GLB must render on WebGPU when an adapter is available. Diagnostics: '+JSON.stringify(webgpu));assert.equal(webgpu.webgpu,true,'WebGPU device should remain active after skeletal draw.');}
   assert.deepEqual(errors,[],'Unexpected browser errors.');
   console.log(JSON.stringify({result:'PASS',gpuSkinning:'WebGL2 and optional WebGPU',webgpu,glbImport:'PASS',hierarchy:'PASS',inverseBind:'PASS',animationClip:'PASS',sceneJsonRoundTrip:'PASS',glError:glState.error},null,2));
  }finally{await browser.close();}
