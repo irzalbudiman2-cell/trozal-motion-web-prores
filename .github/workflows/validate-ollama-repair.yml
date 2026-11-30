@@ -90,6 +90,10 @@ jobs:
           node tests/canvas-3d-animation-sequencer-stage7f.test.cjs
           node --check tests/canvas-3d-rig-diagnostics-stage7g.test.cjs
           node tests/canvas-3d-rig-diagnostics-stage7g.test.cjs
+          node --check canvas-3d-procedural-assets.js
+          node --check canvas-3d-procedural-assets-ui.js
+          node --check tests/canvas-3d-procedural-assets-stage7h.test.cjs
+          node tests/canvas-3d-procedural-assets-stage7h.test.cjs
           node --check tests/canvas-3d-morph-target-stage7d6.test.cjs
           node tests/canvas-3d-morph-target-stage7d6.test.cjs
           node --check canvas-3d-ai-theme-studio.js
