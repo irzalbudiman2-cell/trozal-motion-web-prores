@@ -28,7 +28,8 @@
   'winged-creature':{label:'Winged creature',rules:[
    ['spine',/(spine|torso|chest)/,'z',8,'rotation'],['neck',/(neck)/,'x',8,'rotation'],
    ['head',/(head|skull)/,'x',5,'rotation'],['wing-root',/(wing.*(root|shoulder|base)|shoulder.*wing)/,'z',42,'rotation'],
-   ['wing-mid',/(wing.*(elbow|mid|arm)|elbow.*wing)/,'z',28,'rotation'],['wing-tip',/(wing.*(tip|wrist|finger)|feather.*root)/,'z',18,'rotation'],\n   ['wing-generic',/(wing|feather)/,'z',30,'rotation'],
+   ['wing-mid',/(wing.*(elbow|mid|arm)|elbow.*wing)/,'z',28,'rotation'],['wing-tip',/(wing.*(tip|wrist|finger)|feather.*root)/,'z',18,'rotation'],
+   ['wing-generic',/(wing|feather)/,'z',30,'rotation'],
    ['tail',/(tail)/,'y',16,'rotation'],['jaw',/(jaw|mandible)/,'x',12,'rotation']
   ]},
   mechanical:{label:'Mechanical',rules:[
