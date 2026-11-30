@@ -15,7 +15,7 @@ assert.ok(skeletalShader.includes('@location(3) joints: vec4<f32>')&&skeletalSha
 assert.ok(skeletalShader.includes('local=sm*local'),'Main shader deforms local position before model/world projection.');
 assert.ok(skeletalShader.includes('normal=mat3x3<f32>(sm[0].xyz,sm[1].xyz,sm[2].xyz)*normal'),'Main shader deforms normals with the same skin matrix.');
 assert.ok(depthShader.includes('@group(0) @binding(1) var<uniform> skin: Skin;'),'Depth shader binds the same skin palette.');
-assert.ok(depthShader.includes('return u.mvp*(sm*vec4<f32>(p,1.0))'),'Depth pass applies skinning before light-space projection.');
+assert.ok(depthShader.includes('return u.mvp*(sm*vec4<f32>(morphed,1.0))'),'Depth pass applies skinning before light-space projection.');
 assert.ok(source.includes('arrayStride:64,attributes:[{shaderLocation:0,offset:0,format:\'float32x3\'},{shaderLocation:1,offset:12,format:\'float32x3\'},{shaderLocation:2,offset:24,format:\'float32x2\'},{shaderLocation:3,offset:32,format:\'float32x4\'},{shaderLocation:4,offset:48,format:\'float32x4\'}]'),'GPU mesh stream carries position, normal, UV, joints and weights.');
 assert.ok(source.includes('function gpuSkeletalMesh(asset,primitiveIndex)'),'Imported GLTF primitives have a dedicated GPU vertex upload path.');
 assert.ok(source.includes('p.joints?.[i*4+k]')&&source.includes('p.weights?.[i*4+k]'),'GPU upload preserves the parser joint/weight attributes.');
