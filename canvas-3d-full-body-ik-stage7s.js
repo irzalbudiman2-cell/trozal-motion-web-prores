@@ -41,6 +41,13 @@
     if(len(radial)>LIMITS.epsilon&&len(poleRadial)>LIMITS.epsilon){const direction=unit(add(mul(unit(radial),.65),mul(unit(poleRadial),.35)));solved[i]=add(projection,mul(direction,len(radial)));}
    }
    for(let i=1;i<solved.length;i++)solved[i]=add(solved[i-1],mul(unit(sub(solved[i],solved[i-1])),lengths[i-1]));
+   for(let pass=0;pass<iterations;pass++){
+    solved[solved.length-1]=effectiveTarget.slice();
+    for(let i=solved.length-2;i>=0;i--)solved[i]=add(solved[i+1],mul(unit(sub(solved[i],solved[i+1]),[-1,0,0]),lengths[i]));
+    solved[0]=root.slice();
+    for(let i=1;i<solved.length;i++)solved[i]=add(solved[i-1],mul(unit(sub(solved[i],solved[i-1]),[1,0,0]),lengths[i-1]));
+    if(dist(solved[solved.length-1],effectiveTarget)<=tolerance)break;
+   }
   }
   const endError=dist(solved[solved.length-1],target),segmentErrors=lengths.map((v,i)=>Math.abs(dist(solved[i],solved[i+1])-v));
   return {points:solved,target:target.slice(),effectiveTarget,reachable,endError,segmentErrors,maxSegmentError:Math.max(0,...segmentErrors),iterations,segmentLengths:lengths};
