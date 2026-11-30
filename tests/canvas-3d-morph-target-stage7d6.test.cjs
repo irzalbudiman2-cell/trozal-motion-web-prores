@@ -37,4 +37,5 @@ const malformed=baseAsset();malformed.primitives[0].morphTargets[0].positions.po
 assert.throws(()=>skeletal.sanitizeAsset(malformed),/morph target.*attribute lengths invalid/i,'malformed morph delta lengths are rejected');
 const badWeights=baseAsset();badWeights.nodes[0].morphWeights=[0];
 assert.throws(()=>skeletal.sanitizeAsset(badWeights),/morph target count does not match/i,'node defaults cannot silently disagree with primitive target count');
+const matrixAsset=baseAsset();matrixAsset.nodes[0].matrix=I.slice();const matrixSanitized=skeletal.sanitizeAsset(matrixAsset);assert.deepEqual(skeletal.computePose(matrixSanitized,0,0.5).morphWeightsByNode[0],[0.5,0],'morph-weight animation remains valid on matrix-authored nodes');
 console.log('Stage 7D.6 morph-target parsing/pose foundation contracts passed.');
