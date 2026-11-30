@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict');
+const M=require('../canvas-3d-motion-graph.js');
+const samples=[{time:0,x:-.8,y:0,energy:.2},{time:.5,x:0,y:.2,energy:.7},{time:1,x:.8,y:0,energy:.4}];
+const graph=M.createGraphFromSamples(samples,{duration:1,scale:1,loop:true});
+assert.equal(graph.version,1);assert.equal(graph.nodes.length,1);assert.equal(graph.transitions.length,1);assert.equal(M.validateGraph(graph).valid,true);
+const middle=M.sampleGraph(graph,.5);assert.ok(Number.isFinite(middle.x));assert.ok(Number.isFinite(middle.ry));
+const object={x:2,y:1,z:0,rx:0,ry:0,rz:0,sx:1,sy:1,sz:1,keyframes:[]};
+const result=M.applyGraphToObject(object,graph,{startTime:2,intensity:1});
+assert.equal(result.added,3);assert.equal(object.keyframes.length,3);assert.equal(object.keyframes[0].time,2);assert.equal(object.motionGraph.id,graph.id);
+M.applyGraphToObject(object,graph,{startTime:2,intensity:.5});
+assert.equal(object.keyframes.length,3,'same-time graph application must update rather than duplicate keys');
+const replace={...object,keyframes:[{time:9,values:{x:9}}]};
+M.applyGraphToObject(replace,graph,{startTime:0,replace:true});
+assert.equal(replace.keyframes.length,3);
+const broken={...graph,transitions:[{from:'missing',to:'source'}]};
+assert.equal(M.validateGraph(broken).valid,false);
+assert.throws(()=>M.createGraphFromSamples([{time:0,x:0,y:0,energy:0}]),/two motion samples/);
+console.log('Stage 7K motion graph core tests passed.');
