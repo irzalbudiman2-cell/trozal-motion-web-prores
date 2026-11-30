@@ -21,3 +21,11 @@ const simple=Converter.analyze('<div style="width:100px;height:50px;background:#
 assert.equal(simple.document.scene.objects.length,1);
 assert.equal(simple.document.scene.objects[0].material.baseColor,'#aabbcc');
 console.log('HTML-to-TC3D analyzer, CSS transforms, keyframes, safe script handling and validation tests passed.');
+
+// v1.1: readable DOM text, typography sizing, absolute offsets and timing easing.
+const textScene=Converter.analyze('<main><h1 class="hero" style="font-size:32px;left:40px;top:20px;position:absolute;color:#fff">Dragon <em>Awakens</em></h1></main>');
+assert.match(textScene.document.scene.objects[0].name,/Dragon Awakens/);
+assert.equal(textScene.document.scene.objects[0].transform.position[0],.4);
+assert.equal(textScene.document.scene.objects[0].transform.position[1],-.2);
+const easeScene=Converter.analyze('<style>@keyframes move{0%{transform:translateX(0px)}100%{transform:translateX(100px)}}</style><div style="animation:move 3s linear"></div>');
+assert.equal(easeScene.document.scene.objects[0].motion.keyframes[0].easing,'linear');
