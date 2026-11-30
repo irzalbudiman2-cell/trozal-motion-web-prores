@@ -19,6 +19,8 @@ on:
       - 'canvas-3d-creation-wizard-stage7n.js'
       - 'canvas-3d-creation-wizard-ui-stage7n.js'
       - 'tests/canvas-3d-creation-wizard-stage7n.test.cjs'
+      - 'canvas-3d-deformation-stage7o.js'
+      - 'tests/canvas-3d-deformation-stage7o.test.cjs'
       - 'tests/canvas-3d-motion-graph-stage7k.test.cjs'
       - 'tests/canvas-3d-organic.test.cjs'
       - 'tests/canvas-3d-organic.browser.cjs'
@@ -102,6 +104,7 @@ jobs:
           cp canvas-3d-cinematic-lookdev-stage7m.js site/canvas-3d-cinematic-lookdev-stage7m.js
           cp canvas-3d-creation-wizard-stage7n.js site/canvas-3d-creation-wizard-stage7n.js
           cp canvas-3d-creation-wizard-ui-stage7n.js site/canvas-3d-creation-wizard-ui-stage7n.js
+          cp canvas-3d-deformation-stage7o.js site/canvas-3d-deformation-stage7o.js
           cp browser-render-engine-groups.js site/browser-render-engine-groups.js
           cp canvas-3d-ai-theme-studio.js site/canvas-3d-ai-theme-studio.js
           cp canvas-3d-terminal.js site/canvas-3d-terminal.js
@@ -262,6 +265,10 @@ jobs:
           node --check site/canvas-3d-creation-wizard-ui-stage7n.js
           node --check tests/canvas-3d-creation-wizard-stage7n.test.cjs
           node tests/canvas-3d-creation-wizard-stage7n.test.cjs
+          test -s site/canvas-3d-deformation-stage7o.js
+          node --check site/canvas-3d-deformation-stage7o.js
+          node --check tests/canvas-3d-deformation-stage7o.test.cjs
+          node tests/canvas-3d-deformation-stage7o.test.cjs
           node --check site/canvas-3d-skeletal.js
           node --check site/canvas-3d-studio.js
           node --check tests/canvas-3d-skeletal-foundation.test.cjs
