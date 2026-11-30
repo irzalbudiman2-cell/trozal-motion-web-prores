@@ -33,7 +33,7 @@ function fixture(){
  const asset=fixture();assert.throws(()=>Stage7R.buildClip(asset,{clipIndex:99}),/valid source animation/);assert.throws(()=>Stage7R.buildClip({...asset,skins:[]},{clipIndex:0}),/No supported leg chains/);
 }
 {
- const positions=[[0,0,0],[0,0,0],[.5,0,0],[1,0,0]],times=[0,.1,.2,.3],intervals=Stage7R.detectContacts(positions,times,0,.1,.1,.05);
+ const positions=[[0,0,0],[0,0,0],[0,0,0],[1,0,0]],times=[0,.1,.2,.3],intervals=Stage7R.detectContacts(positions,times,0,.1,.1,.05);
  assert.equal(intervals.length,1);assert.equal(intervals[0].start,0);assert.equal(intervals[0].end,.1);
 }
 console.log('Stage 7R motion-aware foot-lock tests passed.');
