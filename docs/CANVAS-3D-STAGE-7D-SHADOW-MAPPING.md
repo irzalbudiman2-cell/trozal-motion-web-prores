@@ -29,6 +29,7 @@ Move beyond Stage 7C's directional contact-shadow approximation toward geometry-
 
 - Stage 7D.1: WebGL2 depth texture + depth-only pass + 3×3 PCF is implemented on an isolated feature branch.
 - Stage 7D.2: visible enable/resolution/bias/softness controls and Scene JSON persistence are implemented and merged.
-- Stage 7D.3: WebGPU depth-only shadow pass + comparison-sampler 3×3 PCF is now implemented on isolated PR branches for BROWSER and OLLAMA. Static/imported meshes are supported; skeletal shadow deformation is explicitly deferred to a follow-up sub-stage.
+- Stage 7D.3: WebGPU depth-only shadow pass + comparison-sampler 3×3 PCF is merged for BROWSER and OLLAMA. Static/imported meshes are supported.
+- Stage 7D.4: skeletal deformation in the WebGL2 depth-only pass is now implemented on isolated BROWSER and OLLAMA branches; CI contract coverage is added. Animated GLB hardware verification remains required.
 - Stage 7C contact shadows remain available as a fallback/layer.
-- Hardware WebGPU visual verification and skeletal shadow casting remain open acceptance items.
+- Hardware WebGPU visual verification remains open. WebGPU skeletal shadow deformation remains a later sub-stage; Stage 7D.4 addresses WebGL2 skeletal shadow casting.

@@ -1,0 +1,16 @@
+'use strict';
+const fs=require('node:fs');
+const assert=require('node:assert/strict');
+const source=fs.readFileSync('canvas-3d-studio.js','utf8');
+const shader=source.match(/const SHADOW_DEPTH_VS='([^']+)';/);
+assert.ok(shader,'Stage 7D.4 depth vertex shader exists.');
+for(const token of ['aJoints','aWeights','uJointTexture','uJointCount','uHasSkin','texelFetch','localPosition=skin*localPosition'])assert.ok(shader[1].includes(token),'Depth shader missing skinning contract: '+token);
+const start=source.indexOf('function renderShadowMap(gl,time){');
+const end=source.indexOf('\nfunction makeShadowProgram',start);
+assert.ok(start>=0&&end>start,'Depth shadow pass function is present.');
+const pass=source.slice(start,end);
+for(const token of ['computeTransitionPose','computeBlendedPose','computePose','pose.skinsByNode','uploadJointTexture(gl,key,skinMatrices)','attr4(g.joints,joints)','attr4(g.weights,weights)','uHasSkin','mul(lightPV,m)'])assert.ok(pass.includes(token),'Skeletal shadow pass missing: '+token);
+assert.ok(!pass.includes('if(o.skeletal)return'),'Skeletal objects must no longer be excluded from WebGL2 depth pass.');
+assert.ok(pass.includes('gl.activeTexture(gl.TEXTURE2)'),'Joint palette texture uses a dedicated texture unit.');
+assert.ok(pass.includes('gl.colorMask(true,true,true,true)'),'Depth pass restores color writes.');
+console.log('Stage 7D.4 skeletal WebGL2 shadow contracts passed.');
