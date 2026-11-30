@@ -21,7 +21,7 @@ function fixture(){
  const asset=fixture(),before=JSON.stringify(asset.animations[0]);
  const result=Stage7R.appendClip(asset,{clipIndex:0,start:0,end:1,contactMode:'manual',contactStart:.125,contactEnd:.875,groundY:0,quality:'low'});
  assert.equal(asset.animations.length,2);assert.equal(asset.animations[0].name,'Walk');assert.equal(JSON.stringify(asset.animations[0]),before);
- assert.equal(result.clipIndex,1);assert.equal(result.report.chainCount,2);assert.equal(result.report.channelCount,4);
+ assert.equal(result.clipIndex,1);assert.equal(result.report.chainCount,2);assert.equal(result.report.channelCount,5);
  assert.ok(result.clip.samplers.every(s=>s.times.length===9));assert.ok(result.clip.samplers.every(s=>s.output.every(Number.isFinite)));
 }
 {
