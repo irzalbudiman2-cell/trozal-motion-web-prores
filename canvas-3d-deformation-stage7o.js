@@ -7,7 +7,7 @@
    ['spine',/(spine|torso|chest|ribcage)/,'z',7,'rotation'],
    ['neck',/(neck)/,'x',9,'rotation'],['head',/(head|skull)/,'x',5,'rotation'],
    ['shoulder',/(shoulder|clavicle|upperarm|armupper)/,'z',18,'rotation'],
-   ['elbow',/(elbow|forearm|armlower)/,'x',24,'rotation'],
+   ['elbow',/(elbow|forearm|armlower|lowerarm)/,'x',24,'rotation'],
    ['wrist',/(wrist|hand)/,'y',10,'rotation'],
    ['hip-leg',/(thigh|upleg|upperleg)/,'x',28,'rotation'],
    ['knee',/(knee|calf|lowerleg|shin)/,'x',32,'rotation'],
@@ -16,8 +16,8 @@
   quadruped:{label:'Quadruped',rules:[
    ['spine',/(spine|torso|back)/,'z',8,'rotation'],['neck',/(neck)/,'x',10,'rotation'],
    ['head',/(head|skull)/,'x',6,'rotation'],['tail',/(tail)/,'z',22,'rotation'],
-   ['front-leg',/(front.*(leg|shoulder)|shoulder.*front|foreleg|frontpaw)/,'x',28,'rotation'],
-   ['hind-leg',/(hind.*(leg|hip)|hip.*hind|hindleg|backleg)/,'x',30,'rotation'],
+   ['front-leg',/(front.*(leg|shoulder)|shoulder.*front|foreleg|frontleg|frontpaw)/,'x',28,'rotation'],
+   ['hind-leg',/(hind.*(leg|hip)|hip.*hind|hindleg|hindleg|backleg|rearleg)/,'x',30,'rotation'],
    ['knee',/(knee|hock|elbow)/,'x',20,'rotation'],['foot',/(paw|hoof|foot)/,'x',10,'rotation']
   ]},
   serpentine:{label:'Serpentine',rules:[
@@ -28,7 +28,7 @@
   'winged-creature':{label:'Winged creature',rules:[
    ['spine',/(spine|torso|chest)/,'z',8,'rotation'],['neck',/(neck)/,'x',8,'rotation'],
    ['head',/(head|skull)/,'x',5,'rotation'],['wing-root',/(wing.*(root|shoulder|base)|shoulder.*wing)/,'z',42,'rotation'],
-   ['wing-mid',/(wing.*(elbow|mid|arm)|elbow.*wing)/,'z',28,'rotation'],['wing-tip',/(wing.*(tip|wrist|finger)|feather.*root)/,'z',18,'rotation'],
+   ['wing-mid',/(wing.*(elbow|mid|arm)|elbow.*wing)/,'z',28,'rotation'],['wing-tip',/(wing.*(tip|wrist|finger)|feather.*root)/,'z',18,'rotation'],\n   ['wing-generic',/(wing|feather)/,'z',30,'rotation'],
    ['tail',/(tail)/,'y',16,'rotation'],['jaw',/(jaw|mandible)/,'x',12,'rotation']
   ]},
   mechanical:{label:'Mechanical',rules:[
@@ -45,7 +45,7 @@
   if(/wing|feather|membrane/.test(names))return 'winged-creature';
   if(/tail|serpentine|vertebra|coil/.test(names)&&!/wing/.test(names))return 'serpentine';
   if(/wheel|gear|servo|actuator|piston|chassis/.test(names))return 'mechanical';
-  if(/quadruped|foreleg|hindleg|frontpaw|backleg|hock/.test(names))return 'quadruped';
+  if(/quadruped|foreleg|hindleg|frontleg|frontpaw|backleg|rearleg|hock/.test(names))return 'quadruped';
   return 'biped';
  }
  function quatMultiply(a,b){return [a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];}
