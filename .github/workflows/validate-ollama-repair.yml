@@ -130,6 +130,12 @@ jobs:
           node --check canvas-3d-ai-3d.js
           node --check canvas-3d-ai-3d-ui.js
           node tests/canvas-3d-ai-3d-stage7j.test.cjs
+      - name: Validate Canvas 3D Stage 7K Universal Motion Graph
+        run: |
+          node --check canvas-3d-motion-graph.js
+          node --check canvas-3d-motion-graph-ui.js
+          node --check tests/canvas-3d-motion-graph-stage7k.test.cjs
+          node tests/canvas-3d-motion-graph-stage7k.test.cjs
       - name: Validate inline JavaScript syntax
         shell: bash
         run: |
