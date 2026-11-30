@@ -35,7 +35,7 @@ function scene(label) {
     await page.waitForSelector('#t3dMultiPreviewOpen', { timeout: 15000 });
     assert.equal(await page.locator('#t3dMultiPreviewPanel').count(), 1, 'Multi Preview overlay should mount.');
     assert.equal(await page.locator('#t3dMultiPreviewCards .t3d-preview-empty').count(), 1, 'Empty gallery should explain how to generate concepts.');
-    const before = await page.evaluate(() => JSON.stringify(window.TROZAL_CANVAS_3D.getProject()));
+    const before = await page.evaluate(() => { const project = window.TROZAL_CANVAS_3D.getProject(); delete project.engine; return JSON.stringify(project); });
     const fixture = { concepts: [
       { title: 'Golden Geometry', pitch: 'Gold hero object with orbit accents.', scene: scene('golden') },
       { title: 'Fire Stage', pitch: 'Warm red and orange stage composition.', scene: scene('fire') },
@@ -55,8 +55,8 @@ function scene(label) {
       return { width: canvas.width, height: canvas.height, varied };
     });
     assert.ok(pixels.width >= 320 && pixels.height >= 160 && pixels.varied > 100, 'Preview canvas should contain rendered scene pixels.');
-    const afterPreview = await page.evaluate(() => JSON.stringify(window.TROZAL_CANVAS_3D.getProject()));
-    assert.equal(afterPreview, before, 'Browsing multiple previews must not mutate the active scene.');
+    const afterPreview = await page.evaluate(() => { const project = window.TROZAL_CANVAS_3D.getProject(); delete project.engine; return JSON.stringify(project); });
+    assert.equal(afterPreview, before, 'Browsing multiple previews must not mutate the active scene (renderer backend metadata is independent).');
     await page.locator('#t3dMultiPreviewCards [data-preview-apply="1"]').click();
     const applied = await page.evaluate(() => window.TROZAL_CANVAS_3D.getProject());
     assert.equal(applied.objects[0].id, 'fire-0', 'Apply should update active Canvas 3D only when requested.');
