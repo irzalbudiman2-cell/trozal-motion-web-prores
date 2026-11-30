@@ -26,6 +26,9 @@ on:
       # Stage 7D shadow-mapping validation and its planning/implementation changes.
       - 'tests/canvas-3d-shadow-depth.test.cjs'
       - 'docs/CANVAS-3D-STAGE-7D-SHADOW-MAPPING.md'
+      - 'docs/CANVAS-3D-STAGE-7D5-WEBGPU-SKELETAL-SHADOWS.md'
+      - 'tests/canvas-3d-shadow-map-stage7d5-skeletal.test.cjs'
+      - 'tests/canvas-3d-shadow-map-stage7d5-skeletal.browser.cjs'
       - '.github/workflows/build-prores-pages.yml'
       - 'tests/canvas-3d-ai-theme-terminal.test.cjs'
       - 'tests/canvas-3d-ai-theme-terminal.browser.cjs'
