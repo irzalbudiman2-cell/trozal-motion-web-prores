@@ -201,7 +201,7 @@ function buildPrimitives(json,read,nodes,skins){
     }
    }
    totalVertices+=p.length/3;if(totalVertices>MAX_VERTICES)fail('model exceeds '+MAX_VERTICES+' expanded vertices.');
-   result.push({name:String(meshDef.name||node.name||('Mesh '+(result.length+1))).slice(0,72),nodeIndex,skinIndex:node.skin,sourceMesh:node.mesh,sourcePrimitive:primitiveIndex,material:primitive.material==null?null:Number(primitive.material),positions:p,normals:n,uvs,joints:jointData,weights:weightData,morphTargets:morphTargets.map(t=>({positions:t.positionsExpanded,normals:t.normalsExpanded})),vertexCount:p.length/3});
+   result.push({name:String(meshDef.name||node.name||('Mesh '+(result.length+1))).slice(0,72),nodeIndex,skinIndex:node.skin,sourceMesh:node.mesh,sourcePrimitive:primitiveIndex,material:primitive.material==null?null:Number(primitive.material),positions:p,normals:n,uvs,joints:jointData,weights:weightData,morphTargets:morphTargets.map(t=>({name:t.name,positions:t.positionsExpanded,normals:t.normalsExpanded})),vertexCount:p.length/3});
   });
  });
  if(!result.length)fail('scene has no mesh primitives.');
