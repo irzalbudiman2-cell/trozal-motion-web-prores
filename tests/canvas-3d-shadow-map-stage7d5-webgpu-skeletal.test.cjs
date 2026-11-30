@@ -22,4 +22,5 @@ for(const token of ['computeTransitionPose','computeBlendedPose','computePose','
 assert.ok(!draw.includes('if(o.skeletal)return'),'WebGPU depth pass no longer skips skeletal objects.');
 assert.ok(source.includes('arrayStride:24,attributes:[{shaderLocation:0,offset:0,format:\'float32x3\'},{shaderLocation:1,offset:12,format:\'float32x3\'}]}'),'Contact-shadow pipeline keeps its independent compact vertex layout.');
 assert.ok(source.includes('gridCount=grid.length/16'),'Grid vertices use the expanded WebGPU vertex stride.');
+assert.ok(draw.includes('pass.setBindGroup(1,g.whiteTextureBindGroup)')&&draw.includes('pass.setBindGroup(2,gpuEnvironmentBindGroup())')&&draw.includes('pass.setBindGroup(3,g.shadowBindGroup)'),'Line/grid pipeline receives its full texture, environment and shadow bind groups.');
 console.log('Stage 7D.5 WebGPU skeletal material/depth contracts passed.');
