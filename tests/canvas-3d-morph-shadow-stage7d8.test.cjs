@@ -10,6 +10,8 @@ const shadow=source.slice(source.indexOf('function renderShadowMap('),source.ind
 assert.match(shadow,/morphPositionTexture=gl\.getUniformLocation/,'WebGL2 shadow pass resolves morph uniforms');
 assert.match(shadow,/gl\.activeTexture\(gl\.TEXTURE3\);gl\.bindTexture\(gl\.TEXTURE_2D,morph\.positions\)/,'WebGL2 shadow pass binds the cached morph position texture');
 assert.match(shadow,/pose\.morphWeightsByNode\?\.\[o\.skeletal\.nodeIndex\]/,'WebGL2 shadow pass uses the current node morph weights');
+assert.match(source,/morphDummyTexture=gl\.createTexture\(\)/,'WebGL2 shadow pass allocates a valid dummy sampler texture for non-morph primitives');
+assert.match(shadow,/gl\.bindTexture\(gl\.TEXTURE_2D,sm\.morphDummyTexture\)/,'WebGL2 shadow pass binds the dummy texture whenever a primitive has no morph targets');
 
 assert.match(source,/struct MorphData \{ values: array<vec4<f32>> \}/,'WebGPU morph deltas use a read-only storage buffer');
 assert.match(source,/@group\(0\) @binding\(2\) var<storage,read> morphData/,'WebGPU morph storage shares the portable material bind group');
