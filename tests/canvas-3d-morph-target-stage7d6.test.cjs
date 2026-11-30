@@ -17,7 +17,8 @@ function baseAsset(){
    morphTargets:[{positions:[1,0,0,1,0,0,1,0,0],normals:zeros},{positions:[0,1,0,0,1,0,0,1,0],normals:zeros}],vertexCount:3}],
   animations:[
    {name:'Smile',start:0,duration:1,samplers:[{times:[0,1],outputSize:2,interpolation:'LINEAR',output:[0,0,1,0]}],channels:[{node:0,path:'weights',sampler:0}]},
-   {name:'Blink',start:0,duration:1,samplers:[{times:[0,1],outputSize:2,interpolation:'STEP',output:[0,0,0,1]}],channels:[{node:0,path:'weights',sampler:0}]}
+   {name:'Blink',start:0,duration:1,samplers:[{times:[0,1],outputSize:2,interpolation:'STEP',output:[0,0,0,1]}],channels:[{node:0,path:'weights',sampler:0}]},
+   {name:'Cubic smile',start:0,duration:1,samplers:[{times:[0,1],outputSize:2,interpolation:'CUBICSPLINE',output:[0,0,0,0,1,0,1,0,1,0,0,0]}],channels:[{node:0,path:'weights',sampler:0}]}
   ]
  };
 }
@@ -28,6 +29,7 @@ assert.deepEqual(asset.nodes[0].morphWeights,[0,0],'node default weights survive
 assert.deepEqual(skeletal.computePose(asset,0,0.5).morphWeightsByNode[0],[0.5,0],'LINEAR morph weights interpolate');
 assert.deepEqual(skeletal.computePose(asset,1,0.75).morphWeightsByNode[0],[0,0],'STEP morph weights hold the prior key');
 assert.deepEqual(skeletal.computePose(asset,1,1).morphWeightsByNode[0],[0,1],'STEP morph weights reach the final key');
+assert.deepEqual(skeletal.computePose(asset,2,0.5).morphWeightsByNode[0],[0.5,0],'CUBICSPLINE morph weights evaluate Hermite tangents');
 assert.deepEqual(skeletal.computeBlendedPose(asset,0,1,1,1,0.5).morphWeightsByNode[0],[0.5,0.5],'clip blending interpolates morph weights');
 const transition=skeletal.computeTransitionPose(asset,0,1,1,0,1,'linear');
 assert.deepEqual(transition.morphWeightsByNode[0],[0.5,0.5],'transition blending interpolates morph weights');
