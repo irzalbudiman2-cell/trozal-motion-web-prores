@@ -27,5 +27,6 @@ for(const species of ['dragon','fire-goat']){
 }
 const dragonHigh=Organic.generate('dragon','high'),goatLow=Organic.generate('fire-goat','low');
 assert.ok(dragonHigh.vertexCount>Organic.generate('dragon','low').vertexCount,'High detail must increase mesh density.');
+for(const motion of ['idle','flight','walk','attack']){const animated=Organic.generate('dragon','low',motion);assert.equal(animated.motion,motion);assert.ok(animated.objects.some(o=>o.creatureMotion===motion&&o.keyframes.length>=3),motion+' should create editable transform tracks');assert.ok(animated.objects.every(o=>Array.isArray(o.keyframes)));}
 assert.throws(()=>Organic.generate('unknown-creature','medium'),/Unsupported organic creature preset/);
 console.log(JSON.stringify({result:'PASS',presets:['Golden Dragon','Fire Goat 2027'],separateEditableParts:true,meshValidation:'PASS',detailLevels:Organic.limits.detailLevels,highDetailVertices:dragonHigh.vertexCount,fireGoatLowVertices:goatLow.vertexCount},null,2));

@@ -100,14 +100,44 @@
   for(let i=0;i<5;i++)parts.push(part('Flame mane '+(i+1),'tube',tubeMesh([[0,.48+i*.035,.48-i*.22],[0,.69+i*.04,.44-i*.22],[0,.87+i*.03,.36-i*.22]],[.13,.075,.003],detail),[0,0,0],flame,{metallic:.1,roughness:.3}));
   parts.push(part('Forehead flame','tube',tubeMesh([[0,.66,1.06],[0,.84,1.12],[0,1.02,1.2]],[.12,.06,.002],detail),[0,0,0],flame));
  }
- function generate(species,quality){
+ 
+function applyCreatureMotion(objects,species,motion){
+ const mode=['idle','flight','walk','attack'].includes(String(motion||'idle'))?String(motion||'idle'):'idle';
+ const key=(mode==='flight'&&species!=='dragon')?'walk':mode;
+ const wave=(a)=>[{time:0,values:a[0],easing:'ease-in-out'},{time:2,values:a[1],easing:'ease-in-out'},{time:4,values:a[2],easing:'ease-in-out'},{time:6,values:a[1],easing:'ease-in-out'},{time:8,values:a[0],easing:'ease-in-out'}];
+ for(const o of objects){
+  const n=String(o.name||'').toLowerCase();
+  if(key==='idle'){
+   if(n.includes('torso'))o.keyframes=wave([{sy:1},{sy:1.035},{sy:1}]);
+   if(n.includes('tail'))o.keyframes=wave([{ry:-3},{ry:4},{ry:-3}]);
+   if(n.includes('neck'))o.keyframes=wave([{rx:-1},{rx:2},{rx:-1}]);
+  }else if(key==='flight'){
+   if(n.includes('wing membrane')||n.includes('wing spar')){const side=n.includes('left')?-1:1;o.keyframes=wave([{rz:0},{rz:side*34},{rz:0}]);}
+   if(n.includes('tail'))o.keyframes=wave([{ry:-8},{ry:8},{ry:-8}]);
+   if(n.includes('torso'))o.keyframes=wave([{sy:1},{sy:1.025},{sy:1}]);
+  }else if(key==='walk'){
+   if(/foreleg|hind leg|front leg|rear leg/.test(n)){const side=n.includes('left')||n.includes('front')?-1:1;o.keyframes=wave([{rx:side*8},{rx:-side*8},{rx:side*8}]);}
+   if(n.includes('torso'))o.keyframes=wave([{y:o.y},{y:o.y+.045},{y:o.y}]);
+   if(n.includes('tail'))o.keyframes=wave([{rz:-5},{rz:5},{rz:-5}]);
+  }else if(key==='attack'){
+   if(n.includes('neck'))o.keyframes=wave([{rx:0},{rx:-18},{rx:0}]);
+   if(n.includes('jaw'))o.keyframes=wave([{rx:0},{rx:24},{rx:0}]);
+   if(n.includes('tail'))o.keyframes=wave([{ry:0},{ry:-16},{ry:0}]);
+   if(n.includes('torso'))o.keyframes=wave([{z:o.z},{z:o.z+.12},{z:o.z}]);
+  }
+  if(o.keyframes?.length)o.creatureMotion=key;
+ }
+ return key;
+}
+
+ function generate(species,quality,motion){
   const key=String(species||'dragon').toLowerCase(),detailMap={low:8,medium:12,high:18},detail=detailMap[String(quality||'medium')]||12,parts=[];
   if(key==='dragon')buildDragon(detail,parts);else if(key==='fire-goat'||key==='fire_goat'||key==='firegoat')buildGoat(detail,parts);else throw new Error('Unsupported organic creature preset: '+key);
   const tag='organic-creature-v1:'+key;
   const objects=parts.map((p,index)=>({id:'organic-'+key+'-'+index,name:(key==='dragon'?'Dragon':'Fire Goat')+' · '+p.name,type:'mesh',x:p.position[0],y:p.position[1],z:p.position[2],rx:0,ry:0,rz:0,sx:1,sy:1,sz:1,color:p.color,metallic:p.metallic,roughness:p.roughness,emission:0,materialPreset:'custom',animation:'none',speed:.5,amount:.5,parentId:null,keyframes:[],generatorTag:tag,meshData:p.meshData}));
-  const vertexCount=objects.reduce((sum,o)=>sum+o.meshData.positions.length/3,0);
+  const motionPreset=applyCreatureMotion(objects,key,motion);const vertexCount=objects.reduce((sum,o)=>sum+o.meshData.positions.length/3,0);
   if(objects.length>64||vertexCount>250000)throw new Error('Organic creature exceeds the safe mesh budget.');
-  return {species:key,quality:String(quality||'medium'),objects,partCount:objects.length,vertexCount};
+  return {species:key,quality:String(quality||'medium'),motion:motionPreset,objects,partCount:objects.length,vertexCount};
  }
  return {generate,limits:{maxParts:64,maxVertices:250000,detailLevels:['low','medium','high']}};
 });
