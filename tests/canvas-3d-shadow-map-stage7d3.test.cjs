@@ -28,7 +28,7 @@ const checks=[
  ['Scene JSON import restores WebGPU shadow resolution','if(state.gpu){gpuShadowMapResize(state.shadowMapSettings.resolution);}'],
  ['shadow resource replacement disposes old texture','if(previous)previous.destroy()'],
  ['Stage 7C contact shadow fallback preserved','state.contactShadows&&state.contactShadows.enabled'],
- ['WebGPU skin palette is now bound','@group(4) @binding(0) var<uniform> skin: Skin;'],
+ ['WebGPU skin palette is now bound','@group(0) @binding(1) var<uniform> skin: Skin;'],
  ['WebGPU depth shader consumes joint indices and weights','@location(3) joints: vec4<f32>, @location(4) weights: vec4<f32>'],
  ['rigged assets may explicitly select WebGPU','choice!==\'webgl2\'&&choice!==\'webgpu\''],
  ['automatic renderer can try WebGPU before WebGL2','const order=[\'webgpu\',\'webgl2\',\'webgl1\',\'canvas2d\']']
