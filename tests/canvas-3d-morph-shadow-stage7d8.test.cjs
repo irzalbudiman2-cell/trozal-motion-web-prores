@@ -19,7 +19,7 @@ assert.match(source,/morphData\.values\[offset\+1u\]\.xyz\*w/,'WebGPU color pass
 assert.match(source,/function gpuMorphBind\(sk\)/,'WebGPU morph resources are packed and cached per primitive');
 assert.match(source,/GPUBufferUsage\.STORAGE\|GPUBufferUsage\.COPY_DST/,'WebGPU morph payload is uploaded to a GPU storage buffer');
 assert.match(source,/maxStorageBufferBindingSize/,'WebGPU morph storage allocation is checked against device limits');
-assert.match(source,/pendingMorphResources=gpuMorphBind\(sk\);const bind=gpuWrite\('__shadow_'/,'WebGPU shadow depth pass receives the same animated morph pose');
-assert.match(source,/pendingMorphResources=gpuMorphBind\(sk\);const bind=gpuWrite\(o\.id/,'WebGPU color pass receives the same animated morph pose');
+assert.match(source,/pendingMorphResources=gpuMorphBind\(sk\);let bind;try\{bind=gpuWrite\('__shadow_'/,'WebGPU shadow depth pass receives the same animated morph pose');
+assert.match(source,/pendingMorphResources=gpuMorphBind\(sk\);let bind;try\{bind=gpuWrite\(o\.id/,'WebGPU color pass receives the same animated morph pose');
 assert.match(source,/return r\.bindFor\(skinBuffer,g\.pendingMorphResources\?\.buffer,g\.pendingMorphResources\?\.params\)/,'WebGPU bind groups pair skin and morph data for each draw');
 console.log('Stage 7D.8 WebGPU morph deformation and WebGL2/WebGPU morph-aware shadow contracts passed.');
