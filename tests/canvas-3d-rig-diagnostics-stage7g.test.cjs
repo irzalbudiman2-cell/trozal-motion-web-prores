@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const S=require('../canvas-3d-skeletal.js');
 const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
 const nodes=[
- {name:'Root',parent:null,children:[1,4],translation:[0,0,0],rotation:[0,0,0,1],scale:[1,1,1],matrix:null,morphWeights:[]},
+ {name:'Root',parent:null,children:[1,4],mesh:0,skin:0,translation:[0,0,0],rotation:[0,0,0,1],scale:[1,1,1],matrix:null,morphWeights:[]},
  {name:'Spine',parent:0,children:[2,3],translation:[0,1,0],rotation:[0,0,0,1],scale:[1,1,1],matrix:null,morphWeights:[]},
  {name:'Wing_L',parent:1,children:[],translation:[-1,0,0],rotation:[0,0,0,1],scale:[1,1,1],matrix:null,morphWeights:[]},
  {name:'Wing_R',parent:1,children:[],translation:[1,0,0],rotation:[0,0,0,1],scale:[1,1,1],matrix:null,morphWeights:[]},
