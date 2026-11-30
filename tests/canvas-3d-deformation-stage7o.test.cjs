@@ -10,7 +10,7 @@ const result=D.appendClip(winged,{profile:'winged-creature',intensity:1.1});
 assert.equal(result.clipIndex,0);assert.equal(winged.animations.length,1);assert.equal(winged.activeClip,0);
 assert.throws(()=>D.buildClip(asset(['Root','Unmapped']),{profile:'serpentine'}),/No compatible joints/);
 assert.throws(()=>D.buildClip(winged,{profile:'unknown'}),/Unsupported/);
-assert.throws(()=>D.buildClip(winged,{intensity:NaN}),()=>false);
+assert.equal(D.buildClip(winged,{intensity:NaN}).report.intensity,.7);
 const mech=asset(['Root','Chassis','Shoulder_Servo','Elbow_Hinge','Wheel']);
 assert.equal(D.inferProfile(mech),'mechanical');
 assert.ok(D.buildClip(mech,{profile:'auto'}).report.matched.length>=3);
