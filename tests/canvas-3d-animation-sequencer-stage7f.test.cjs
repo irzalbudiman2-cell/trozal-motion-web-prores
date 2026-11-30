@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict');const S=require('../canvas-3d-skeletal.js');
+const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+const anim=(name,a,b)=>({name,start:0,duration:1,samplers:[{times:[0,1],output:[a,0,0,b,0,0],outputSize:3,interpolation:'LINEAR'}],channels:[{node:0,path:'translation',sampler:0}]});
+const raw={version:1,id:'sequencer-fixture',nodes:[{name:'Root',parent:null,children:[],mesh:0,skin:0,translation:[0,0,0],rotation:[0,0,0,1],scale:[1,1,1],matrix:null,morphWeights:[0]}],skins:[{name:'Rig',joints:[0],skeleton:0,inverseBindMatrices:I}],primitives:[{name:'Mesh',nodeIndex:0,skinIndex:0,sourceMesh:0,sourcePrimitive:0,material:null,positions:[0,0,0,1,0,0,0,1,0],normals:[0,0,1,0,0,1,0,0,1],uvs:[0,0,1,0,0,1],joints:[0,0,0,0,0,0,0,0,0,0,0,0],weights:[1,0,0,0,1,0,0,0,1,0,0,0],morphTargets:[],vertexCount:3}],animations:[anim('Move A',0,1),anim('Move B',10,11)],activeClip:0};
+const asset=S.sanitizeAsset(raw);S.upsertAnimationSequenceEntry(asset,0,0,2,0,'smoothstep',false);S.upsertAnimationSequenceEntry(asset,1,1.5,2,.5,'linear',false);
+assert.equal(asset.animationSequence.length,2);let pose=S.computeSequencePose(asset,1.75);assert.ok(Math.abs(pose.nodeWorld[0][12]-5.5)<1e-5);pose=S.computeSequencePose(asset,2.5);assert.ok(Math.abs(pose.nodeWorld[0][12]-10.5)<1e-5);
+S.upsertAnimationSequenceEntry(asset,1,1.5,3,.25,'ease-in',true);assert.equal(asset.animationSequence.length,2);assert.equal(asset.animationSequence[1].loop,true);
+const restored=S.sanitizeAsset(JSON.parse(JSON.stringify(asset)));assert.equal(restored.animationSequence.length,2);assert.equal(restored.animationSequence[1].loop,true);assert.ok(S.computeSequencePose(restored,3).nodeWorld[0][12]>10);
+console.log('PASS: Stage 7F animation sequencer, crossfade, looping, replacement, persistence.');
