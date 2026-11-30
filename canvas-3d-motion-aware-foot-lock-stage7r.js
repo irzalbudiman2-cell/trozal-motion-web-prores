@@ -53,7 +53,8 @@
   const quality=['low','balanced','high'].includes(options.quality)?options.quality:'balanced',rate={low:8,balanced:15,high:24}[quality],count=Math.min(LIMITS.maxSamples,Math.max(2,Math.ceil(span*rate)+1)),times=Array.from({length:count},(_,i)=>span*i/(count-1));
   const groundY=Number.isFinite(Number(options.groundY))?Number(options.groundY):0,heightThreshold=clamp(Number(options.heightThreshold)||.14,.01,1),speedThreshold=clamp(Number(options.speedThreshold)||.18,.01,5),minContactDuration=clamp(Number(options.minContactDuration)||.08,.02,2),mode=options.contactMode==='manual'?'manual':'auto',chains=Array.isArray(options.chains)&&options.chains.length?options.chains:IK.findLimbChains(asset);
   if(!chains.length)throw new Error('No supported leg chains found. Expected left/right thigh → shin → foot/paw joints.');if(chains.length>LIMITS.maxChains)throw new Error('At most four limb chains can be processed per pass.');
-  const poses=times.map(t=>samplePose(asset,sourceClip,start+t)),worlds=poses.map(p=>worldTransforms(asset.nodes,p)),tracks=new Map(),reports=[];
+  const poses=times.map(t=>samplePose(asset,sourceClip,start+t)),worlds=poses.map(p=>worldTransforms(asset.nodes,p)),correctedPoses=poses.map(p=>p.map(n=>({translation:n.translation.slice(),rotation:n.rotation.slice(),scale:n.scale.slice()}))),trackKeys=new Set(),reports=[];
+  for(const channel of sourceClip.channels||[])if(Number.isInteger(channel.node)&&['translation','rotation','scale'].includes(channel.path))trackKeys.add(channel.node+':'+channel.path);
   for(const chain of chains){
    const ids=[chain.root,chain.middle,chain.end];if(ids.some(i=>!Number.isInteger(i)||!asset.nodes[i]))throw new Error('A limb chain references a missing joint.');
    if(ids.slice(0,2).some(i=>asset.nodes[i].matrix))throw new Error('IK joints must use editable TRS transforms, not fixed matrices.');
@@ -62,21 +63,22 @@
    if(mode==='manual'){const cs=clamp(Number(options.contactStart)||0,0,span),ce=clamp(Number.isFinite(Number(options.contactEnd))?Number(options.contactEnd):span,0,span),first=Math.max(0,times.findIndex(t=>t>=cs)),last=Math.max(0,times.findIndex(t=>t>=ce));intervals=last>first?[{startIndex:first,endIndex:last,start:times[first],end:times[last]}]:[];}
    else intervals=detectContacts(footPositions,times,groundY,heightThreshold,speedThreshold,minContactDuration);
    if(!intervals.length){reports.push({side:chain.side||'custom',intervals:[],lockedFrames:0,reason:'No contact interval detected'});continue;}
-   const rootOut=[],middleOut=[],locked=new Map(),unreachable=[];
+   const locked=new Map(),unreachable=[];
    for(const interval of intervals){const p=footPositions[interval.startIndex],anchor=[p[0],groundY,p[2]];for(let i=interval.startIndex;i<=interval.endIndex;i++)locked.set(i,anchor);}
    for(let i=0;i<count;i++){
-    const pose=poses[i].map(n=>({translation:n.translation.slice(),rotation:n.rotation.slice(),scale:n.scale.slice()})),w=worldTransforms(asset.nodes,pose),anchor=locked.get(i);
+    const pose=correctedPoses[i],w=worldTransforms(asset.nodes,pose),anchor=locked.get(i);
     if(anchor){const rootPos=w[chain.root].position,midPos=w[chain.middle].position,endPos=w[chain.end].position,solved=IK.solveTwoBone({root:rootPos,middle:midPos,end:endPos,target:anchor,pole:sub(midPos,rootPos)});
      if(solved.error>.015)unreachable.push({time:times[i],error:solved.error});
      const deltaRoot=qfrom(sub(midPos,rootPos),sub(solved.middle,solved.root)),desiredRoot=qnorm(qmul(deltaRoot,w[chain.root].rotation));setWorldRotation(asset.nodes,pose,w,chain.root,desiredRoot);
      const afterRoot=worldTransforms(asset.nodes,pose),midNow=afterRoot[chain.middle],endNow=afterRoot[chain.end],deltaMid=qfrom(sub(endNow.position,midNow.position),sub(solved.end,solved.middle)),desiredMid=qnorm(qmul(deltaMid,midNow.rotation));setWorldRotation(asset.nodes,pose,afterRoot,chain.middle,desiredMid);
     }
-    rootOut.push(...pose[chain.root].rotation);middleOut.push(...pose[chain.middle].rotation);
    }
-   tracks.set(chain.root+':rotation',{node:chain.root,output:rootOut});tracks.set(chain.middle+':rotation',{node:chain.middle,output:middleOut});
+   trackKeys.add(chain.root+':rotation');trackKeys.add(chain.middle+':rotation');
    reports.push({side:chain.side||'custom',intervals:intervals.map(v=>({start:v.start,end:v.end,frames:v.endIndex-v.startIndex+1})),lockedFrames:locked.size,unreachableSamples:unreachable.length,maxReachError:unreachable.reduce((m,v)=>Math.max(m,v.error),0),joints:ids});
   }
-  const samplers=[],channels=[];for(const track of tracks.values()){const sampler=samplers.length;samplers.push({times:times.slice(),output:track.output,outputSize:4,interpolation:'LINEAR'});channels.push({node:track.node,path:'rotation',sampler});}
+  const tracks=new Map();
+  for(const key of trackKeys){const [nodeText,path]=key.split(':'),node=Number(nodeText),size=path==='rotation'?4:3,output=[];for(let i=0;i<count;i++)output.push(...correctedPoses[i][node][path]);tracks.set(key,{node,path,size,output});}
+  const samplers=[],channels=[];for(const track of tracks.values()){const sampler=samplers.length;samplers.push({times:times.slice(),output:track.output,outputSize:track.size,interpolation:'LINEAR'});channels.push({node:track.node,path:track.path,sampler});}
   if(!channels.length)throw new Error('No IK rotation tracks were generated. Increase contact thresholds or choose a manual contact interval.');if(channels.length>LIMITS.maxChannels)throw new Error('Generated channel limit exceeded.');
   const clip={name:String(options.name||'7R · Motion-Aware Foot Lock').slice(0,72),start:0,duration:span,samplers,channels,extras:{stage:'7R',sourceClipIndex:clipIndex,contactMode:mode,groundY,quality,sampleCount:count,sourceStart:start,sourceEnd:start+span,report:reports}};
   return {clip,report:{sourceClip:sourceClip.name||('Clip '+(clipIndex+1)),clipIndex,duration:span,sourceStart:start,sourceEnd:start+span,quality,contactMode:mode,sampleCount:count,chainCount:chains.length,channelCount:channels.length,chains:reports,notes:['Samples source animation pose at each frame','Locks detected/manual stance foot targets in world space','Bakes corrected joint rotations into a new editable clip','Original source animation remains unchanged']}};
