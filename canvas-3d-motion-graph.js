@@ -13,7 +13,8 @@
  }
  function createGraphFromSamples(input,options={}){
   const samples=normalizeSamples(input),duration=clamp(finite(options.duration,samples[samples.length-1].time),.05,120),scale=clamp(finite(options.scale,1),0,4),meanX=samples.reduce((a,s)=>a+s.x,0)/samples.length,meanY=samples.reduce((a,s)=>a+s.y,0)/samples.length;
-  const firstTime=samples[0].time,lastTime=samples[samples.length-1].time,span=Math.max(.001,lastTime-firstTime);\n  const keys=samples.map(s=>({time:clamp((s.time-firstTime)/span*duration,0,duration),value:{x:clamp((s.x-meanX)*.75*scale,-1,1),y:clamp((meanY-s.y)*.65*scale,-1,1),energy:s.energy}}));
+  const firstTime=samples[0].time,lastTime=samples[samples.length-1].time,span=Math.max(.001,lastTime-firstTime);
+  const keys=samples.map(s=>({time:clamp((s.time-firstTime)/span*duration,0,duration),value:{x:clamp((s.x-meanX)*.75*scale,-1,1),y:clamp((meanY-s.y)*.65*scale,-1,1),energy:s.energy}}));
   const tracks=[
    {id:'translation',target:'object',property:'position',channels:['x','y'],keys:keys.map(k=>({time:k.time,value:{x:k.value.x,y:k.value.y},easing:'linear'}))},
    {id:'orientation',target:'object',property:'rotation',channels:['rx','ry','rz'],keys:keys.map(k=>({time:k.time,value:{rx:-k.value.y*22,ry:k.value.x*30,rz:k.value.x*8},easing:'linear'}))},
