@@ -15,7 +15,7 @@ function glbFixture(){
  return Buffer.concat([h,jh,jp,bh,bp]);
 }
 (async()=>{
- const browser=await chromium.launch({headless:true,args:['--use-gl=swiftshader','--enable-webgl','--enable-unsafe-webgpu','--use-angle=swiftshader','--ignore-gpu-blocklist']});
+ const browser=await chromium.launch({headless:true,args:['--enable-webgl','--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan','--ignore-gpu-blocklist']});
  try{
   const page=await browser.newPage({viewport:{width:1440,height:1000}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
