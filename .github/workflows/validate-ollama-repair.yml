@@ -74,6 +74,8 @@ jobs:
           node --check canvas-3d-studio.js
           node --check tests/canvas-3d-morph-gpu-stage7d7.test.cjs
           node tests/canvas-3d-morph-gpu-stage7d7.test.cjs
+          node --check tests/canvas-3d-morph-shadow-stage7d8.test.cjs
+          node tests/canvas-3d-morph-shadow-stage7d8.test.cjs
           node --check canvas-3d-skeletal.js
           node --check canvas-3d-organic.js
           node --check tests/canvas-3d-organic.test.cjs
