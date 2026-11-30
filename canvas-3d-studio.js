@@ -225,7 +225,7 @@ const GPU_SHADOW_DEPTH_WGSL=[
 ' let sm=skin.matrices[j0]*(weights.x/total)+skin.matrices[j1]*(weights.y/total)+skin.matrices[j2]*(weights.z/total)+skin.matrices[j3]*(weights.w/total);',
 ' return u.mvp*(sm*vec4<f32>(p,1.0));',
 '}'
-].join('\\n');
+].join('\n');
 
 const GPU_WGSL=[
 'struct U { mvp: mat4x4<f32>, model: mat4x4<f32>, n0: vec4<f32>, n1: vec4<f32>, n2: vec4<f32>, color: vec4<f32>, viewPos: vec4<f32>, lp0: vec4<f32>, lp1: vec4<f32>, lp2: vec4<f32>, lc0: vec4<f32>, lc1: vec4<f32>, lc2: vec4<f32>, power: vec4<f32>, material: vec4<f32> };',
