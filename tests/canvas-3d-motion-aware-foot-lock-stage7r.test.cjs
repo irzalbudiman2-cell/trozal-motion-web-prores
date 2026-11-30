@@ -14,7 +14,7 @@ function fixture(){
   {name:'RightShin',parent:5,translation:[0,-.5,0],rotation:[0,0,0,1],scale:[1,1,1]},
   {name:'RightFoot',parent:6,translation:[0,-.5,0],rotation:[0,0,0,1],scale:[1,1,1]}
  ];
- const times=[0,1],samplers=[{times,output:[0,1,0,.5,1,0],outputSize:3,interpolation:'LINEAR'}];
+ const times=[0,1],samplers=[{times,output:[0,1,0,.2,1,0],outputSize:3,interpolation:'LINEAR'}];
  return {nodes,skins:[{joints:[2,3,4,5,6,7]}],animations:[{name:'Walk',start:0,duration:1,samplers,channels:[{node:1,path:'translation',sampler:0}]}],activeClip:0};
 }
 {
