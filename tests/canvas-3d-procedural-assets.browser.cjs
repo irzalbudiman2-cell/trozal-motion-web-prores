@@ -14,7 +14,7 @@ const {chromium}=require('playwright');
   assert.equal(categories,7,'Universal asset builder must expose all seven asset families.');
   const initial=await page.evaluate(()=>TROZAL_CANVAS_3D.getProject().objects.map(o=>o.id));
   await page.locator('#trozal3DProceduralKind').selectOption('robot');
-  await page.locator('#trozal3DProceduralScale').fill('1.25');
+  await page.locator('#trozal3DProceduralScale').evaluate(el=>{el.value='1.25';el.dispatchEvent(new Event('input',{bubbles:true}));});
   await page.locator('#trozal3DProceduralGenerate').click();
   await page.waitForFunction(()=>document.getElementById('trozal3DProceduralStatus').textContent.includes('editable parts'));
   const robot=await page.evaluate(()=>{
