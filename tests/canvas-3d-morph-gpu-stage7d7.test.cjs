@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'..','canvas-3d-studio.js'),'utf8');
+assert.match(source,/uniform sampler2D uMorphPositionTexture/,'WebGL2 vertex shader exposes morph position texture');
+assert.match(source,/uniform sampler2D uMorphNormalTexture/,'WebGL2 vertex shader exposes morph normal texture');
+assert.match(source,/texelFetch\(uMorphPositionTexture,ivec2\(gl_VertexID,i\),0\)/,'vertex shader fetches per-vertex morph deltas');
+assert.match(source,/texelFetch\(uMorphNormalTexture,ivec2\(gl_VertexID,i\),0\)/,'vertex shader fetches normal deltas');
+assert.match(source,/function uploadMorphTextures\(gl,key,primitive\)/,'morph textures are uploaded and cached');
+assert.match(source,/gl\.RGBA32F,count,targets\.length/,'morph texture uses float precision and target-major rows');
+assert.match(source,/gl\.uniform1fv\(l\.morphWeights,packed\)/,'sampled animation weights reach the GPU');
+assert.match(source,/pose\.morphWeightsByNode\?\.\[o\.skeletal\.nodeIndex\]/,'weights are selected per animated node');
+assert.match(source,/morphTextures:new Map\(\)/,'GPU morph textures have a dedicated cache');
+assert.match(source,/targets\.length>32/,'target count is bounded');
+assert.match(source,/count>gl\.getParameter\(gl\.MAX_TEXTURE_SIZE\)/,'vertex texture width is checked against GPU limits');
+console.log('Stage 7D.7 WebGL2 GPU morph deformation contracts passed.');
