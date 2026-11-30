@@ -19,7 +19,7 @@ for (const [needle, label] of [
 ]) assert.ok(shader.includes(needle), 'Missing '+label+'.');
 for (const [needle, label] of [
   ['environmentLayout=device.createBindGroupLayout(', 'environment bind group layout'],
-  ['bindGroupLayouts:[bindLayout,textureLayout,environmentLayout,shadowLayout]', 'pipeline environment layout'],
+  ['bindGroupLayouts:[bindLayout,textureLayout,environmentLayout,shadowLayout,skinLayout]', 'pipeline environment layout'],
   ["addressModeU:'repeat',addressModeV:'clamp-to-edge'", 'equirectangular sampler addressing'],
   ['function gpuEnvironmentBindGroup()', 'environment texture cache'],
   ['copyExternalImageToTexture({source:image},{texture:entry.texture}', 'HDRI GPU upload'],
