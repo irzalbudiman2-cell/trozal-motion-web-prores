@@ -310,6 +310,11 @@ jobs:
       - name: Test procedural organic creature generator and editable anatomy
         run: node tests/canvas-3d-organic.browser.cjs
 
+      - name: Test universal procedural asset builder and Scene JSON round-trip
+        run: |
+          node --check tests/canvas-3d-procedural-assets.browser.cjs
+          node tests/canvas-3d-procedural-assets.browser.cjs
+
       - name: Test OLLAMA CANVAS 3D AI Theme Studio and JavaScript / JSON Terminal
         run: node tests/canvas-3d-ai-theme-terminal.browser.cjs
 
