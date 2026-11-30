@@ -82,6 +82,8 @@ jobs:
           node tests/canvas-3d-organic.test.cjs
           node --check tests/canvas-3d-skeletal-foundation.test.cjs
           node tests/canvas-3d-skeletal-foundation.test.cjs
+          node --check tests/canvas-3d-facial-expressions-stage7d9.test.cjs
+          node tests/canvas-3d-facial-expressions-stage7d9.test.cjs
           node --check tests/canvas-3d-morph-target-stage7d6.test.cjs
           node tests/canvas-3d-morph-target-stage7d6.test.cjs
           node --check canvas-3d-ai-theme-studio.js

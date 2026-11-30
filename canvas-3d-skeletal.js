@@ -184,6 +184,7 @@ function buildPrimitives(json,read,nodes,skins){
     if([...delta.positions,...delta.normals].some(v=>!Number.isFinite(v)))fail('morph target '+targetIndex+' contains non-finite deltas.');
     return delta;
    });
+   morphTargets.forEach((target,targetIndex)=>{target.name=String(meshDef.extras?.targetNames?.[targetIndex]||primitive.extras?.targetNames?.[targetIndex]||primitive.targets?.[targetIndex]?.name||('Morph '+(targetIndex+1))).slice(0,72);});
    for(let t=0;t<tris.length;t+=3){
     const ids=tris.slice(t,t+3);if(ids.some(i=>!Number.isInteger(i)||i<0||i>=pos.count))fail('triangle index is outside POSITION accessor.');
     const a=ids.map(i=>pos.data.slice(i*3,i*3+3));
@@ -200,7 +201,7 @@ function buildPrimitives(json,read,nodes,skins){
     }
    }
    totalVertices+=p.length/3;if(totalVertices>MAX_VERTICES)fail('model exceeds '+MAX_VERTICES+' expanded vertices.');
-   result.push({name:String(meshDef.name||node.name||('Mesh '+(result.length+1))).slice(0,72),nodeIndex,skinIndex:node.skin,sourceMesh:node.mesh,sourcePrimitive:primitiveIndex,material:primitive.material==null?null:Number(primitive.material),positions:p,normals:n,uvs,joints:jointData,weights:weightData,morphTargets:morphTargets.map(t=>({positions:t.positionsExpanded,normals:t.normalsExpanded})),vertexCount:p.length/3});
+   result.push({name:String(meshDef.name||node.name||('Mesh '+(result.length+1))).slice(0,72),nodeIndex,skinIndex:node.skin,sourceMesh:node.mesh,sourcePrimitive:primitiveIndex,material:primitive.material==null?null:Number(primitive.material),positions:p,normals:n,uvs,joints:jointData,weights:weightData,morphTargets:morphTargets.map(t=>({name:t.name,positions:t.positionsExpanded,normals:t.normalsExpanded})),vertexCount:p.length/3});
   });
  });
  if(!result.length)fail('scene has no mesh primitives.');
@@ -266,6 +267,22 @@ function sampleClipMorphWeights(asset,clipIndex,time){
  for(const channel of clip.channels){if(channel.path!=='weights')continue;weights[channel.node]=sampleSampler(clip.samplers[channel.sampler],t,'weights');}
  return weights;
 }
+const FACIAL_EXPRESSIONS={"neutral":{},"smile":{"mouthSmileLeft":0.9,"mouthSmileRight":0.9,"mouthDimpleLeft":0.25,"mouthDimpleRight":0.25,"cheekSquintLeft":0.25,"cheekSquintRight":0.25},"laugh":{"mouthSmileLeft":1,"mouthSmileRight":1,"jawOpen":0.38,"cheekSquintLeft":0.7,"cheekSquintRight":0.7,"noseSneerLeft":0.15,"noseSneerRight":0.15},"sad":{"browInnerUp":0.8,"mouthFrownLeft":0.75,"mouthFrownRight":0.75,"eyeSquintLeft":0.2,"eyeSquintRight":0.2},"angry":{"browDownLeft":0.8,"browDownRight":0.8,"noseSneerLeft":0.55,"noseSneerRight":0.55,"mouthPressLeft":0.35,"mouthPressRight":0.35},"surprised":{"jawOpen":0.85,"eyeWideLeft":0.9,"eyeWideRight":0.9,"browInnerUp":0.8,"browOuterUpLeft":0.75,"browOuterUpRight":0.75},"blink":{"eyeBlinkLeft":1,"eyeBlinkRight":1},"blink-left":{"eyeBlinkLeft":1},"blink-right":{"eyeBlinkRight":1},"jaw-open":{"jawOpen":1},"viseme-a":{"jawOpen":0.62,"mouthFunnel":0.12},"viseme-e":{"mouthSmileLeft":0.35,"mouthSmileRight":0.35,"jawOpen":0.18},"viseme-o":{"mouthFunnel":0.85,"jawOpen":0.28},"viseme-u":{"mouthPucker":0.8},"viseme-m":{"mouthClose":1}};
+function normalizedMorphName(value){const name=String(value||'').toLowerCase().replace(/^(blendshape|morph)[_\s-]*/,'').replace(/[^a-z0-9]/g,'');return name.replace(/(eyeblink|mouthsmile|mouthdimple|cheeksquint|nosesneer|browdown|browouterup|mouthpress|eyewide)l$/,'$1left').replace(/(eyeblink|mouthsmile|mouthdimple|cheeksquint|nosesneer|browdown|browouterup|mouthpress|eyewide)r$/,'$1right');}
+function facialExpressionWeights(asset,nodeIndex,expression,intensity,baseWeights){
+ const preset=FACIAL_EXPRESSIONS[expression]||FACIAL_EXPRESSIONS.neutral,amount=Math.max(0,Math.min(1,Number(intensity)||0)),values=(baseWeights||asset.nodes[nodeIndex].morphWeights||[]).slice();
+ const primitives=asset.primitives.filter(p=>p.nodeIndex===nodeIndex);
+ for(const primitive of primitives)primitive.morphTargets.forEach((target,index)=>{
+  const name=normalizedMorphName(target.name),key=Object.keys(preset).find(k=>normalizedMorphName(k)===name);
+  if(key&&index<values.length)values[index]=Math.max(Number(values[index])||0,(Number(preset[key])||0)*amount);
+ });
+ return values;
+}
+function withFacialExpression(asset,pose){
+ if(!asset||!pose||!asset.facialExpression||asset.facialExpression==='neutral'||!(asset.facialIntensity>0))return pose;
+ pose.morphWeightsByNode=pose.morphWeightsByNode.map((weights,nodeIndex)=>facialExpressionWeights(asset,nodeIndex,asset.facialExpression,asset.facialIntensity,weights));
+ return pose;
+}
 function poseFromTRS(asset,trs,morphWeightsByNode){
  const locals=asset.nodes.map((n,i)=>n.matrix?n.matrix.slice():localNodeMatrix(n,trs[i])),worlds=worldMatrices(asset.nodes,locals),skinsByNode={};
  asset.nodes.forEach((node,nodeIndex)=>{
@@ -273,7 +290,7 @@ function poseFromTRS(asset,trs,morphWeightsByNode){
   skin.joints.forEach((jointIndex,j)=>{const m=multiply(multiply(inverseMesh,worlds[jointIndex]),skin.inverseBindMatrices.slice(j*16,(j+1)*16));matrices.push(...m);});
   skinsByNode[nodeIndex]=matrices;
  });
- return {nodeWorld:worlds,skinsByNode,morphWeightsByNode:morphWeightsByNode||asset.nodes.map(n=>(n.morphWeights||[]).slice())};
+ return withFacialExpression(asset,{nodeWorld:worlds,skinsByNode,morphWeightsByNode:morphWeightsByNode||asset.nodes.map(n=>(n.morphWeights||[]).slice())});
 }
 function computePose(asset,clipIndex,time){return poseFromTRS(asset,sampleClipTRS(asset,clipIndex,time),sampleClipMorphWeights(asset,clipIndex,time));}
 function computeBlendedPose(asset,clipA,timeA,clipB,timeB,weight){
@@ -336,7 +353,7 @@ function sanitizeAsset(raw){
    for(let k=0;k<p.joints.length;k++)if(!Number.isInteger(p.joints[k])||p.joints[k]<0||p.joints[k]>=skins[p.skinIndex].joints.length)fail('primitive '+i+' joint index invalid.');
    for(let k=0;k<p.weights.length;k+=4){const w=p.weights.slice(k,k+4);if(w.some(v=>v<0)||w.reduce((sum,v)=>sum+v,0)<=1e-8)fail('primitive '+i+' contains invalid skin weights.');}
   }
-  const morphTargets=(p.morphTargets||[]).map((target,ti)=>{if(!Array.isArray(target.positions)||!Array.isArray(target.normals)||target.positions.length!==n*3||target.normals.length!==n*3)fail('primitive '+i+' morph target '+ti+' attribute lengths invalid.');finiteArray(target.positions,'morph POSITION deltas',MAX_VERTICES*3);finiteArray(target.normals,'morph NORMAL deltas',MAX_VERTICES*3);return {positions:target.positions.map(Number),normals:target.normals.map(Number)};});if(morphTargets.length>32)fail('primitive '+i+' exceeds morph-target limit.');if((nodes[p.nodeIndex].morphWeights||[]).length!==morphTargets.length)fail('primitive '+i+' morph target count does not match its node defaults.');return {name:String(p.name||('Primitive '+(i+1))),nodeIndex:p.nodeIndex,skinIndex:p.skinIndex,sourceMesh:Number(p.sourceMesh||0),sourcePrimitive:Number(p.sourcePrimitive||0),material:p.material==null?null:Number(p.material),positions:p.positions.map(Number),normals:p.normals.map(Number),uvs:p.uvs.map(Number),joints:p.joints.map(Number),weights:p.weights.map(Number),morphTargets,vertexCount:n};
+  const morphTargets=(p.morphTargets||[]).map((target,ti)=>{if(!Array.isArray(target.positions)||!Array.isArray(target.normals)||target.positions.length!==n*3||target.normals.length!==n*3)fail('primitive '+i+' morph target '+ti+' attribute lengths invalid.');finiteArray(target.positions,'morph POSITION deltas',MAX_VERTICES*3);finiteArray(target.normals,'morph NORMAL deltas',MAX_VERTICES*3);return {name:String(target.name||('Morph '+(ti+1))).slice(0,72),positions:target.positions.map(Number),normals:target.normals.map(Number)};});if(morphTargets.length>32)fail('primitive '+i+' exceeds morph-target limit.');if((nodes[p.nodeIndex].morphWeights||[]).length!==morphTargets.length)fail('primitive '+i+' morph target count does not match its node defaults.');return {name:String(p.name||('Primitive '+(i+1))),nodeIndex:p.nodeIndex,skinIndex:p.skinIndex,sourceMesh:Number(p.sourceMesh||0),sourcePrimitive:Number(p.sourcePrimitive||0),material:p.material==null?null:Number(p.material),positions:p.positions.map(Number),normals:p.normals.map(Number),uvs:p.uvs.map(Number),joints:p.joints.map(Number),weights:p.weights.map(Number),morphTargets,vertexCount:n};
  });
  const animations=raw.animations.map((a,i)=>{
   const samplers=a.samplers||[],channels=a.channels||[];if(channels.length>4096)fail('animation '+i+' channel count exceeds limit.');
@@ -355,7 +372,7 @@ function sanitizeAsset(raw){
   return {name:String(a.name||('Animation '+(i+1))),start,duration,samplers:normalizedSamplers,channels:normalizedChannels};
  });
  const rootTransform=Array.isArray(raw.rootTransform)&&raw.rootTransform.length===16?raw.rootTransform.map(Number):identity();finiteArray(rootTransform,'root transform',16);
- return {version:1,id:String(raw.id||('skeletal-'+Math.random().toString(36).slice(2,10))),name:String(raw.name||'Imported Skeletal Model').slice(0,96),nodes,skins,primitives,animations,activeClip:Number.isInteger(raw.activeClip)&&raw.activeClip>=0&&raw.activeClip<animations.length?raw.activeClip:0,blendClip:Number.isInteger(raw.blendClip)&&raw.blendClip>=0&&raw.blendClip<animations.length?raw.blendClip:-1,blendWeight:Math.max(0,Math.min(1,Number.isFinite(Number(raw.blendWeight))?Number(raw.blendWeight):0)),transition:(raw.transition&&Number.isInteger(raw.transition.fromClip)&&raw.transition.fromClip>=0&&raw.transition.fromClip<animations.length&&Number.isInteger(raw.transition.toClip)&&raw.transition.toClip>=0&&raw.transition.toClip<animations.length&&raw.transition.fromClip!==raw.transition.toClip&&Number.isFinite(Number(raw.transition.startTime))&&Number.isFinite(Number(raw.transition.duration))&&Number(raw.transition.startTime)>=0&&Number(raw.transition.duration)>=0)?{fromClip:raw.transition.fromClip,toClip:raw.transition.toClip,startTime:Number(raw.transition.startTime),duration:Math.min(30,Number(raw.transition.duration)),easing:['linear','ease-in','ease-out','ease-in-out','smoothstep'].includes(raw.transition.easing)?raw.transition.easing:'smoothstep'}:null,rootTransform,bounds:raw.bounds||null,warnings:Array.isArray(raw.warnings)?raw.warnings.map(String):[]};
+ return {version:1,id:String(raw.id||('skeletal-'+Math.random().toString(36).slice(2,10))),name:String(raw.name||'Imported Skeletal Model').slice(0,96),nodes,skins,primitives,animations,facialExpression:Object.prototype.hasOwnProperty.call(FACIAL_EXPRESSIONS,String(raw.facialExpression||'neutral'))?String(raw.facialExpression||'neutral'):'neutral',facialIntensity:Math.max(0,Math.min(1,Number.isFinite(Number(raw.facialIntensity))?Number(raw.facialIntensity):0)),activeClip:Number.isInteger(raw.activeClip)&&raw.activeClip>=0&&raw.activeClip<animations.length?raw.activeClip:0,blendClip:Number.isInteger(raw.blendClip)&&raw.blendClip>=0&&raw.blendClip<animations.length?raw.blendClip:-1,blendWeight:Math.max(0,Math.min(1,Number.isFinite(Number(raw.blendWeight))?Number(raw.blendWeight):0)),transition:(raw.transition&&Number.isInteger(raw.transition.fromClip)&&raw.transition.fromClip>=0&&raw.transition.fromClip<animations.length&&Number.isInteger(raw.transition.toClip)&&raw.transition.toClip>=0&&raw.transition.toClip<animations.length&&raw.transition.fromClip!==raw.transition.toClip&&Number.isFinite(Number(raw.transition.startTime))&&Number.isFinite(Number(raw.transition.duration))&&Number(raw.transition.startTime)>=0&&Number(raw.transition.duration)>=0)?{fromClip:raw.transition.fromClip,toClip:raw.transition.toClip,startTime:Number(raw.transition.startTime),duration:Math.min(30,Number(raw.transition.duration)),easing:['linear','ease-in','ease-out','ease-in-out','smoothstep'].includes(raw.transition.easing)?raw.transition.easing:'smoothstep'}:null,rootTransform,bounds:raw.bounds||null,warnings:Array.isArray(raw.warnings)?raw.warnings.map(String):[]};
 }
 async function parseFiles(files,rootFile){
  const {json,buffers}=await readContainer(files,rootFile);if(!Array.isArray(json.skins)||!json.skins.length)return null;const read=accessorReader(json,buffers),nodes=buildNodes(json),skins=buildSkins(json,read);
@@ -367,5 +384,5 @@ async function parseFiles(files,rootFile){
  Object.assign(asset,boundsAndRoot(asset));
  return sanitizeAsset(asset);
 }
-return {parseFiles,computePose,computeBlendedPose,computeTransitionPose,sanitizeAsset,limits:{maxFileBytes:MAX_FILE_BYTES,maxNodes:MAX_NODES,maxJoints:MAX_JOINTS,maxVertices:MAX_VERTICES}};
+return {parseFiles,computePose,computeBlendedPose,computeTransitionPose,sanitizeAsset,facialExpressions:Object.keys(FACIAL_EXPRESSIONS),facialExpressionWeights,limits:{maxFileBytes:MAX_FILE_BYTES,maxNodes:MAX_NODES,maxJoints:MAX_JOINTS,maxVertices:MAX_VERTICES}};
 });
