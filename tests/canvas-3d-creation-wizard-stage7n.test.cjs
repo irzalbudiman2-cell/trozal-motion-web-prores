@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const W=require('../canvas-3d-creation-wizard-stage7n.js');
+const scene={version:2,objects:[{id:'a',type:'mesh',color:'#fff',x:0,y:1,z:0,keyframes:[{time:0}]},{id:'b',type:'mesh',metallic:.4,roughness:.5}],lights:[{name:'key'}],camera:{distance:6},environment:'studio'};
+const report=W.inspectProject(scene);
+assert.equal(report.valid,true);assert.equal(report.objectCount,2);assert.equal(report.score,100);assert.equal(report.ready,true);
+const invalid=W.inspectProject({version:1,objects:[]});assert.equal(invalid.valid,false);assert.equal(invalid.score,0);
+const malformed=W.inspectProject({...scene,objects:[{id:'dup',type:'mesh',x:'NaN'},{id:'dup',type:'mesh'}]});assert.equal(malformed.valid,false);assert.ok(malformed.errors.some(x=>x.includes('Duplicate')));
+const ai={build:()=>({label:'Dragon',intent:{family:'dragon'},objects:[{id:'tmp',type:'mesh',color:'#fff'}]})};
+const result=W.runWizard({prompt:'dragon'},{ai},scene);
+assert.equal(result.project.objects.length,3);assert.equal(result.generatedCount,1);assert.equal(result.project.selected,result.project.objects[2].id);assert.equal(scene.objects.length,2,'input scene must not mutate');assert.equal(result.metadata.stage,'7N');
+assert.throws(()=>W.runWizard({prompt:'x'},{ai},{version:2,objects:Array(100).fill({id:'x',type:'mesh'})}),/100 objects/);
+assert.throws(()=>W.runWizard({prompt:'x'},{},scene),/orchestration/);
+console.log('Stage 7N creation wizard and production validation tests passed.');
