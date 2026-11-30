@@ -24,7 +24,12 @@
   const root=points[0].slice(),total=lengths.reduce((a,b)=>a+b,0),rootDistance=dist(root,target),iterations=Math.round(clamp(Number(input.iterations)||24,1,LIMITS.maxIterations));
   const tolerance=clamp(Number(input.tolerance)||.001,.00001,.05),reachable=rootDistance<=total-LIMITS.epsilon;
   let solved=points.map(p=>p.slice()),effectiveTarget=target.slice();
-  if(!reachable){const direction=unit(sub(target,root),unit(sub(points[points.length-1],root)));effectiveTarget=add(root,mul(direction,total));}
+  if(!reachable){
+   const direction=unit(sub(target,root),unit(sub(points[points.length-1],root)));
+   effectiveTarget=add(root,mul(direction,total));
+   solved=[root.slice()];
+   for(const segmentLength of lengths)solved.push(add(solved[solved.length-1],mul(direction,segmentLength)));
+  }
   else{
    for(let pass=0;pass<iterations;pass++){
     solved[solved.length-1]=effectiveTarget.slice();
