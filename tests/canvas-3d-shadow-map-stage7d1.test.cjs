@@ -15,7 +15,6 @@ const required = [
   ['for(int y=-1;y<=1;y++)', '3x3 PCF vertical kernel'],
   ['visibility/=9.0', 'normalized PCF visibility'],
   ['renderShadowMap(gl,time)', 'shadow pass invoked during WebGL2 frame'],
-  ['if(o.skeletal)return', 'skeletal objects excluded until skin-aware depth pass']
 ];
 for (const [needle, label] of required) assert.ok(source.includes(needle), 'Missing ' + label);
 const start = source.indexOf('function renderShadowMap(');

@@ -18,8 +18,10 @@ const shaderChecks = [
 for (const [needle, label] of shaderChecks) assert.ok(shader.includes(needle), 'Missing '+label+'.');
 
 const sourceChecks = [
-  ['arrayStride:32', '32-byte interleaved GPU vertex stride'],
+  ['arrayStride:64', '64-byte interleaved GPU vertex stride with skeletal influences'],
   ['shaderLocation:2,offset:24,format:\'float32x2\'', 'UV vertex attribute at byte offset 24'],
+  ['shaderLocation:3,offset:32,format:\'float32x4\'', 'joint indices vertex attribute'],
+  ["shaderLocation:4,offset:48,format:'float32x4'", 'joint weights vertex attribute'],
   ['textureLayout=device.createBindGroupLayout({entries:', 'material texture bind-group layout'],
   ['binding:0,visibility:GPUShaderStage.FRAGMENT,texture:', 'fragment-visible texture binding'],
   ['binding:1,visibility:GPUShaderStage.FRAGMENT,sampler:', 'fragment-visible sampler binding'],

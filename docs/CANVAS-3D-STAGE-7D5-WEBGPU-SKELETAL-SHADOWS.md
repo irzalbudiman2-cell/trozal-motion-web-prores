@@ -33,3 +33,19 @@ Extend Stage 7D.3 WebGPU depth-map casting so imported GLTF/GLB rigged meshes ca
 
 ## Status
 Planning and code-path audit started after Stage 7D.4 was merged to both main branches. Runtime implementation is not yet complete.
+
+## Runtime implementation update — 2026-11-30
+
+The first WebGPU runtime slice is now implemented on the isolated Stage 7D.5 branch:
+
+- Imported GLTF primitive upload now carries position, normal, UV, JOINTS_0 and WEIGHTS_0 in one 64-byte vertex stream.
+- The WebGPU material vertex shader blends up to four joint matrices and applies the same skin deformation to position and normal.
+- The WebGPU depth-only shadow shader applies the same four-influence skinning before light-space projection.
+- The material and depth passes share one per-asset/node pose evaluation for the frame, including active clip, blend clip, and scheduled transition.
+- Joint palette uniform buffers and bind groups are cached per asset/node and updated with queue writes; static meshes use an identity palette.
+- Existing static mesh, contact-shadow, WebGL2, WebGL1 and Canvas2D paths are retained. The compact contact-shadow vertex stream is kept separate from the expanded mesh stream.
+
+Validation still required:
+- Run Validate, Browser Smoke and Build ProRes workflows on both repositories.
+- Exercise a rigged GLB in an actual WebGPU-capable browser/device, compare animated shadow silhouettes against WebGL2 Stage 7D.4, and inspect device-loss / resource-lifetime behavior.
+- CI shader/contract tests do not replace physical GPU visual verification. This branch must not merge until checks pass and visual validation is recorded.

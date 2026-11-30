@@ -15,11 +15,13 @@ function glbFixture(){
  return Buffer.concat([h,jh,jp,bh,bp]);
 }
 (async()=>{
- const browser=await chromium.launch({headless:true,args:['--use-gl=swiftshader','--enable-webgl']});
+ const browser=await chromium.launch({headless:true,args:['--enable-webgl','--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan','--ignore-gpu-blocklist']});
  try{
   const page=await browser.newPage({viewport:{width:1440,height:1000}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:4173/index.html',{waitUntil:'domcontentloaded'});
+  // Keep the WebGL2 regression isolated from WebGPU auto-init on SwiftShader; restore WebGPU for the second half of the test.
+  await page.evaluate(()=>Object.defineProperty(navigator,'gpu',{configurable:true,value:null}));
   await page.waitForFunction(()=>!!window.TROZAL_CANVAS3D_SKELETAL&&!!window.TROZAL_CANVAS_3D,{timeout:15000});
   await page.locator('#trozalCanvas3DOpen').click();
   await page.waitForSelector('#trozal3DHeader');
@@ -66,9 +68,33 @@ function glbFixture(){
   assert.deepEqual(transitionState,{fromClip:1,toClip:0,startTime:0,duration:1.2,easing:'ease-in-out'});
   assert.ok(result.skinInfo.includes('GPU skinning'));
   assert.ok(Math.abs(result.pose0)<1e-5&&Math.abs(result.poseMid-.5)<1e-4,'Animation must update joint matrices across the clip.');
-  const glState=await page.evaluate(()=>{const c=document.getElementById('trozal3DCanvas'),gl=c.getContext('webgl2');gl.finish();return {error:gl.getError(),width:c.width,height:c.height};});
+  const glState=await page.evaluate(()=>{const c=document.getElementById('trozal3DCanvas'),gl=c.getContext('webgl2');gl.finish();const result={error:gl.getError(),width:c.width,height:c.height};delete navigator.gpu;return result;});
   assert.equal(glState.error,0,'WebGL2 skinning draw should not leave a GL error.');
-  assert.deepEqual(errors,[],'Unexpected browser errors.');
-  console.log(JSON.stringify({result:'PASS',gpuSkinning:'WebGL2 vertex shader + float joint-matrix texture',glbImport:'PASS',hierarchy:'PASS',inverseBind:'PASS',animationClip:'PASS',sceneJsonRoundTrip:'PASS',glError:glState.error},null,2));
+  await page.close();
+  const gpuPage=await browser.newPage({viewport:{width:1440,height:1000}});
+  const gpuErrors=[];gpuPage.on('pageerror',e=>gpuErrors.push(e.message));
+  await gpuPage.goto('http://127.0.0.1:4173/index.html',{waitUntil:'domcontentloaded'});
+  await gpuPage.waitForFunction(()=>!!window.TROZAL_CANVAS3D_SKELETAL&&!!window.TROZAL_CANVAS_3D,{timeout:15000});
+  await gpuPage.evaluate(()=>{window.__trozalRendererReady=new Promise(resolve=>window.addEventListener('trozal:renderer-changed',resolve,{once:true}));});
+  await gpuPage.locator('#trozalCanvas3DOpen').click();
+  await gpuPage.waitForSelector('#trozal3DHeader');
+  await gpuPage.evaluate(()=>window.__trozalRendererReady);
+  const webgpu=await gpuPage.evaluate(async base64=>{
+   if(!navigator.gpu)return {available:false,reason:'WebGPU API unavailable in this Chromium adapter.'};
+   const before={renderer:TROZAL_CANVAS_3D.status.renderer,webgpu:TROZAL_CANVAS_3D.status.webgpu,gpuError:TROZAL_CANVAS_3D.status.gpuError};
+   if(before.renderer!=='webgpu')await TROZAL_CANVAS_3D.setRenderer('webgpu');
+   const beforeDraw={renderer:TROZAL_CANVAS_3D.status.renderer,webgpu:TROZAL_CANVAS_3D.status.webgpu,gpuError:TROZAL_CANVAS_3D.status.gpuError};
+   const binary=atob(base64),data=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)data[i]=binary.charCodeAt(i);
+   const file={name:'dragon-webgpu-fixture.glb',arrayBuffer:async()=>data.buffer};
+   const asset=await TROZAL_CANVAS3D_SKELETAL.parseFiles([file],file);
+   const alternate=JSON.parse(JSON.stringify(asset.animations[0]));alternate.name='Wing Sweep';alternate.samplers[0].output=[0,3,0,0,4,0];asset.animations.push(alternate);
+   const imported=await TROZAL_CANVAS_3D.importSkinnedGLTF(asset);
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   return {available:true,before,beforeDraw,renderer:TROZAL_CANVAS_3D.status.renderer,webgpu:TROZAL_CANVAS_3D.status.webgpu,gpuError:TROZAL_CANVAS_3D.status.gpuError,statusText:document.getElementById('trozal3DStatus')?.textContent,viewportStatus:document.getElementById('trozal3DViewportStatus')?.textContent,imported,assets:TROZAL_CANVAS_3D.getProject().skeletalAssets.length};
+  },bytes);
+  if(webgpu.available){assert.equal(webgpu.renderer,'webgpu','Rigged GLB must render on WebGPU when an adapter is available. Diagnostics: '+JSON.stringify(webgpu));assert.equal(webgpu.webgpu,true,'WebGPU device should remain active after skeletal draw. Diagnostics: '+JSON.stringify(webgpu));assert.equal(webgpu.gpuError,null,'WebGPU skeletal frame must complete without validation errors. Diagnostics: '+JSON.stringify(webgpu));assert.match(webgpu.viewportStatus,/WEBGPU/i,'WebGPU must remain the active visible renderer.');assert.equal(webgpu.imported.joints,2);assert.equal(webgpu.assets,1);}
+  assert.deepEqual(errors,[],'Unexpected WebGL2 browser errors.');
+  assert.deepEqual(gpuErrors,[],'Unexpected WebGPU browser errors.');
+  console.log(JSON.stringify({result:'PASS',gpuSkinning:'WebGL2 and optional WebGPU',webgpu,glbImport:'PASS',hierarchy:'PASS',inverseBind:'PASS',animationClip:'PASS',sceneJsonRoundTrip:'PASS',glError:glState.error},null,2));
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exit(1);});
