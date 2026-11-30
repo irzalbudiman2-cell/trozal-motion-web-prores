@@ -24,7 +24,7 @@ for (const [needle, label] of [
   ['function gpuEnvironmentBindGroup()', 'environment texture cache'],
   ['copyExternalImageToTexture({source:image},{texture:entry.texture}', 'HDRI GPU upload'],
   ['pass.setBindGroup(2,gpuEnvironmentBindGroup())', 'environment bind group in render pass'],
-  ['function gpuWrite(key,m,mvp,cam,o,flat)', 'per-object WebGPU uniform writer'],
+  ['function gpuWrite(key,m,mvp,cam,o,flat,skinBuffer)', 'per-object WebGPU uniform writer'],
   ['environmentCache:new Map()', 'environment cache initialization']
 ]) assert.ok(source.includes(needle), 'Missing '+label+'.');
 for (const [needle, label] of [
@@ -32,7 +32,7 @@ for (const [needle, label] of [
   ['trozal3DHdriIntensity', 'HDRI intensity control'],
   ['trozal3DHdriRemove', 'HDRI remove control']
 ]) assert.ok(source.includes(needle), 'Missing '+label+'.');
-const objectUniformStart = source.indexOf('function gpuWrite(key,m,mvp,cam,o,flat)');
+const objectUniformStart = source.indexOf('function gpuWrite(key,m,mvp,cam,o,flat,skinBuffer)');
 const objectUniformEnd = source.indexOf('function gpuMesh(', objectUniformStart);
 assert.ok(objectUniformStart >= 0 && objectUniformEnd > objectUniformStart, 'Per-object GPU uniform writer must exist.');
 const objectUniformWriter = source.slice(objectUniformStart, objectUniformEnd);
