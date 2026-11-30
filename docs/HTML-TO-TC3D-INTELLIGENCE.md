@@ -19,3 +19,10 @@ The converter analyzes HTML and inline CSS without executing source JavaScript. 
 - Up to 100 objects are emitted. Inspect and adjust geometry, camera, scale, materials and motion after import.
 
 The converter reports unsupported features instead of claiming a pixel-perfect conversion. Three.js and other WebGL scenes require dedicated adapters or GLB/glTF export for high-fidelity geometry and skeletal animation.
+
+
+## v1.1 improvements
+- Extracts visible text from common semantic elements into stable scene object labels, including nested inline emphasis.
+- Uses CSS typography size as a fallback for text-plane height and maps absolute `left` / `top` offsets when no transform is specified.
+- Preserves supported CSS animation timing functions (linear and standard ease variants) in generated keyframe interpolation.
+- Continues to avoid script execution and reports unsupported browser-dependent behavior. This is a deterministic static approximation, not a pixel-identical browser layout engine.
