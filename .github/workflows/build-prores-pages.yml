@@ -21,6 +21,8 @@ on:
       - 'tests/canvas-3d-creation-wizard-stage7n.test.cjs'
       - 'canvas-3d-deformation-stage7o.js'
       - 'tests/canvas-3d-deformation-stage7o.test.cjs'
+      - 'canvas-3d-retarget-stage7p.js'
+      - 'tests/canvas-3d-retarget-stage7p.test.cjs'
       - 'tests/canvas-3d-motion-graph-stage7k.test.cjs'
       - 'tests/canvas-3d-organic.test.cjs'
       - 'tests/canvas-3d-organic.browser.cjs'
@@ -105,6 +107,7 @@ jobs:
           cp canvas-3d-creation-wizard-stage7n.js site/canvas-3d-creation-wizard-stage7n.js
           cp canvas-3d-creation-wizard-ui-stage7n.js site/canvas-3d-creation-wizard-ui-stage7n.js
           cp canvas-3d-deformation-stage7o.js site/canvas-3d-deformation-stage7o.js
+          cp canvas-3d-retarget-stage7p.js site/canvas-3d-retarget-stage7p.js
           cp browser-render-engine-groups.js site/browser-render-engine-groups.js
           cp canvas-3d-ai-theme-studio.js site/canvas-3d-ai-theme-studio.js
           cp canvas-3d-terminal.js site/canvas-3d-terminal.js
@@ -183,7 +186,7 @@ jobs:
               "      -e 's|http://archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' \\",
               "      -e 's|http://security.ubuntu.com/ubuntu|https://security.ubuntu.com/ubuntu|g' {} + && \\",
               "      apt-get -o Acquire::Retries=5 -o Acquire::https::Timeout=60 update && \\",
-              "      apt-get install -y --no-install-recommends pkg-config autoconf automake libtool ragel",
+              "      apt-get -o Acquire::Retries=10 -o Acquire::https::Timeout=90 -o Acquire::http::Timeout=90 install -y --fix-missing --no-install-recommends pkg-config autoconf automake libtool ragel",
           ]
           patched, apt_count = re.subn(
               apt_pattern,
@@ -269,6 +272,10 @@ jobs:
           node --check site/canvas-3d-deformation-stage7o.js
           node --check tests/canvas-3d-deformation-stage7o.test.cjs
           node tests/canvas-3d-deformation-stage7o.test.cjs
+          test -s site/canvas-3d-retarget-stage7p.js
+          node --check site/canvas-3d-retarget-stage7p.js
+          node --check tests/canvas-3d-retarget-stage7p.test.cjs
+          node tests/canvas-3d-retarget-stage7p.test.cjs
           node --check site/canvas-3d-skeletal.js
           node --check site/canvas-3d-studio.js
           node --check tests/canvas-3d-skeletal-foundation.test.cjs
