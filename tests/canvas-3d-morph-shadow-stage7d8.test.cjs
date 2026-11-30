@@ -14,6 +14,8 @@ assert.match(source,/morphDummyTexture=gl\.createTexture\(\)/,'WebGL2 shadow pas
 assert.match(shadow,/gl\.bindTexture\(gl\.TEXTURE_2D,sm\.morphDummyTexture\)/,'WebGL2 shadow pass binds the dummy texture whenever a primitive has no morph targets');
 
 assert.match(source,/struct MorphData \{ values: array<vec4<f32>> \}/,'WebGPU morph deltas use a read-only storage buffer');
+assert.match(source,/struct MorphWeights \{ values: array<vec4<f32>,8>, counts: vec4<u32> \}/,'WebGPU morph uniform uses a WGSL-safe non-reserved metadata field');
+assert.doesNotMatch(source,/morphWeights\.meta/,'WGSL reserved identifiers must not appear in the morph shader');
 assert.match(source,/@group\(0\) @binding\(2\) var<storage,read> morphData/,'WebGPU morph storage shares the portable material bind group');
 assert.match(source,/@group\(0\) @binding\(3\) var<uniform> morphWeights/,'WebGPU morph weights and vertex metadata are uniform-bound');
 assert.match(source,/@builtin\(vertex_index\) vertexIndex:u32/,'WebGPU vertex and shadow shaders index expanded morph data by vertex');
