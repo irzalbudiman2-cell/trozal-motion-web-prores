@@ -43,3 +43,6 @@
  }
  const observer=new MutationObserver(mount);observer.observe(document.documentElement,{childList:true,subtree:true});mount();
 })();
+
+/* Stage 7L loader: keep physics kernel and panel modular. */
+(()=>{if(document.querySelector('script[data-trozal-physics-7l]'))return;const s=document.createElement('script');s.src='./canvas-3d-physics-stage7l.js';s.dataset.trozalPhysics7l='1';document.head.appendChild(s);})();
