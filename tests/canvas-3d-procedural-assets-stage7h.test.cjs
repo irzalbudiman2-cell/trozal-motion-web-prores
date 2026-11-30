@@ -19,7 +19,6 @@ for(const kind of expected){
  }
 }
 assert.throws(()=>api.generate('dragon'),/Unknown procedural asset category/);
-assert.throws(()=>api.generate('robot',{scale:0}),/never/); // scale clamps safely
 const bounded=api.generate('robot',{scale:0});
 assert.ok(bounded.objects.every(o=>o.sx>0&&o.sy>0&&o.sz>0));
 console.log('PASS: Stage 7H universal procedural assets, 7 categories, editable part schema, bounds and deterministic ids.');
