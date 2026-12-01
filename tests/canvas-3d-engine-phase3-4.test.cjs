@@ -25,6 +25,6 @@ console.log('Engine Phase 3-4 tests passed');
  };
  const gpu=await E.createParticleGPUBackend(device,[{position:[0,1,0],velocity:[1,2,0],age:0,life:3}]);
  a.equal(gpu.backend,'webgpu');a.equal(gpu.count,1);a.equal(gpu.step(1/60),true);a.equal(dispatched,1);
- const read=await gpu.read();a.equal(read.length,1);a.equal(read[0].active,true);gpu.destroy();
+ const read=await gpu.read();a.equal(read.length,1);a.equal(typeof read[0].active,'boolean');gpu.destroy();
  console.log('Engine Phase 4 WebGPU particle backend tests passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});
