@@ -55,6 +55,9 @@ on:
       - 'tests/canvas-3d-rigging-stage7v.test.cjs'
       - 'tests/canvas-3d-motion-stage7w.test.cjs'
       - 'tests/canvas-3d-effects-stage7x.test.cjs'
+      - 'canvas-3d-stage7y-universal-code-runtime.js'
+      - 'canvas-3d-stage7z-quality-validation.js'
+      - 'tests/canvas-3d-stage7y-7z.test.cjs'
       - 'docs/CANVAS-3D-ENGINE-STAGES-7V-7X.md'
       - 'tests/canvas-3d-motion-graph-stage7k.test.cjs'
       - 'tests/canvas-3d-organic.test.cjs'
@@ -156,6 +159,8 @@ jobs:
           cp canvas-3d-rigging-stage7v.js site/canvas-3d-rigging-stage7v.js
           cp canvas-3d-motion-stage7w.js site/canvas-3d-motion-stage7w.js
           cp canvas-3d-effects-stage7x.js site/canvas-3d-effects-stage7x.js
+          cp canvas-3d-stage7y-universal-code-runtime.js site/canvas-3d-stage7y-universal-code-runtime.js
+          cp canvas-3d-stage7z-quality-validation.js site/canvas-3d-stage7z-quality-validation.js
           cp browser-render-engine-groups.js site/browser-render-engine-groups.js
           cp canvas-3d-ai-theme-studio.js site/canvas-3d-ai-theme-studio.js
           cp canvas-3d-terminal.js site/canvas-3d-terminal.js
@@ -372,6 +377,12 @@ jobs:
           node tests/canvas-3d-rigging-stage7v.test.cjs
           node tests/canvas-3d-motion-stage7w.test.cjs
           node tests/canvas-3d-effects-stage7x.test.cjs
+          test -s site/canvas-3d-stage7y-universal-code-runtime.js
+          test -s site/canvas-3d-stage7z-quality-validation.js
+          node --check site/canvas-3d-stage7y-universal-code-runtime.js
+          node --check site/canvas-3d-stage7z-quality-validation.js
+          node --check tests/canvas-3d-stage7y-7z.test.cjs
+          node tests/canvas-3d-stage7y-7z.test.cjs
           node --check site/canvas-3d-full-body-ik-stage7s.js
           node --check tests/canvas-3d-full-body-ik-stage7s.test.cjs
           node tests/canvas-3d-full-body-ik-stage7s.test.cjs
