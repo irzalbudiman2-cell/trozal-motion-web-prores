@@ -13,15 +13,34 @@ function mesh(type,params={}){
  if(p.length/3>MAX_VERTICES)throw Error('Vertex budget exceeded');
  return{positions:p,normals:n,indices:ix,topology:'triangles'};
 }
+function validatedMesh(data){
+ if(!data||typeof data!=='object')throw Error('Custom mesh geometry is required');
+ const positions=Array.from(data.positions||[]),indices=Array.from(data.indices||[]);
+ if(positions.length<9||positions.length%3||positions.length/3>MAX_VERTICES||positions.some(v=>!finite(v)))throw Error('Custom mesh positions are invalid or exceed vertex budget');
+ const count=positions.length/3;
+ if(indices.length<3||indices.length%3||indices.length>MAX_VERTICES*6||indices.some(i=>!Number.isInteger(i)||i<0||i>=count))throw Error('Custom mesh triangle indices are invalid');
+ let normals=Array.from(data.normals||[]);
+ if(normals.length&& (normals.length!==positions.length||normals.some(v=>!finite(v))))throw Error('Custom mesh normals must match positions and be finite');
+ if(!normals.length){
+  normals=new Array(positions.length).fill(0);
+  for(let i=0;i<indices.length;i+=3){const ia=indices[i]*3,ib=indices[i+1]*3,ic=indices[i+2]*3;
+   const ax=positions[ib]-positions[ia],ay=positions[ib+1]-positions[ia+1],az=positions[ib+2]-positions[ia+2],bx=positions[ic]-positions[ia],by=positions[ic+1]-positions[ia+1],bz=positions[ic+2]-positions[ia+2];
+   const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;
+   for(const k of [ia,ib,ic]){normals[k]+=nx;normals[k+1]+=ny;normals[k+2]+=nz;}
+  }
+ }
+ for(let i=0;i<normals.length;i+=3){const len=Math.hypot(normals[i],normals[i+1],normals[i+2]);if(!(len>1e-12))throw Error('Custom mesh contains a vertex with no valid normal');normals[i]/=len;normals[i+1]/=len;normals[i+2]/=len;}
+ return{positions,normals,indices,topology:'triangles'};
+}
 function convert(doc,opt={}){
  if(doc?.format!=='TC3D'||doc?.version!=='1.0.0'||!Array.isArray(doc?.scene?.objects))throw Error('Valid TC3D 1.0.0 document required');
  const src=doc.scene.objects;if(!src.length||src.length>MAX_OBJECTS)throw Error('TC3D object count outside limits');
  let total=0;const ids=new Set();
  const objects=src.map((o,i)=>{if(!o||typeof o.id!=='string'||ids.has(o.id))throw Error('Invalid or duplicate TC3D object id');ids.add(o.id);
- const type=o.type==='mesh'?'mesh':o.type;if(type==='mesh')throw Error('Custom mesh needs a validated mesh adapter; primitive conversion is not substituted.');
- const geometry=mesh(type,o.geometry||{});total+=geometry.positions.length/3;if(total>MAX_VERTICES)throw Error('Scene vertex budget exceeded');
+ const type=o.type==='mesh'?'mesh':o.type;
+ const geometry=type==='mesh'?validatedMesh(o.meshData||o.geometry):mesh(type,o.geometry||{});total+=geometry.positions.length/3;if(total>MAX_VERTICES)throw Error('Scene vertex budget exceeded');
  const t=o.transform||{},m=o.material||{};return{id:'tc3d-'+o.id,type:'mesh',name:String(o.name||('Object '+(i+1))).slice(0,96),x:v3(t.position,[0,0,0])[0],y:v3(t.position,[0,0,0])[1],z:v3(t.position,[0,0,0])[2],rx:v3(t.rotation,[0,0,0])[0],ry:v3(t.rotation,[0,0,0])[1],rz:v3(t.rotation,[0,0,0])[2],sx:v3(t.scale,[1,1,1])[0],sy:v3(t.scale,[1,1,1])[1],sz:v3(t.scale,[1,1,1])[2],material:{color:m.baseColor||'#36c7dc',metallic:Number(m.metallic)||0,roughness:Number.isFinite(m.roughness)?m.roughness:.72},meshData:geometry,source:{format:'TC3D',sourceId:o.id},semanticPartId:o.id,semanticParentId:o.parentId||null,rigRole:o.rigRole||'static',anatomyRegion:o.anatomyRegion||'generic'};});
- return{schema:'trozal-scene-v2',version:2,objects,settings:{duration:doc.scene.settings?.duration||8,fps:doc.scene.settings?.fps||30,loop:doc.scene.settings?.loop!==false},metadata:{stage:'7Y',sourceFormat:'TC3D',warnings:['Custom mesh payloads require a validated mesh adapter.','Imported JavaScript is never executed.'],sourceObjectCount:src.length}};
+ return{schema:'trozal-scene-v2',version:2,objects,settings:{duration:doc.scene.settings?.duration||8,fps:doc.scene.settings?.fps||30,loop:doc.scene.settings?.loop!==false},metadata:{stage:'7Y',sourceFormat:'TC3D',warnings:['Unsupported source constructs are not executed or silently approximated.','Imported JavaScript is never executed.'],sourceObjectCount:src.length}};
 }
 return Object.freeze({version:1,convert,mesh,limits:{maxObjects:MAX_OBJECTS,maxVertices:MAX_VERTICES}});
 });
