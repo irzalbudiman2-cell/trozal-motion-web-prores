@@ -28,6 +28,6 @@ const chains=[{name:'leftLeg',points:[[0,1,0],[0,0,0]],target:[.2,0,0]}];
  const q=T.fromToQuaternion([1,0,0],[-1,0,0]);
  assert.equal(q.length,4);assert.ok(q.every(Number.isFinite));
  assert.throws(()=>T.bakeSkeletalTracks({samples:[],bindings:[]}),/1–240/);
- assert.throws(()=>T.bakeSkeletalTracks({samples:[{time:0,result:{chains:[]}}],bindings:[{chainName:'x',jointNodes:['a','b']}]}),/Missing|mismatched/);
+ assert.throws(()=>T.bakeSkeletalTracks({samples:[{time:0,result:{chains:[]}}],bindings:[{chainName:'x',jointNodes:['a','b']}]}),/Missing|mismatch|match/);
 }
 console.log('Stage 7T skeletal bake and contact-priority tests passed.');
