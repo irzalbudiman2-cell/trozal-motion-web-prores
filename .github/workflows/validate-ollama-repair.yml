@@ -72,6 +72,10 @@ jobs:
       - name: Validate CANVAS 3D script and static contract
         run: |
           node --check canvas-3d-studio.js
+          node --check canvas-3d-tc3d.js
+          node --check tc3d-universal-adapters.js
+          node --check tests/tc3d-universal-adapters.test.cjs
+          node tests/tc3d-universal-adapters.test.cjs
           node --check tests/canvas-3d-morph-gpu-stage7d7.test.cjs
           node tests/canvas-3d-morph-gpu-stage7d7.test.cjs
           node --check tests/canvas-3d-morph-shadow-stage7d8.test.cjs
