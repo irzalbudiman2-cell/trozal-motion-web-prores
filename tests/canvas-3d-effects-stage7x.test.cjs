@@ -3,8 +3,8 @@ const a=require('node:assert/strict'),E=require('../canvas-3d-effects-stage7x.js
  const emitter=E.createEmitter({type:'fire',count:8,duration:2,seed:'phase4-cpu'});
  const runtime=await E.createRuntime(emitter,null);
  a.equal(runtime.backend,'cpu');
- a.equal(runtime.step(.5),true);
- a.deepEqual(await runtime.sample(),E.sample(emitter,.5));
+ a.equal(runtime.step(.1),true);
+ a.deepEqual(await runtime.sample(),E.sample(emitter,.1));
  runtime.destroy();
  globalThis.TROZAL_ENGINE_PHASE3_4=require('../canvas-3d-engine-phase3-4.js');globalThis.GPUBufferUsage={STORAGE:1,COPY_DST:2,COPY_SRC:4,UNIFORM:8,MAP_READ:16};globalThis.GPUMapMode={READ:1};
  const fakeBuffer=()=>({destroy(){},async mapAsync(){},getMappedRange(){return new ArrayBuffer(8*48)},unmap(){}});
