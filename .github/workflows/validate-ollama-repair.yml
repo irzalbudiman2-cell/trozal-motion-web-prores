@@ -153,6 +153,14 @@ jobs:
           node --check canvas-3d-deformation-stage7o.js
           node --check tests/canvas-3d-deformation-stage7o.test.cjs
           node tests/canvas-3d-deformation-stage7o.test.cjs
+      - name: Validate Engine Stages 7V–7X
+        run: |
+          node --check canvas-3d-rigging-stage7v.js
+          node --check canvas-3d-motion-stage7w.js
+          node --check canvas-3d-effects-stage7x.js
+          node tests/canvas-3d-rigging-stage7v.test.cjs
+          node tests/canvas-3d-motion-stage7w.test.cjs
+          node tests/canvas-3d-effects-stage7x.test.cjs
       - name: Validate inline JavaScript syntax
         shell: bash
         run: |
