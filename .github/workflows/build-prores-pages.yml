@@ -37,6 +37,9 @@ on:
       - 'canvas-3d-full-body-ik-stage7s.js'
       - 'tests/canvas-3d-full-body-ik-stage7s.test.cjs'
       - 'docs/CANVAS-3D-STAGE-7S-FULL-BODY-IK.md'
+      - 'canvas-3d-stage7t-skeletal-bake.js'
+      - 'tests/canvas-3d-stage7t-skeletal-bake.test.cjs'
+      - 'docs/CANVAS-3D-STAGE-7T-SKELETAL-BAKE.md'
       - 'tests/canvas-3d-motion-graph-stage7k.test.cjs'
       - 'tests/canvas-3d-organic.test.cjs'
       - 'tests/canvas-3d-organic.browser.cjs'
@@ -129,6 +132,7 @@ jobs:
           cp canvas-3d-ik-contact-stage7q.js site/canvas-3d-ik-contact-stage7q.js
           cp canvas-3d-motion-aware-foot-lock-stage7r.js site/canvas-3d-motion-aware-foot-lock-stage7r.js
           cp canvas-3d-full-body-ik-stage7s.js site/canvas-3d-full-body-ik-stage7s.js
+          cp canvas-3d-stage7t-skeletal-bake.js site/canvas-3d-stage7t-skeletal-bake.js
           cp browser-render-engine-groups.js site/browser-render-engine-groups.js
           cp canvas-3d-ai-theme-studio.js site/canvas-3d-ai-theme-studio.js
           cp canvas-3d-terminal.js site/canvas-3d-terminal.js
@@ -316,6 +320,10 @@ jobs:
           node --check tests/canvas-3d-motion-aware-foot-lock-stage7r.test.cjs
           node tests/canvas-3d-motion-aware-foot-lock-stage7r.test.cjs
           test -s site/canvas-3d-full-body-ik-stage7s.js
+          test -s site/canvas-3d-stage7t-skeletal-bake.js
+          node --check site/canvas-3d-stage7t-skeletal-bake.js
+          node --check tests/canvas-3d-stage7t-skeletal-bake.test.cjs
+          node tests/canvas-3d-stage7t-skeletal-bake.test.cjs
           node --check site/canvas-3d-full-body-ik-stage7s.js
           node --check tests/canvas-3d-full-body-ik-stage7s.test.cjs
           node tests/canvas-3d-full-body-ik-stage7s.test.cjs
