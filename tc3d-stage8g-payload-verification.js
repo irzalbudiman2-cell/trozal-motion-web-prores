@@ -5,7 +5,7 @@
 (function(root,factory){const api=factory();if(typeof module!=='undefined'&&module.exports)module.exports=api;if(root)root.TROZAL_TC3D_STAGE8G=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const MAX_FILES=4096,MAX_BYTES=100*1024*1024;
-const safePath=p=>{const s=String(p||'');return !!s&&!s.startsWith('/')&&!s.includes('\\\\')&&!/^[a-z]+:/i.test(s)&&s.split('/').every(x=>x&&x!=='.'&&x!=='..');};
+const safePath=p=>{const s=String(p||'');return !!s&&!s.startsWith('/')&&!s.includes('\\')&&!/^[a-z]+:/i.test(s)&&s.split('/').every(x=>x&&x!=='.'&&x!=='..');};
 function bytesOf(payload){
  if(payload instanceof ArrayBuffer)return new Uint8Array(payload);
  if(ArrayBuffer.isView(payload))return new Uint8Array(payload.buffer,payload.byteOffset,payload.byteLength);
