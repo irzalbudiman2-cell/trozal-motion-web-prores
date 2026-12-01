@@ -182,7 +182,12 @@ function parseGLTF(gltf,glbBinary,externalBuffers,externalResolver){
       totalVertices+=vertexCount;
       if(totalVertices>MAX_TOTAL_VERTICES)fail('Scene melebihi batas total vertex.');
       const normals=attrs.NORMAL===undefined?null:accessor(gltf,buffers,attrs.NORMAL);
-      const uv=attrs.TEXCOORD_0===undefined?null:accessor(gltf,buffers,attrs.TEXCOORD_0);\n      const morphTargets=(p.targets||[]).map((target,ti)=>{\n        const decoded={index:ti,name:(mesh.extras&&mesh.extras.targetNames&&mesh.extras.targetNames[ti])||('Morph Target '+(ti+1)),attributes:{}};\n        ['POSITION','NORMAL','TANGENT'].forEach(semantic=>{if(target[semantic]!==undefined){const values=accessor(gltf,buffers,target[semantic]);const expected=vertexCount*(semantic==='TANGENT'?3:3);if(values.length!==expected)fail('Jumlah '+semantic+' morph target tidak cocok dengan POSITION.');decoded.attributes[semantic.toLowerCase()]=Array.from(values);}});\n        return decoded;\n      });
+      const uv=attrs.TEXCOORD_0===undefined?null:accessor(gltf,buffers,attrs.TEXCOORD_0);
+      const morphTargets=(p.targets||[]).map((target,ti)=>{
+        const decoded={index:ti,name:(mesh.extras&&mesh.extras.targetNames&&mesh.extras.targetNames[ti])||('Morph Target '+(ti+1)),attributes:{}};
+        ['POSITION','NORMAL','TANGENT'].forEach(semantic=>{if(target[semantic]!==undefined){const values=accessor(gltf,buffers,target[semantic]);const expected=vertexCount*(semantic==='TANGENT'?3:3);if(values.length!==expected)fail('Jumlah '+semantic+' morph target tidak cocok dengan POSITION.');decoded.attributes[semantic.toLowerCase()]=Array.from(values);}});
+        return decoded;
+      });
       if(normals&&normals.length!==vertexCount*3)fail('Jumlah NORMAL tidak cocok dengan POSITION.');
       if(uv&&uv.length!==vertexCount*2)fail('Jumlah TEXCOORD_0 tidak cocok dengan POSITION.');
       let indices=null;
@@ -201,7 +206,9 @@ function parseGLTF(gltf,glbBinary,externalBuffers,externalResolver){
         id:'gltf-n'+nodeIndex+'-m'+meshIndex+'-p'+pi,
         name:(mesh.name||'GLTF Mesh')+' / primitive '+(pi+1),
         type:'mesh',
-        geometry:{mode:'triangles',positions:Array.from(positions),normals:normals?Array.from(normals):null,uv:uv?Array.from(uv):null,indices:indices?Array.from(indices):null},\n        morphTargets,\n        morphWeights:(nodes[nodeIndex]&&nodes[nodeIndex].weights)||(mesh.weights)||[],
+        geometry:{mode:'triangles',positions:Array.from(positions),normals:normals?Array.from(normals):null,uv:uv?Array.from(uv):null,indices:indices?Array.from(indices):null},
+        morphTargets,
+        morphWeights:(nodes[nodeIndex]&&nodes[nodeIndex].weights)||(mesh.weights)||[],
         material:{name:mat.name||'Material '+(materialIndex===undefined?0:materialIndex),baseColorFactor:pbr.baseColorFactor||[1,1,1,1],metallicFactor:pbr.metallicFactor===undefined?1:pbr.metallicFactor,roughnessFactor:pbr.roughnessFactor===undefined?1:pbr.roughnessFactor,alphaMode:mat.alphaMode||'OPAQUE',doubleSided:!!mat.doubleSided,emissiveFactor:mat.emissiveFactor||[0,0,0],baseColorTexture:pbr.baseColorTexture||null,normalTexture:mat.normalTexture||null},
         source:{mesh:meshIndex,node:nodeIndex,primitive:pi,material:materialIndex===undefined?null:materialIndex,attributes:Object.keys(attrs)}
       });
