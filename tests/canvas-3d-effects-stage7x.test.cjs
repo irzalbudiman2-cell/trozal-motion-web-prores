@@ -6,5 +6,9 @@ const a=require('node:assert/strict'),E=require('../canvas-3d-effects-stage7x.js
  a.equal(runtime.step(.5),true);
  a.deepEqual(await runtime.sample(),E.sample(emitter,.5));
  runtime.destroy();
- console.log('Stage 7X CPU runtime fallback tests passed');
+ globalThis.GPUBufferUsage={STORAGE:1,COPY_DST:2,COPY_SRC:4,UNIFORM:8,MAP_READ:16};globalThis.GPUMapMode={READ:1};
+ const fakeBuffer=()=>({destroy(){},async mapAsync(){},getMappedRange(){return new ArrayBuffer(8*48)},unmap(){}});
+ const device={createShaderModule:({code})=>({code,async getCompilationInfo(){return{messages:[]};}}),async createComputePipelineAsync(){return{getBindGroupLayout(){return{};}};},createBuffer:fakeBuffer,createBindGroup(){return{};},queue:{writeBuffer(){},submit(){}},createCommandEncoder(){return{beginComputePass(){return{setPipeline(){},setBindGroup(){},dispatchWorkgroups(){},end(){}};},finish(){return{};},copyBufferToBuffer(){}};}};
+ const gpuRuntime=await E.createRuntime(emitter,device);a.equal(gpuRuntime.backend,'webgpu');a.equal(gpuRuntime.step(1/60),true);a.deepEqual(await gpuRuntime.sample(),[]);gpuRuntime.destroy();
+ console.log('Stage 7X CPU fallback and WebGPU runtime integration tests passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});
