@@ -402,3 +402,5 @@ jobs:
         uses: actions/deploy-pages@v4
 
 # Re-run validation after TC3D universal-ingest assertion fix.
+
+# Revalidate universal ingest assertion.
