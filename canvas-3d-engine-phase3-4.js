@@ -55,6 +55,79 @@ function simulateParticles(options={},time=0){
  }return out;
 }
 function selectSimulationBackend(gpuDevice){return gpuDevice&&typeof gpuDevice.createComputePipeline==='function'?'webgpu':'cpu';}
-const shaders={skinningWGSL:'struct Joint { matrix: mat4x4<f32> }; @group(0) @binding(0) var<storage,read> joints: array<Joint>; @group(0) @binding(1) var<storage,read_write> output: array<vec4<f32>>; @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3<u32>) { let i=id.x; if(i>=arrayLength(&output)){return;} }',particleWGSL:'@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3<u32>) { }'};
-return Object.freeze({version:1,limits:{maxVertices:MAX_VERTICES,maxJoints:MAX_JOINTS,maxParticles:MAX_PARTICLES},buildWeights,validateWeights,skinCPU,blendMorph,sampleTrack,sampleMotionGraph,blendPoses,retargetPose,simulateParticles,selectSimulationBackend,shaders});
+const particleWGSL=`
+struct Particle { position: vec4<f32>, velocity: vec4<f32>, ageLife: vec4<f32> };
+struct Params { dt: f32, gravity: f32, ground: f32, count: u32 };
+@group(0) @binding(0) var<storage, read_write> particles: array<Particle>;
+@group(0) @binding(1) var<uniform> params: Params;
+@compute @workgroup_size(64)
+fn main(@builtin(global_invocation_id) id: vec3<u32>) {
+ let i = id.x;
+ if (i >= params.count || i >= arrayLength(&particles)) { return; }
+ var p = particles[i];
+ if (p.ageLife.z < 0.5) { return; }
+ let oldAge = p.ageLife.x;
+ let nextAge = oldAge + params.dt;
+ let activeDt = max(0.0, min(nextAge, p.ageLife.y)) - max(0.0, min(oldAge, p.ageLife.y));
+ p.ageLife.x = nextAge;
+ if (activeDt > 0.0) {
+   p.velocity.y = p.velocity.y + params.gravity * activeDt;
+   p.position = vec4<f32>(p.position.xyz + p.velocity.xyz * activeDt, p.position.w);
+   if (p.position.y < params.ground) {
+     p.position.y = params.ground;
+     p.velocity.y = 0.0;
+     p.ageLife.w = 1.0;
+   }
+ }
+ if (nextAge >= p.ageLife.y) { p.ageLife.z = 0.0; }
+ particles[i] = p;
+}`;
+function packParticles(particles){
+ if(!Array.isArray(particles)||!particles.length||particles.length>MAX_PARTICLES)throw Error('particle count must be between 1 and '+MAX_PARTICLES);
+ const data=new Float32Array(particles.length*12);
+ particles.forEach((p,i)=>{
+  const pos=vec3(p.position),vel=vec3(p.velocity),o=i*12;
+  const age=Number(p.age)||0,life=Number(p.life);
+  if(!finite(age)||!finite(life)||life<=0)throw Error('invalid particle age/life');
+  data.set([pos[0],pos[1],pos[2],1,vel[0],vel[1],vel[2],0,age,life,p.active===false?0:1,p.collision?1:0],o);
+ });
+ return data;
+}
+async function createParticleGPUBackend(device,particles){
+ if(!device||typeof device.createShaderModule!=='function'||typeof device.createBuffer!=='function')throw Error('WebGPU device is required');
+ const packed=packParticles(particles),count=particles.length,usage=globalThis.GPUBufferUsage,mapUsage=globalThis.GPUMapMode;
+ if(!usage||!mapUsage)throw Error('WebGPU buffer constants are unavailable');
+ const module=device.createShaderModule({code:particleWGSL});
+ if(module.getCompilationInfo){const info=await module.getCompilationInfo(),errors=info.messages.filter(m=>m.type==='error');if(errors.length)throw Error('Particle WGSL compilation failed: '+errors.map(m=>m.message).join(' | '));}
+ const pipeline=await (device.createComputePipelineAsync?device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'main'}}):Promise.resolve(device.createComputePipeline({layout:'auto',compute:{module,entryPoint:'main'}})));
+ const particleBuffer=device.createBuffer({size:packed.byteLength,usage:usage.STORAGE|usage.COPY_DST|usage.COPY_SRC});
+ const paramsBuffer=device.createBuffer({size:16,usage:usage.UNIFORM|usage.COPY_DST});
+ const readBuffer=device.createBuffer({size:packed.byteLength,usage:usage.MAP_READ|usage.COPY_DST});
+ device.queue.writeBuffer(particleBuffer,0,packed);
+ const bindGroup=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:particleBuffer}},{binding:1,resource:{buffer:paramsBuffer}}]});
+ let destroyed=false;
+ function step(dt,options={}){
+  if(destroyed)throw Error('particle backend is destroyed');
+  const values=new ArrayBuffer(16),view=new DataView(values);
+  view.setFloat32(0,clamp(Number(dt)||0,0,.1),true);
+  view.setFloat32(4,clamp(options.gravity??-9.81,-50,50),true);
+  view.setFloat32(8,finite(options.ground)?options.ground:0,true);
+  view.setUint32(12,count,true);
+  device.queue.writeBuffer(paramsBuffer,0,values);
+  const encoder=device.createCommandEncoder(),pass=encoder.beginComputePass();
+  pass.setPipeline(pipeline);pass.setBindGroup(0,bindGroup);pass.dispatchWorkgroups(Math.ceil(count/64));pass.end();
+  device.queue.submit([encoder.finish()]);
+  return true;
+ }
+ async function read(){
+  if(destroyed)throw Error('particle backend is destroyed');
+  const encoder=device.createCommandEncoder();encoder.copyBufferToBuffer(particleBuffer,0,readBuffer,0,packed.byteLength);device.queue.submit([encoder.finish()]);
+  await readBuffer.mapAsync(mapUsage.READ);const result=new Float32Array(readBuffer.getMappedRange()).slice();readBuffer.unmap();
+  return Array.from({length:count},(_,i)=>{const o=i*12;return{id:i,position:[result[o],result[o+1],result[o+2]],velocity:[result[o+4],result[o+5],result[o+6]],age:result[o+8],life:result[o+9],active:result[o+10]>=.5,collision:result[o+11]>=.5};});
+ }
+ function destroy(){if(destroyed)return;destroyed=true;particleBuffer.destroy();paramsBuffer.destroy();readBuffer.destroy();}
+ return Object.freeze({backend:'webgpu',count,step,read,destroy});
+}
+const shaders={skinningWGSL:'struct Joint { matrix: mat4x4<f32> }; @group(0) @binding(0) var<storage,read> joints: array<Joint>; @group(0) @binding(1) var<storage,read_write> output: array<vec4<f32>>; @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3<u32>) { let i=id.x; if(i>=arrayLength(&output)){return;} }',particleWGSL};
+return Object.freeze({version:1,limits:{maxVertices:MAX_VERTICES,maxJoints:MAX_JOINTS,maxParticles:MAX_PARTICLES},buildWeights,validateWeights,skinCPU,blendMorph,sampleTrack,sampleMotionGraph,blendPoses,retargetPose,simulateParticles,selectSimulationBackend,packParticles,createParticleGPUBackend,shaders});
 });
