@@ -1,0 +1,44 @@
+'use strict';
+const assert=require('node:assert/strict');
+const U=require('../tc3d-universal-adapters.js');
+const svg='<svg viewBox="0 0 100 100"><rect id="box" x="10" y="10" width="40" height="20" fill="#ff6600"/><circle id="orb" cx="70" cy="30" r="12" fill="#336699"/><path id="tri" d="M 10 70 L 45 70 L 25 95 Z" fill="#00aa88"/></svg>';
+const converted=U.svgToTC3D(svg);
+assert.equal(converted.document.format,'TC3D');
+assert.equal(converted.report.objects,3);
+assert.ok(converted.document.scene.objects.every(o=>o.type==='mesh'));
+assert.ok(converted.document.scene.objects.every(o=>o.geometry.positions.length>=9));
+assert.ok(converted.document.scene.objects.every(o=>o.geometry.positions.length===o.geometry.normals.length));
+assert.throws(()=>U.svgToTC3D('<div/>'),/SVG root/);
+const concave=U.svgToTC3D('<svg viewBox="0 0 10 10"><polygon points="0,0 10,0 10,4 4,4 4,10 0,10" fill="#fff"/></svg>');
+assert.equal(concave.document.scene.objects.length,1);
+assert.ok(concave.report.triangles>=4);
+const geometry={attributes:{position:{array:[0,0,0,1,0,0,0,1,0],itemSize:3},uv:{array:[0,0,1,0,0,1],itemSize:2}},index:{array:[0,1,2]}};
+const mesh={isMesh:true,uuid:'mesh-1',name:'Triangle',geometry,material:{color:{getHexString:()=> 'ff0000'},metalness:.4,roughness:.3},children:[],visible:true};
+const scene={children:[mesh],updateMatrixWorld(){},traverse(fn){fn(this);this.children.forEach(fn);}};
+const three=U.threeToTC3D(scene);
+assert.equal(three.document.scene.objects.length,1);
+assert.equal(three.document.scene.objects[0].material.baseColor,'#ff0000');
+assert.equal(three.document.scene.objects[0].geometry.positions.length,9);
+const mapped=U.mapAnimationTracks([
+ {name:'Dragon.position',times:[0,1],values:[0,0,0,10,5,0],getValueSize:()=>3},
+ {name:'Dragon.scale',times:[0,1],values:[1,1,1,2,2,2],getValueSize:()=>3}
+]);
+assert.equal(mapped.tracks.length,1);
+assert.equal(mapped.tracks[0].keyframes.length,2);
+assert.deepEqual(mapped.tracks[0].keyframes[1].position,[10,5,0]);
+const sampled=U.sampleKeyframes([{time:0,position:[0,0,0],easing:'linear'},{time:2,position:[10,4,2]}],1);
+assert.deepEqual(sampled.position,[5,2,1]);
+const sceneDoc=converted.document;
+const pkg=U.packageScene(sceneDoc,[{id:'tex-1',name:'texture.png',mimeType:'image/png',data:'data:image/png;base64,aGVsbG8='}]);
+const unpacked=U.unpackPackage(pkg);
+assert.equal(unpacked.assets.length,1);
+assert.equal(unpacked.assets[0].name,'texture.png');
+const tampered=JSON.parse(JSON.stringify(pkg));tampered.assets[0].data='data:image/png;base64,d29ybGQ=';
+assert.throws(()=>U.unpackPackage(tampered),/integrity/);
+const imageA={width:2,height:1,data:new Uint8ClampedArray([0,0,0,255,255,255,255,255])};
+const imageB={width:2,height:1,data:new Uint8ClampedArray([0,0,0,255,0,0,0,255])};
+const comparison=U.compareImages(imageA,imageB);
+assert.ok(comparison.similarity>0&&comparison.similarity<100);
+assert.equal(comparison.difference.data.length,8);
+assert.throws(()=>U.compareImages(imageA,{width:1,height:1,data:new Uint8ClampedArray(4)}),/matching dimensions/);
+console.log('TC3D stages 2–6 adapters: SVG geometry, Three.js mesh import, animation mapping, asset package integrity and visual comparison passed.');
