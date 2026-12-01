@@ -111,9 +111,9 @@ function generateDragon(options){
       id:prefix+'-'+slug(semantic)+'-'+String(index+1).padStart(3,'0'),
       name:'Dragon · '+name,type:'mesh',
       x:p[0]*scale,y:p[1]*scale,z:p[2]*scale,rx:0,ry:0,rz:0,sx:scale,sy:scale,sz:scale,
-      color,metallic:slot==='horn'||slot==='claw'?.42:slot==='eye'?.08:.16,
-      roughness:slot==='eye'?.2:slot==='wing'?.68:slot==='horn'||slot==='claw'?.38:.58,
-      emission:slot==='eye'?.12:0,materialPreset:'custom',animation:'none',speed:.5,amount:.5,
+      color,metallic:(slot==='horn'||slot==='claw') ? .42 : (slot==='eye' ? .08 : .16),
+      roughness:slot==='eye' ? .2 : slot==='wing' ? .68 : (slot==='horn'||slot==='claw') ? .38 : .58,
+      emission:slot==='eye' ? .12 : 0,materialPreset:'custom',animation:'none',speed:.5,amount:.5,
       interpolation:'ease-in-out',parentId:null,keyframes:[],generatorTag:'dragon-anatomy-stage7u-v1',
       semanticPartId:semantic,semanticParentId:parent||null,rigRole,anatomyRegion:region,materialSlot:slot,meshData
     });
