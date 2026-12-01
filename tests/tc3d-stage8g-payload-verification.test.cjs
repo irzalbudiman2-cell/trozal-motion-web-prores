@@ -11,6 +11,7 @@ const a=require('node:assert/strict'),T=require('../tc3d-stage8g-payload-verific
  const mutated=payload.slice();mutated[0]=9;const bad=await T.verifyPayloads(manifest,mutated,{digest});a.equal(bad.valid,false);a.ok(bad.errors.some(x=>x.includes('SHA-256 mismatch')));
  const overlap={...manifest,files:[{...manifest.files[0]},{...manifest.files[1],offset:0}]};const over=await T.verifyPayloads(overlap,payload,{digest});a.equal(over.valid,false);a.ok(over.errors.some(x=>x.includes('overlapping')));
  const outside={...manifest,files:[{...manifest.files[0],offset:8}]};const out=await T.verifyPayloads(outside,payload,{digest});a.equal(out.valid,false);a.ok(out.errors.some(x=>x.includes('out of bounds')));
+ const unsafe={...manifest,files:[{...manifest.files[0],path:String.fromCharCode(98,97,100,92,112,97,116,104)}]};const unsafeResult=await T.verifyPayloads(unsafe,payload,{digest});a.equal(unsafeResult.valid,false);a.ok(unsafeResult.errors.some(x=>x.includes('unsafe package path')));
  await a.rejects(()=>T.readEntry(manifest,payload,'missing.bin',{digest}),/not found/);
  await a.rejects(()=>T.readEntry(manifest,mutated,'mesh.bin',{digest}),/SHA-256 mismatch/);
  console.log('TC3D Stage 8G payload verification tests passed');
