@@ -92,6 +92,10 @@ on:
       - 'tc3d-stage8c-assets.js'
       - 'tests/tc3d-stages-8a-8c.test.cjs'
       - 'tc3d-stage8d-8f.js'
+      - 'tc3d-stage8g-payload-verification.js'
+      - 'tests/tc3d-stage8g-payload-verification.test.cjs'
+      - 'docs/TC3D-STAGE-8G-PAYLOAD-VERIFICATION.md'
+      - '.github/workflows/validate-tc3d-stage8g.yml'
       - 'tests/tc3d-stage8d-8f.test.cjs'
       - 'canvas-3d-engine-phase3-4.js'
       - 'tests/canvas-3d-engine-phase3-4.test.cjs'
@@ -155,6 +159,7 @@ jobs:
           cp tc3d-stage8b-animation.js site/tc3d-stage8b-animation.js
           cp tc3d-stage8c-assets.js site/tc3d-stage8c-assets.js
           cp tc3d-stage8d-8f.js site/tc3d-stage8d-8f.js
+          cp tc3d-stage8g-payload-verification.js site/tc3d-stage8g-payload-verification.js
           mkdir -p site/schemas
           cp schemas/tc3d-1.0.0.schema.json site/schemas/tc3d-1.0.0.schema.json
           cp canvas-3d-skeletal.js site/canvas-3d-skeletal.js
@@ -434,6 +439,11 @@ jobs:
           node --check site/canvas-3d-stage7z-quality-validation.js
           node --check tests/canvas-3d-stage7y-7z.test.cjs
           node tests/canvas-3d-stage7y-7z.test.cjs
+          node --check tc3d-stage8g-payload-verification.js
+          node --check tests/tc3d-stage8g-payload-verification.test.cjs
+          node tests/tc3d-stage8g-payload-verification.test.cjs
+          test -s site/tc3d-stage8g-payload-verification.js
+          grep -q 'tc3d-stage8g-payload-verification.js' site/index.html
           node --check site/canvas-3d-full-body-ik-stage7s.js
           node --check tests/canvas-3d-full-body-ik-stage7s.test.cjs
           node tests/canvas-3d-full-body-ik-stage7s.test.cjs
