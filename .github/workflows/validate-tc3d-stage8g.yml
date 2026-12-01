@@ -1,0 +1,25 @@
+name: Validate TC3D Stage 8G Payload Verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tc3d-stage8g-payload-verification.js'
+      - 'tests/tc3d-stage8g-payload-verification.test.cjs'
+      - '.github/workflows/validate-tc3d-stage8g.yml'
+  push:
+    branches: [tc3d-stage8g-plus]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate Stage 8G module and fixtures
+        run: |
+          node --check tc3d-stage8g-payload-verification.js
+          node --check tests/tc3d-stage8g-payload-verification.test.cjs
+          node tests/tc3d-stage8g-payload-verification.test.cjs
