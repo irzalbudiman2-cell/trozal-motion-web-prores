@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const studioSource = fs.readFileSync(path.join(__dirname,'..','canvas-3d-studio.js'),'utf8');
 assert.match(studioSource,/uniform mat3 uNormalMatrix/,'WebGL2 shader must receive a normal matrix.');
 assert.match(studioSource,/normalize\(uNormalMatrix\*aNormal\)/,'WebGL2 shader must transform normals with the inverse-transpose matrix.');
-assert.match(studioSource,/uniformMatrix3fv\(l\.normal,false,normalMatrix\(m\)\)/,'WebGL2 must upload a model-specific inverse-transpose matrix.');
+assert.match(studioSource,/uniformMatrix3fv\(l\.normalMatrix,false,normalMatrix\(m\)\)/,'WebGL2 must upload a model-specific inverse-transpose matrix.');
 (async () => {
   const browser = await chromium.launch({headless:true,args:[
     '--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist'
