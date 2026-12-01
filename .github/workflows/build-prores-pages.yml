@@ -91,6 +91,8 @@ on:
       - 'tc3d-stage8b-animation.js'
       - 'tc3d-stage8c-assets.js'
       - 'tests/tc3d-stages-8a-8c.test.cjs'
+      - 'canvas-3d-engine-phase3-4.js'
+      - 'tests/canvas-3d-engine-phase3-4.test.cjs'
       - '.github/workflows/build-prores-pages.yml'
       - 'tests/canvas-3d-ai-theme-terminal.test.cjs'
       - 'tests/canvas-3d-ai-theme-terminal.browser.cjs'
@@ -175,6 +177,7 @@ jobs:
           cp canvas-3d-effects-stage7x.js site/canvas-3d-effects-stage7x.js
           cp canvas-3d-stage7y-universal-code-runtime.js site/canvas-3d-stage7y-universal-code-runtime.js
           cp canvas-3d-stage7z-quality-validation.js site/canvas-3d-stage7z-quality-validation.js
+          cp canvas-3d-engine-phase3-4.js site/canvas-3d-engine-phase3-4.js
           cp browser-render-engine-groups.js site/browser-render-engine-groups.js
           cp canvas-3d-ai-theme-studio.js site/canvas-3d-ai-theme-studio.js
           cp canvas-3d-terminal.js site/canvas-3d-terminal.js
@@ -212,6 +215,13 @@ jobs:
           test -s site/tc3d-stage8a-scene-graph.js
           test -s site/tc3d-stage8b-animation.js
           test -s site/tc3d-stage8c-assets.js
+
+      - name: Validate Engine Phase 3-4 runtime foundation
+        run: |
+          node --check canvas-3d-engine-phase3-4.js
+          node --check tests/canvas-3d-engine-phase3-4.test.cjs
+          node tests/canvas-3d-engine-phase3-4.test.cjs
+          test -s site/canvas-3d-engine-phase3-4.js
 
       - name: Test HTML-to-TC3D Intelligence Converter
         run: |
