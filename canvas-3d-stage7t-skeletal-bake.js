@@ -32,7 +32,7 @@
   return qnorm([c[0],c[1],c[2],1+d]);
  }
  function activeContacts(contacts,time){
-  return (contacts||[]).filter(c=>time>=finite(c.start??-Infinity,'Contact start')&&time<=finite(c.end??Infinity,'Contact end'));
+  return (contacts||[]).filter(c=>time>=(c.start===undefined?-Infinity:finite(c.start,'Contact start'))&&time<=(c.end===undefined?Infinity:finite(c.end,'Contact end')));
  }
  function applyContactPriorities(chains,contacts,time){
   if(!Array.isArray(chains))throw new TypeError('chains must be an array.');
