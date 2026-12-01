@@ -1,0 +1,13 @@
+const a=require('node:assert/strict'),T=require('../tc3d-stage8d-8f.js');
+const skin=T.validateSkin({jointIndices:[0,1,0,0],jointWeights:[2,2,0,0]},1,2);a.equal(skin.valid,true);a.deepEqual(skin.normalized.jointWeights,[.5,.5,0,0]);
+a.equal(T.validateSkin({jointIndices:[9,0,0,0],jointWeights:[1,0,0,0]},1,2).valid,false);
+a.equal(T.validateMorphTargets([{POSITION:[0,0,0],weight:.5}],1).valid,true);
+a.equal(T.validateMorphTargets([{POSITION:[0,0]}],1).valid,false);
+const tr=T.coordinateTransform({upAxis:'Z',handedness:'left',metersPerUnit:.01});a.deepEqual(T.convertVector([1,2,3],tr),[.01,.03,.02]);
+const mat=T.normalizeMaterial({pbrMetallicRoughness:{baseColorFactor:[2,0,0,1],metallicFactor:2,roughnessFactor:.4},alphaMode:'BLEND',doubleSided:true});a.equal(mat.baseColorFactor[0],1);a.equal(mat.metallicFactor,1);a.equal(mat.alphaMode,'BLEND');
+const pkg=T.buildPackage([{path:'mesh.bin',offset:0,byteLength:32,alignment:4,sha256:'a'.repeat(64)},{path:'scene.json',offset:32,byteLength:12,alignment:4,sha256:'b'.repeat(64)}],{'scene.json':['mesh.bin']});a.equal(pkg.valid,true);a.equal(pkg.files[0].path,'mesh.bin');
+a.throws(()=>T.buildPackage([{path:'../bad',offset:0,byteLength:1,sha256:'a'.repeat(64)}]));
+a.throws(()=>T.buildPackage([{path:'a',offset:1,byteLength:1,alignment:4,sha256:'a'.repeat(64)}]));
+a.throws(()=>T.buildPackage([{path:'a',offset:0,byteLength:1,sha256:'a'.repeat(64)}],{a:['missing']}));
+a.throws(()=>T.buildPackage([{path:'a',offset:0,byteLength:1,sha256:'a'.repeat(64)},{path:'b',offset:4,byteLength:1,sha256:'b'.repeat(64)}],{a:['b'],b:['a']}));
+console.log('TC3D Stages 8D-8F tests passed');

@@ -91,6 +91,8 @@ on:
       - 'tc3d-stage8b-animation.js'
       - 'tc3d-stage8c-assets.js'
       - 'tests/tc3d-stages-8a-8c.test.cjs'
+      - 'tc3d-stage8d-8f.js'
+      - 'tests/tc3d-stage8d-8f.test.cjs'
       - 'canvas-3d-engine-phase3-4.js'
       - 'tests/canvas-3d-engine-phase3-4.test.cjs'
       - '.github/workflows/build-prores-pages.yml'
@@ -152,6 +154,7 @@ jobs:
           cp tc3d-stage8a-scene-graph.js site/tc3d-stage8a-scene-graph.js
           cp tc3d-stage8b-animation.js site/tc3d-stage8b-animation.js
           cp tc3d-stage8c-assets.js site/tc3d-stage8c-assets.js
+          cp tc3d-stage8d-8f.js site/tc3d-stage8d-8f.js
           mkdir -p site/schemas
           cp schemas/tc3d-1.0.0.schema.json site/schemas/tc3d-1.0.0.schema.json
           cp canvas-3d-skeletal.js site/canvas-3d-skeletal.js
@@ -215,6 +218,10 @@ jobs:
           test -s site/tc3d-stage8a-scene-graph.js
           test -s site/tc3d-stage8b-animation.js
           test -s site/tc3d-stage8c-assets.js
+          node --check tc3d-stage8d-8f.js
+          node --check tests/tc3d-stage8d-8f.test.cjs
+          node tests/tc3d-stage8d-8f.test.cjs
+          test -s site/tc3d-stage8d-8f.js
 
       - name: Validate Engine Phase 3-4 runtime foundation
         run: |
