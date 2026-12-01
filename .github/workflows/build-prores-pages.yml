@@ -119,7 +119,7 @@ jobs:
           cp canvas-3d-studio.js site/canvas-3d-studio.js
           cp canvas-3d-tc3d.js site/canvas-3d-tc3d.js
           cp html-to-tc3d.js site/html-to-tc3d.js
-          cp tc3d-code-ingest.js site/tc3d-code-ingest.js
+          cp tc3d-code-ingest.js site/tc3d-code-ingest.js\n          cp tc3d-format-adapters-stage7u.js site/tc3d-format-adapters-stage7u.js
           mkdir -p site/schemas
           cp schemas/tc3d-1.0.0.schema.json site/schemas/tc3d-1.0.0.schema.json
           cp canvas-3d-skeletal.js site/canvas-3d-skeletal.js
@@ -149,7 +149,7 @@ jobs:
           node --check tc3d-code-ingest.js
           node --check tests/tc3d-code-ingest.test.cjs
           node tests/tc3d-code-ingest.test.cjs
-          test -s site/tc3d-code-ingest.js
+          test -s site/tc3d-code-ingest.js\n          node --check tc3d-format-adapters-stage7u.js\n          node --check tests/tc3d-format-adapters-stage7u.test.cjs\n          node tests/tc3d-format-adapters-stage7u.test.cjs\n          test -s site/tc3d-format-adapters-stage7u.js
       - name: Test HTML-to-TC3D Intelligence Converter
         run: |
           node --check html-to-tc3d.js
