@@ -18,7 +18,18 @@ assert.match(studioSource,/uniformMatrix3fv\(l\.normalMatrix,false,normalMatrix\
     await page.goto('http://127.0.0.1:4173/index.html',{waitUntil:'domcontentloaded'});
     await page.waitForSelector('#trozalCanvas3DOpen',{timeout:15000});
     await page.locator('#trozalCanvas3DOpen').click();
+    const gpuAvailable=await page.evaluate(async()=>Boolean(navigator.gpu && await navigator.gpu.requestAdapter()));
+    if(gpuAvailable){
+      await page.evaluate(async()=>await window.TROZAL_CANVAS_3D.setRenderer('webgpu'));
+      await page.waitForSelector('#trozal3DCanvasGPU',{state:'visible',timeout:20000});
+      assert.equal(await page.evaluate(()=>window.TROZAL_CANVAS_3D.getProject().objects.length),3,'WebGPU selection must preserve the active scene.');
+      await page.evaluate(async()=>await window.TROZAL_CANVAS_3D.setRenderer('webgl2'));
+    }else{
+      const diagnostic=await page.evaluate(async()=>{try{await window.TROZAL_CANVAS_3D.setRenderer('webgpu');return 'unexpected-success';}catch(error){return error.message||String(error);}});
+      assert.match(diagnostic,/WebGPU|secure context|adapter/i,'Unsupported WebGPU must return an actionable diagnostic rather than silently changing renderer.');
+    }
     // Auto mode may select WebGPU and hide the WebGL2 canvas. This suite validates WebGL2 behavior.
+
     await page.evaluate(async()=>await window.TROZAL_CANVAS_3D.setRenderer('webgl2'));
     await page.waitForSelector('#trozal3DCanvas',{state:'visible',timeout:10000});
     await page.waitForFunction(()=>window.TROZAL_CANVAS_3D?.status?.webgl===true,null,{timeout:15000});
