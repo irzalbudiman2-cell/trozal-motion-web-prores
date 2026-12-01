@@ -7,10 +7,10 @@ const a=require('node:assert/strict'),T=require('../tc3d-stage8g-payload-verific
  ]);
  const digest=async bytes=>bytes[0]===1?'a'.repeat(64):'b'.repeat(64);
  const good=await T.verifyPayloads(manifest,payload,{digest});a.equal(good.valid,true);a.equal(good.filesVerified,2);
- a.deepEqual(Array.from(T.readEntry(manifest,payload,'mesh.bin')),[1,2,3,4]);
+ a.deepEqual(Array.from(await T.readEntry(manifest,payload,'mesh.bin',{digest})),[1,2,3,4]);
  const mutated=payload.slice();mutated[0]=9;const bad=await T.verifyPayloads(manifest,mutated,{digest});a.equal(bad.valid,false);a.ok(bad.errors.some(x=>x.includes('SHA-256 mismatch')));
  const overlap={...manifest,files:[{...manifest.files[0]},{...manifest.files[1],offset:0}]};const over=await T.verifyPayloads(overlap,payload,{digest});a.equal(over.valid,false);a.ok(over.errors.some(x=>x.includes('overlapping')));
  const outside={...manifest,files:[{...manifest.files[0],offset:8}]};const out=await T.verifyPayloads(outside,payload,{digest});a.equal(out.valid,false);a.ok(out.errors.some(x=>x.includes('out of bounds')));
- a.throws(()=>T.readEntry(manifest,payload,'missing.bin'),/not found/);
+ await a.rejects(()=>T.readEntry(manifest,payload,'missing.bin',{digest}),/not found/);\n await a.rejects(()=>T.readEntry(manifest,mutated,'mesh.bin',{digest}),/SHA-256 mismatch/);
  console.log('TC3D Stage 8G payload verification tests passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});
