@@ -6945,9 +6945,21 @@ body[data-ui-layout="classic"] .ui-layout-btn[aria-pressed="true"]{background:#d
 (()=>{'use strict';
 const $=id=>document.getElementById(id),dock=$('trozalGlobalRatioDock'),select=$('trozalGlobalPreviewRatio'),custom=$('trozalGlobalCustomRatio');
 if(!dock||!select||window.__TROZAL_GLOBAL_RATIO__)return;window.__TROZAL_GLOBAL_RATIO__=true;
+function dockBelowPreview(){
+ const main=document.querySelector('.app > main.main')||document.querySelector('.app .main');
+ if(!main)return;
+ const preview=main.querySelector('.stagewrap');
+ if(!preview)return;
+ const info=main.querySelector('.stageinfo');
+ if(dock.parentElement!==main)main.insertBefore(dock,info||preview.nextSibling);
+ else if(info&&dock.nextElementSibling!==info)main.insertBefore(dock,info);
+ Object.assign(dock.style,{position:'relative',left:'auto',right:'auto',top:'auto',bottom:'auto',width:'100%',maxWidth:'100%',margin:'0 0 10px',zIndex:'20',alignSelf:'stretch',boxSizing:'border-box'});
+}
+
 const presets={'16:9':[16,9],'9:16':[9,16],'1:1':[1,1],'4:5':[4,5],'3:4':[3,4],'2:3':[2,3],'3:2':[3,2],'4:3':[4,3],'5:4':[5,4],'21:9':[21,9]};
 function ratio(){const pair=presets[select.value]||(select.value==='custom'?[Number($('trozalGlobalRatioWidth').value),Number($('trozalGlobalRatioHeight').value)]:[16,9]);if(!pair.every(v=>Number.isFinite(v)&&v>0))return [16,9];return pair;}
 function apply(){const [w,h]=ratio(),r=w/h,label=select.value==='custom'?w+':'+h:select.value;
+dockBelowPreview();
 custom.hidden=select.value!=='custom';
 const stage=$('stage');
 if(stage){stage.classList.add('trozal-ratio-active');const host=stage.parentElement;if(host){host.style.display='flex';host.style.justifyContent='center';host.style.alignItems='center';}
@@ -6965,6 +6977,7 @@ try{const saved=localStorage.getItem('trozal-global-preview-ratio');if(saved&&([
 window.addEventListener('resize',apply,{passive:true});
 const observer=new MutationObserver(()=>{if($('stage')&&!$('stage').classList.contains('trozal-ratio-active'))apply();});
 observer.observe(document.body,{childList:true,subtree:true});
+ dockBelowPreview();
 apply();
 })();
 </script>
