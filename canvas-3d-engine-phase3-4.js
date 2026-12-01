@@ -66,19 +66,20 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
  if (i >= params.count || i >= arrayLength(&particles)) { return; }
  var p = particles[i];
  if (p.ageLife.z < 0.5) { return; }
- p.ageLife.x = p.ageLife.x + params.dt;
- if (p.ageLife.x >= p.ageLife.y) {
-   p.ageLife.z = 0.0;
-   particles[i] = p;
-   return;
+ let oldAge = p.ageLife.x;
+ let nextAge = oldAge + params.dt;
+ let activeDt = max(0.0, min(nextAge, p.ageLife.y)) - max(0.0, min(oldAge, p.ageLife.y));
+ p.ageLife.x = nextAge;
+ if (activeDt > 0.0) {
+   p.velocity.y = p.velocity.y + params.gravity * activeDt;
+   p.position = vec4<f32>(p.position.xyz + p.velocity.xyz * activeDt, p.position.w);
+   if (p.position.y < params.ground) {
+     p.position.y = params.ground;
+     p.velocity.y = 0.0;
+     p.ageLife.w = 1.0;
+   }
  }
- p.velocity.y = p.velocity.y + params.gravity * params.dt;
- p.position = vec4<f32>(p.position.xyz + p.velocity.xyz * params.dt, p.position.w);
- if (p.position.y < params.ground) {
-   p.position.y = params.ground;
-   p.velocity.y = 0.0;
-   p.ageLife.w = 1.0;
- }
+ if (nextAge >= p.ageLife.y) { p.ageLife.z = 0.0; }
  particles[i] = p;
 }`;
 function packParticles(particles){
