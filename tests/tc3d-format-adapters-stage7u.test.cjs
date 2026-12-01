@@ -55,7 +55,7 @@ assert.throws(()=>a.parseGLTF(outOfBounds,null,[new ArrayBuffer(4)]),/melewati b
 
 
 const sparseBytes=Buffer.alloc(4+36);
-sparseBytes[0]=1;sparseBytes[1]=2;sparseBytes[2]=0;
+sparseBytes[0]=0;sparseBytes[1]=1;sparseBytes[2]=2;
 new Float32Array(sparseBytes.buffer,sparseBytes.byteOffset+4,9).set([0,0,0,2,0,0,0,2,0]);
 const sparseGLTF={
  asset:{version:'2.0'},buffers:[{byteLength:sparseBytes.length,uri:'mesh.bin'}],
