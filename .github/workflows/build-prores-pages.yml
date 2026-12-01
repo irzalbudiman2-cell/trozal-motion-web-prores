@@ -23,6 +23,9 @@ on:
       - 'canvas-3d-organic.js'
       - 'canvas-3d-dragon-anatomy-stage7u.js'
       - 'canvas-3d-dragon-anatomy-ui-stage7u.js'
+      - 'canvas-3d-universal-anatomy-stage7u2.js'
+      - 'canvas-3d-universal-anatomy-ui-stage7u2.js'
+      - 'tests/canvas-3d-universal-anatomy-stage7u2.test.cjs'
       - 'tests/canvas-3d-dragon-anatomy-stage7u.test.cjs'
       - 'tests/canvas-3d-dragon-anatomy-stage7u.browser.cjs'
       - 'docs/CANVAS-3D-STAGE-7U-UNIVERSAL-PROCEDURAL-ANATOMY.md'
@@ -147,6 +150,8 @@ jobs:
           cp canvas-3d-organic.js site/canvas-3d-organic.js
           cp canvas-3d-dragon-anatomy-stage7u.js site/canvas-3d-dragon-anatomy-stage7u.js
           cp canvas-3d-dragon-anatomy-ui-stage7u.js site/canvas-3d-dragon-anatomy-ui-stage7u.js
+          cp canvas-3d-universal-anatomy-stage7u2.js site/canvas-3d-universal-anatomy-stage7u2.js
+          cp canvas-3d-universal-anatomy-ui-stage7u2.js site/canvas-3d-universal-anatomy-ui-stage7u2.js
           cp canvas-3d-motion-graph.js site/canvas-3d-motion-graph.js
           cp canvas-3d-motion-graph-ui.js site/canvas-3d-motion-graph-ui.js
           cp canvas-3d-physics-stage7l.js site/canvas-3d-physics-stage7l.js
@@ -171,6 +176,13 @@ jobs:
           cp canvas-3d-preview-renderer.js site/canvas-3d-preview-renderer.js
           cp canvas-3d-multi-preview.js site/canvas-3d-multi-preview.js
           touch site/.nojekyll
+
+      - name: Test Stage 7U2 Universal Anatomy
+        run: |
+          node --check canvas-3d-universal-anatomy-stage7u2.js
+          node --check canvas-3d-universal-anatomy-ui-stage7u2.js
+          node --check tests/canvas-3d-universal-anatomy-stage7u2.test.cjs
+          node tests/canvas-3d-universal-anatomy-stage7u2.test.cjs
 
       - name: Test Universal Code-to-TC3D Ingest
         run: |
