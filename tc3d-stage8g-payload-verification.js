@@ -14,17 +14,17 @@ function bytesOf(payload){
 function inspect(manifest,payload){
  const errors=[],files=manifest?.files,bytes=bytesOf(payload);
  if(manifest?.schema!=='tc3d-package-8f-v1')errors.push('package manifest schema mismatch');
- if(!Array.isArray(files)||files.length>MAX_FILES)errors.push('invalid package file list');
+ if(!Array.isArray(files)||files.length>MAX_FILES)return{errors:errors.concat('invalid package file list'),files:[],bytes,totalBytes:0};
  if(bytes.byteLength>MAX_BYTES)errors.push('payload exceeds 100 MiB limit');
  if(!Array.isArray(files))return{errors,files:[],bytes,totalBytes:0};
- const paths=new Set(),ranges=[];let totalBytes=0;
+ const paths=new Set(),hashes=new Set(),ranges=[];let totalBytes=0;
  for(let i=0;i<files.length;i++){
   const f=files[i],path=String(f?.path||''),offset=Number(f?.offset),size=Number(f?.byteLength),alignment=Number(f?.alignment||4),hash=String(f?.sha256||'').toLowerCase();
   if(!safePath(path))errors.push('unsafe package path at '+i);
   if(paths.has(path))errors.push('duplicate package path '+path);paths.add(path);
   if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(size)||size<0||!Number.isInteger(alignment)||alignment<1||alignment>4096||offset%alignment){errors.push('invalid package range/alignment '+path);continue;}
   const end=offset+size;if(!Number.isSafeInteger(end)||end>bytes.byteLength)errors.push('payload range out of bounds '+path);
-  if(!/^[a-f0-9]{64}$/.test(hash))errors.push('invalid SHA-256 '+path);
+  if(!/^[a-f0-9]{64}$/.test(hash))errors.push('invalid SHA-256 '+path);else if(hashes.has(hash))errors.push('duplicate SHA-256 '+hash);else hashes.add(hash);
   totalBytes+=size;if(!Number.isSafeInteger(totalBytes)||totalBytes>MAX_BYTES)errors.push('package byte budget exceeded');
   ranges.push({path,offset,end,size,sha256:hash});
  }
@@ -50,9 +50,9 @@ async function verifyPayloads(manifest,payload,options={}){
  }
  return{valid:errors.length===0,errors,filesVerified,totalBytes:checked.totalBytes,policy:{networkFetch:false,hash:'sha256',maxBytes:MAX_BYTES}};
 }
-function readEntry(manifest,payload,path){
- const checked=inspect(manifest,payload);if(checked.errors.length)throw Error(checked.errors.join('; '));
- const file=checked.files.find(f=>f.path===path);if(!file)throw Error('package entry not found: '+path);
+async function readEntry(manifest,payload,path,options={}){
+ const verified=await verifyPayloads(manifest,payload,options);if(!verified.valid)throw Error('package payload verification failed: '+verified.errors.join('; '));
+ const checked=inspect(manifest,payload),file=checked.files.find(f=>f.path===path);if(!file)throw Error('package entry not found: '+path);
  return checked.bytes.slice(file.offset,file.end);
 }
 return Object.freeze({version:1,limits:{maxFiles:MAX_FILES,maxBytes:MAX_BYTES},verifyPayloads,readEntry});
