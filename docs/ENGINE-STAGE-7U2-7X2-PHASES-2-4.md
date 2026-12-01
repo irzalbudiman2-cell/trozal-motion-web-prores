@@ -43,3 +43,10 @@ Acceptance: stable frame budget under configured caps, deterministic low-tier te
 - Imported user JavaScript is never executed by the converter.
 - Existing 7U dragon generator remains a preset; it is not the universal anatomy implementation.
 - A stage is not complete until implementation, UI, tests, docs, and both-repo validation are green.
+
+
+## Phase 4 implementation note — Stage 7X2 particle backend
+
+The current implementation adds a bounded WebGPU compute backend for particle position/velocity integration and exposes it through the Stage 7X runtime. The Stage 7X runtime selects WebGPU when a device and Engine Phase 4 API are available, and otherwise retains the deterministic analytic CPU sampler. Delayed particle start times, lifetime, gravity and bounded ground collision are represented in the GPU compute path.
+
+This is an implementation foundation, not a declaration that all Phase 4 acceptance is complete. Deterministic GPU/CPU frame parity, timeline scrubbing, pause/resume, quality-tier budgets, 4K MP4 and ProRes 4444 Alpha export parity still require device-backed browser validation.
