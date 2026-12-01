@@ -1,0 +1,6 @@
+const a=require('node:assert/strict'),A=require('../tc3d-stage8a-scene-graph.js'),B=require('../tc3d-stage8b-animation.js'),C=require('../tc3d-stage8c-assets.js');
+const doc={scene:{objects:[{id:'root',transform:{position:[1,0,0],rotation:[0,0,0],scale:[1,1,1]}},{id:'child',parentId:'root',transform:{position:[0,2,0],rotation:[0,0,0],scale:[1,1,1]}}]}};
+const graph=A.resolve(doc);a.equal(graph.nodeCount,2);a.equal(graph.nodes[1].worldMatrix[12],1);a.equal(graph.nodes[1].worldMatrix[13],2);
+a.throws(()=>A.resolve({scene:{objects:[{id:'a',parentId:'b'},{id:'b',parentId:'a'}]}}));
+const clip={schema:'tc3d-animation-8b-v1',channels:[{nodeId:'child',path:'translation',times:[0,1],values:[[0,0,0],[2,4,6]]}]};a.equal(B.validate(clip).valid,true);a.deepEqual(B.sampleClip(clip,.5)[0].value,[1,2,3]);a.deepEqual(B.blend(B.sampleClip(clip,0),B.sampleClip(clip,1),.5)[0].value,[1,2,3]);a.equal(B.validate({...clip,channels:[{...clip.channels[0],times:[1,0]}]}).valid,false);
+const manifest=C.build({scene:{objects:[{id:'o',material:{baseColorTexture:'textures/a.png'}}]}},[{id:'tex',uri:'textures/a.png',byteLength:128,kind:'image'}]);a.equal(manifest.valid,true);a.equal(manifest.totalBytes,128);a.throws(()=>C.build({},[{id:'bad',uri:'../secret',byteLength:1}]));a.equal(C.safeUri('https://example.com/a'),false);console.log('TC3D Stages 8A–8C tests passed');
