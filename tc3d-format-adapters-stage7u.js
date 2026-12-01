@@ -68,16 +68,27 @@ function dataUri(uri){
   try{decoded=decodeURIComponent(m[3]);}catch(e){fail('Data URI GLTF tidak valid: '+e.message);}
   return new TextEncoder().encode(decoded);
 }
-function makeBuffers(gltf,glbBinary,externalBuffers){
+function makeBuffers(gltf,glbBinary,externalBuffers,externalResolver){
   const defs=gltf.buffers||[];
+  let total=0;
   return defs.map((b,i)=>{
     if(!Number.isInteger(b.byteLength)||b.byteLength<0||b.byteLength>MAX_BYTES)fail('byteLength buffer '+i+' tidak valid.');
     let bytes;
     if(externalBuffers&&externalBuffers[i]!==undefined)bytes=toBytes(externalBuffers[i]);
-    else if(b.uri)bytes=dataUri(b.uri);
-    else if(i===0&&glbBinary)bytes=glbBinary;
-    else fail('Buffer '+i+' tidak tersedia. Sertakan GLB, data URI, atau externalBuffers.');
+    else if(b.uri&&/^data:/i.test(b.uri))bytes=dataUri(b.uri);
+    else if(b.uri){
+      const uri=String(b.uri);
+      if(/^(?:[a-z]+:|\/\/|\\\\)/i.test(uri)||uri.split(/[?#]/)[0].split('/').includes('..'))fail('URI buffer eksternal ditolak; gunakan resolver terkontrol untuk path relatif yang aman.');
+      let resolved;
+      if(typeof externalResolver==='function')resolved=externalResolver(uri,i);
+      else if(externalResolver&&typeof externalResolver==='object')resolved=externalResolver[uri];
+      if(resolved===undefined||resolved===null)fail('Buffer eksternal '+i+' belum disediakan oleh externalResolver.');
+      bytes=toBytes(resolved);
+    }else if(i===0&&glbBinary)bytes=glbBinary;
+    else fail('Buffer '+i+' tidak tersedia. Sertakan GLB, data URI, externalBuffers, atau externalResolver.');
     if(bytes.byteLength<b.byteLength)fail('Buffer '+i+' lebih pendek dari byteLength yang dideklarasikan.');
+    total+=bytes.byteLength;
+    if(total>MAX_BYTES)fail('Total buffer GLTF melebihi batas 50 MB.');
     return bytes;
   });
 }
@@ -90,38 +101,67 @@ function normalizeValues(values,componentType){
   for(let i=0;i<values.length;i++)out[i]=signed!==undefined?Math.max(values[i]/signed,-1):values[i]/unsigned;
   return out;
 }
+function readBufferView(gltf,buffers,viewIndex,byteOffset,count,componentType){
+  const bv=gltf.bufferViews&&gltf.bufferViews[viewIndex];
+  if(!bv)fail('BufferView '+viewIndex+' tidak ditemukan.');
+  const bytes=buffers[bv.buffer],size=COMPONENT_BYTES[componentType],C=COMPONENTS[componentType];
+  if(!bytes||!size||!C)fail('Buffer atau componentType sparse tidak valid.');
+  const viewStart=bv.byteOffset||0,viewLength=bv.byteLength,offset=byteOffset||0;
+  if(!Number.isInteger(viewLength)||viewLength<0||viewStart+viewLength>bytes.byteLength||!Number.isInteger(offset)||offset<0||offset%size!==0)fail('Rentang bufferView sparse tidak valid.');
+  const byteLength=count*size;
+  if(offset+byteLength>viewLength)fail('Data sparse melewati batas bufferView.');
+  const out=new C(count),dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  const getter={5120:'getInt8',5121:'getUint8',5122:'getInt16',5123:'getUint16',5125:'getUint32',5126:'getFloat32'}[componentType];
+  for(let i=0;i<count;i++){const at=viewStart+offset+i*size;out[i]=size===1?dv[getter](at):dv[getter](at,true);}
+  return out;
+}
 function accessor(gltf,buffers,index){
   const a=gltf.accessors&&gltf.accessors[index];
   if(!a)fail('Accessor '+index+' tidak ditemukan.');
-  if(a.sparse)fail('Accessor sparse belum didukung; ekspansi sparse harus dilakukan sebelum impor.');
   const C=COMPONENTS[a.componentType],components=TYPES[a.type],size=COMPONENT_BYTES[a.componentType];
   if(!C||!components)fail('Tipe accessor GLTF tidak didukung: '+a.componentType+'/'+a.type);
   if(!Number.isInteger(a.count)||a.count<0||a.count*components>MAX_VERTICES*16)fail('Jumlah elemen accessor tidak valid atau terlalu besar.');
-  const out=new C(a.count*components);
-  if(a.bufferView===undefined)return a.normalized?normalizeValues(out,a.componentType):out;
-  const bv=gltf.bufferViews&&gltf.bufferViews[a.bufferView];
-  if(!bv)fail('BufferView '+a.bufferView+' tidak ditemukan.');
-  const bytes=buffers[bv.buffer];
-  if(!bytes)fail('Buffer '+bv.buffer+' untuk accessor tidak ditemukan.');
-  const viewStart=bv.byteOffset||0,viewLength=bv.byteLength;
-  if(!Number.isInteger(viewLength)||viewLength<0||viewStart+viewLength>bytes.byteLength)fail('Rentang bufferView tidak valid.');
-  const elementBytes=components*size,stride=bv.byteStride||elementBytes;
-  if(stride<elementBytes||stride%size!==0||(bv.byteStride!==undefined&&(stride%4!==0||stride>252)))fail('byteStride bufferView tidak valid.');
-  const accessorOffset=a.byteOffset||0;
-  if(!Number.isInteger(accessorOffset)||accessorOffset<0||accessorOffset%size!==0)fail('byteOffset accessor tidak selaras.');
-  const start=viewStart+accessorOffset,viewEnd=viewStart+viewLength;
-  const dataView=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
-  const getter={5120:'getInt8',5121:'getUint8',5122:'getInt16',5123:'getUint16',5125:'getUint32',5126:'getFloat32'}[a.componentType];
-  for(let i=0;i<a.count;i++)for(let c=0;c<components;c++){
-    const at=start+i*stride+c*size;
-    if(at+size>viewEnd||at+size>bytes.byteLength)fail('Accessor membaca melewati batas bufferView.');
-    out[i*components+c]=size===1?dataView[getter](at):dataView[getter](at,true);
+  let out=new C(a.count*components);
+  if(a.bufferView!==undefined){
+    const bv=gltf.bufferViews&&gltf.bufferViews[a.bufferView];
+    if(!bv)fail('BufferView '+a.bufferView+' tidak ditemukan.');
+    const bytes=buffers[bv.buffer];
+    if(!bytes)fail('Buffer '+bv.buffer+' untuk accessor tidak ditemukan.');
+    const viewStart=bv.byteOffset||0,viewLength=bv.byteLength;
+    if(!Number.isInteger(viewLength)||viewLength<0||viewStart+viewLength>bytes.byteLength)fail('Rentang bufferView tidak valid.');
+    const elementBytes=components*size,stride=bv.byteStride||elementBytes;
+    if(stride<elementBytes||stride%size!==0||(bv.byteStride!==undefined&&(stride%4!==0||stride>252)))fail('byteStride bufferView tidak valid.');
+    const accessorOffset=a.byteOffset||0;
+    if(!Number.isInteger(accessorOffset)||accessorOffset<0||accessorOffset%size!==0)fail('byteOffset accessor tidak selaras.');
+    const start=viewStart+accessorOffset,viewEnd=viewStart+viewLength;
+    const dataView=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+    const getter={5120:'getInt8',5121:'getUint8',5122:'getInt16',5123:'getUint16',5125:'getUint32',5126:'getFloat32'}[a.componentType];
+    for(let i=0;i<a.count;i++)for(let c=0;c<components;c++){
+      const at=start+i*stride+c*size;
+      if(at+size>viewEnd||at+size>bytes.byteLength)fail('Accessor membaca melewati batas bufferView.');
+      out[i*components+c]=size===1?dataView[getter](at):dataView[getter](at,true);
+    }
+  }
+  if(a.sparse){
+    const sp=a.sparse;
+    if(!Number.isInteger(sp.count)||sp.count<0||sp.count>a.count)fail('Jumlah elemen sparse tidak valid.');
+    const indexType=sp.indices&&sp.indices.componentType;
+    if(![5121,5123,5125].includes(indexType))fail('Sparse indices harus unsigned byte, short, atau int.');
+    const sparseIndices=readBufferView(gltf,buffers,sp.indices.bufferView,sp.indices.byteOffset,sp.count,indexType);
+    const sparseValues=readBufferView(gltf,buffers,sp.values.bufferView,sp.values.byteOffset,sp.count*components,a.componentType);
+    let previous=-1;
+    for(let i=0;i<sp.count;i++){
+      const target=sparseIndices[i];
+      if(target>=a.count||target<=previous)fail('Sparse indices harus berurutan naik dan berada dalam rentang accessor.');
+      previous=target;
+      for(let c=0;c<components;c++)out[target*components+c]=sparseValues[i*components+c];
+    }
   }
   return a.normalized?normalizeValues(out,a.componentType):out;
 }
-function parseGLTF(gltf,glbBinary,externalBuffers){
+function parseGLTF(gltf,glbBinary,externalBuffers,externalResolver){
   if(!gltf||!gltf.asset||String(gltf.asset.version||'').split('.')[0]!=='2')fail('GLTF 2.0 diperlukan.');
-  const buffers=makeBuffers(gltf,glbBinary,externalBuffers);
+  const buffers=makeBuffers(gltf,glbBinary,externalBuffers,externalResolver);
   const meshes=gltf.meshes||[],nodes=gltf.nodes||[],materials=gltf.materials||[];
   if(nodes.length>MAX_NODES)fail('Jumlah node melebihi batas aman.');
   const outputMeshes=[],warnings=[];
@@ -131,7 +171,7 @@ function parseGLTF(gltf,glbBinary,externalBuffers){
     if(!mesh)fail('Mesh '+meshIndex+' pada node '+nodeIndex+' tidak ditemukan.');
     (mesh.primitives||[]).forEach((p,pi)=>{
       if(p.mode!==undefined&&p.mode!==4){warnings.push('Primitive '+meshIndex+':'+pi+' bukan TRIANGLES dan dilewati.');return;}
-      if(p.extensions||p.targets)warnings.push('Primitive '+meshIndex+':'+pi+' memiliki extension atau morph target yang belum dibake.');
+      if(p.extensions)warnings.push('Primitive '+meshIndex+':'+pi+' memiliki extension yang belum dipetakan.');
       const attrs=p.attributes||{};
       if(attrs.POSITION===undefined){warnings.push('Primitive '+meshIndex+':'+pi+' tanpa POSITION dilewati.');return;}
       const positionDef=gltf.accessors&&gltf.accessors[attrs.POSITION];
@@ -143,6 +183,11 @@ function parseGLTF(gltf,glbBinary,externalBuffers){
       if(totalVertices>MAX_TOTAL_VERTICES)fail('Scene melebihi batas total vertex.');
       const normals=attrs.NORMAL===undefined?null:accessor(gltf,buffers,attrs.NORMAL);
       const uv=attrs.TEXCOORD_0===undefined?null:accessor(gltf,buffers,attrs.TEXCOORD_0);
+      const morphTargets=(p.targets||[]).map((target,ti)=>{
+        const decoded={index:ti,name:(mesh.extras&&mesh.extras.targetNames&&mesh.extras.targetNames[ti])||('Morph Target '+(ti+1)),attributes:{}};
+        ['POSITION','NORMAL','TANGENT'].forEach(semantic=>{if(target[semantic]!==undefined){const values=accessor(gltf,buffers,target[semantic]);const expected=vertexCount*(semantic==='TANGENT'?3:3);if(values.length!==expected)fail('Jumlah '+semantic+' morph target tidak cocok dengan POSITION.');decoded.attributes[semantic.toLowerCase()]=Array.from(values);}});
+        return decoded;
+      });
       if(normals&&normals.length!==vertexCount*3)fail('Jumlah NORMAL tidak cocok dengan POSITION.');
       if(uv&&uv.length!==vertexCount*2)fail('Jumlah TEXCOORD_0 tidak cocok dengan POSITION.');
       let indices=null;
@@ -162,6 +207,8 @@ function parseGLTF(gltf,glbBinary,externalBuffers){
         name:(mesh.name||'GLTF Mesh')+' / primitive '+(pi+1),
         type:'mesh',
         geometry:{mode:'triangles',positions:Array.from(positions),normals:normals?Array.from(normals):null,uv:uv?Array.from(uv):null,indices:indices?Array.from(indices):null},
+        morphTargets,
+        morphWeights:(nodes[nodeIndex]&&nodes[nodeIndex].weights)||(mesh.weights)||[],
         material:{name:mat.name||'Material '+(materialIndex===undefined?0:materialIndex),baseColorFactor:pbr.baseColorFactor||[1,1,1,1],metallicFactor:pbr.metallicFactor===undefined?1:pbr.metallicFactor,roughnessFactor:pbr.roughnessFactor===undefined?1:pbr.roughnessFactor,alphaMode:mat.alphaMode||'OPAQUE',doubleSided:!!mat.doubleSided,emissiveFactor:mat.emissiveFactor||[0,0,0],baseColorTexture:pbr.baseColorTexture||null,normalTexture:mat.normalTexture||null},
         source:{mesh:meshIndex,node:nodeIndex,primitive:pi,material:materialIndex===undefined?null:materialIndex,attributes:Object.keys(attrs)}
       });

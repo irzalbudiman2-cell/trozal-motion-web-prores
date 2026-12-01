@@ -53,4 +53,31 @@ const outOfBounds={
 };
 assert.throws(()=>a.parseGLTF(outOfBounds,null,[new ArrayBuffer(4)]),/melewati batas/);
 
-console.log('TC3D Stage 7U adapter tests passed.');
+
+const sparseBytes=Buffer.alloc(4+36);
+sparseBytes[0]=0;sparseBytes[1]=1;sparseBytes[2]=2;
+new Float32Array(sparseBytes.buffer,sparseBytes.byteOffset+4,9).set([0,0,0,2,0,0,0,2,0]);
+const sparseGLTF={
+ asset:{version:'2.0'},buffers:[{byteLength:sparseBytes.length,uri:'mesh.bin'}],
+ bufferViews:[{buffer:0,byteOffset:0,byteLength:3},{buffer:0,byteOffset:4,byteLength:36}],
+ accessors:[{componentType:5126,count:3,type:'VEC3',sparse:{count:3,indices:{bufferView:0,componentType:5121},values:{bufferView:1}}}],
+ meshes:[{primitives:[{attributes:{POSITION:0}}]}],nodes:[{mesh:0}],scenes:[{nodes:[0]}]
+};
+assert.throws(()=>a.parseGLTF(sparseGLTF,null,[]),/externalResolver/);
+const sparseResult=a.parseGLTF(sparseGLTF,null,[],()=>sparseBytes);
+assert.deepEqual(sparseResult.meshes[0].geometry.positions,[0,0,0,2,0,0,0,2,0]);
+const morphBuffer=new Float32Array([0,0,0,1,0,0,0,1,0, 0,0,1,0,0,1,0,0,1]);
+const morphGltf={
+ asset:{version:'2.0'},buffers:[{byteLength:morphBuffer.byteLength}],
+ bufferViews:[{buffer:0,byteOffset:0,byteLength:36},{buffer:0,byteOffset:36,byteLength:36}],
+ accessors:[{bufferView:0,componentType:5126,count:3,type:'VEC3'},{bufferView:1,componentType:5126,count:3,type:'VEC3'}],
+ meshes:[{extras:{targetNames:['Smile']},weights:[0.25],primitives:[{attributes:{POSITION:0},targets:[{POSITION:1}]}]}],
+ nodes:[{mesh:0}],scenes:[{nodes:[0]}]
+};
+const morphOut=a.parseGLTF(morphGltf,null,[morphBuffer.buffer]);
+assert.equal(morphOut.meshes[0].morphTargets[0].name,'Smile');
+assert.equal(morphOut.meshes[0].morphTargets[0].attributes.position.length,9);
+assert.deepEqual(morphOut.meshes[0].morphWeights,[0.25]);
+assert.throws(()=>a.parseGLTF({...sparseGLTF,buffers:[{byteLength:sparseBytes.length,uri:'https://evil.invalid/mesh.bin'}]},null,[],()=>sparseBytes),/ditolak/);
+console.log('TC3D sparse, external resolver, morph target and baseline adapter tests passed.');
+
