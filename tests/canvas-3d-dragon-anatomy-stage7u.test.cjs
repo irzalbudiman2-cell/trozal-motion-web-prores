@@ -1,0 +1,34 @@
+const assert=require('node:assert/strict');
+const api=require('../canvas-3d-dragon-anatomy-stage7u.js');
+const a=api.generateDragon({quality:'medium',seed:'golden-dragon-001'});
+const b=api.generateDragon({quality:'medium',seed:'golden-dragon-001'});
+const c=api.generateDragon({quality:'medium',seed:'golden-dragon-002'});
+assert.equal(a.species,'dragon');
+assert.ok(a.partCount>=65&&a.partCount<=80,'Dragon anatomy should remain below the scene object budget.');
+assert.ok(a.vertexCount>1000&&a.vertexCount<=api.limits.maxVertices);
+assert.ok(a.triangleCount>300&&a.triangleCount<=api.limits.maxTriangles);
+assert.equal(a.anatomy.validation.valid,true);
+assert.equal(a.anatomy.validation.requiredPartsPresent,true);
+assert.deepEqual(a.objects.map(x=>x.semanticPartId),b.objects.map(x=>x.semanticPartId));
+assert.deepEqual(a.objects.map(x=>x.meshData.positions),b.objects.map(x=>x.meshData.positions),'Same seed must be deterministic.');
+const scaleA=a.objects.find(x=>x.semanticPartId==='scale.left.1');
+const scaleC=c.objects.find(x=>x.semanticPartId==='scale.left.1');
+assert.notDeepEqual([scaleA.x,scaleA.y,scaleA.z],[scaleC.x,scaleC.y,scaleC.z],'Different seeds should vary seeded scale placement.');
+const required=['head.jaw','head.horn.left','head.horn.right','wing.membrane.left','wing.membrane.right','limb.foreleg.left.claw.1','limb.hindleg.right.claw.1','tail.segment.1','scale.left.1'];
+const semantic=new Set(a.objects.map(x=>x.semanticPartId));
+required.forEach(id=>assert.ok(semantic.has(id),'Missing required semantic part '+id));
+for(const object of a.objects){
+ assert.equal(object.type,'mesh');
+ assert.ok(object.meshData.positions.length%9===0);
+ assert.equal(object.meshData.normals.length,object.meshData.positions.length);
+ assert.equal(object.meshData.uvs.length,object.meshData.positions.length/3*2);
+ assert.ok(object.meshData.positions.every(Number.isFinite));
+ assert.ok(object.meshData.normals.every(Number.isFinite));
+ assert.ok(object.meshData.uvs.every(Number.isFinite));
+}
+const low=api.generateDragon({quality:'low'}),high=api.generateDragon({quality:'high'});
+assert.ok(low.vertexCount< a.vertexCount);
+assert.ok(high.vertexCount>a.vertexCount);
+assert.throws(()=>api.generateDragon({quality:'ultra'}),/Quality/);
+assert.throws(()=>api.validateObjects([{id:'x',semanticPartId:'x',meshData:{positions:[NaN],normals:[],uvs:[]}}]),/atribut|non-finite/i);
+console.log(JSON.stringify({result:'PASS',parts:a.partCount,vertices:a.vertexCount,triangles:a.triangleCount,deterministic:'PASS',requiredAnatomy:'PASS',qualityPresets:'PASS'},null,2));
