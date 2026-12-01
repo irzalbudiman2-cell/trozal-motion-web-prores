@@ -1,4 +1,4 @@
-(function(root,factory){const api=factory();if(typeof module!=='undefined'&&module.exports)module.exports=api;if(root)root.TROZAL_CANVAS3D_TC3D=api;if(root&&root.document)api.installUI(root);})(typeof window!=='undefined'?window:(typeof globalThis!=='undefined'?globalThis:null),function(){
+(function(root,factory){const api=factory();if(typeof module!=='undefined'&&module.exports)module.exports=api;if(root)root.TROZAL_CANVAS3D_TC3D=api;if(root&&root.document){api.installUI(root);api.loadUniversalAdapters(root);}})(typeof window!=='undefined'?window:(typeof globalThis!=='undefined'?globalThis:null),function(){
 'use strict';
 const FORMAT='TC3D',VERSION='1.0.0',MAX_OBJECTS=100,MAX_KEYFRAMES=500,MAX_VERTICES=90000;
 const TYPES=new Set(['cube','sphere','torus','cylinder','cone','plane','mesh']),MOTIONS=new Set(['none','spin','orbit','bounce','pulse']),EASINGS=new Set(['linear','ease-in','ease-out','ease-in-out','smoothstep','hold']),ENVIRONMENTS=new Set(['studio','daylight','warm','neon','dark']);
@@ -51,6 +51,7 @@ function toProject(d){
 }
 function parse(t){if(typeof t!=='string')throw new TypeError('TC3D input must be JSON text.');let d;try{d=JSON.parse(t);}catch(e){throw new Error('Invalid TC3D JSON: '+e.message);}return assertValid(d);}
 function stringify(d,space){assertValid(d);return JSON.stringify(d,null,space===undefined?2:space);}
+function loadUniversalAdapters(win){const doc=win&&win.document;if(!doc)return Promise.resolve(null);if(win.TROZAL_TC3D_UNIVERSAL)return Promise.resolve(win.TROZAL_TC3D_UNIVERSAL);const existing=doc.querySelector('script[data-trozal-tc3d-adapters]');if(existing)return new Promise((resolve,reject)=>{existing.addEventListener('load',()=>resolve(win.TROZAL_TC3D_UNIVERSAL),{once:true});existing.addEventListener('error',()=>reject(new Error('TC3D adapters failed to load.')),{once:true});});return new Promise((resolve,reject)=>{const s=doc.createElement('script');s.src='tc3d-universal-adapters.js';s.async=true;s.dataset.trozalTc3dAdapters='1';s.onload=()=>resolve(win.TROZAL_TC3D_UNIVERSAL||null);s.onerror=()=>reject(new Error('TC3D adapters failed to load.'));(doc.head||doc.documentElement).appendChild(s);});}
 function installUI(win){
  const doc=win.document;if(!doc||!win.MutationObserver)return;
  const install=()=>{const overlay=doc.getElementById('trozalCanvas3DOverlay'),anchor=doc.getElementById('trozal3DImport');if(!overlay||!anchor||doc.getElementById('trozal3DTC3DImport'))return;
@@ -62,5 +63,5 @@ function installUI(win){
  };
  const observer=new win.MutationObserver(install);observer.observe(doc.documentElement,{childList:true,subtree:true});install();
 }
-return {format:FORMAT,version:VERSION,validate,fromProject,toProject,parse,stringify,installUI,limits:{maxObjects:MAX_OBJECTS,maxKeyframes:MAX_KEYFRAMES,maxVertices:MAX_VERTICES}};
+return {format:FORMAT,version:VERSION,validate,fromProject,toProject,parse,stringify,installUI,loadUniversalAdapters,limits:{maxObjects:MAX_OBJECTS,maxKeyframes:MAX_KEYFRAMES,maxVertices:MAX_VERTICES}};
 });
