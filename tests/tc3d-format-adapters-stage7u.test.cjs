@@ -66,8 +66,7 @@ const sparseGLTF={
 assert.throws(()=>a.parseGLTF(sparseGLTF,null,[]),/externalResolver/);
 const sparseResult=a.parseGLTF(sparseGLTF,null,[],()=>sparseBytes);
 assert.deepEqual(sparseResult.meshes[0].geometry.positions,[0,0,0,2,0,0,0,2,0]);
-assert.throws(()=>a.parseGLTF(sparseGLTF,null,[],()=>sparseBytes),/sparse/ , 'sparse data should be accepted');
-const morphBuffer=new Float32Array([0,0,1,0,0,1,0,0,1,0,0,1]);
+const morphBuffer=new Float32Array([0,0,0,1,0,0,0,1,0, 0,0,1,0,0,1,0,0,1]);
 const morphGltf={
  asset:{version:'2.0'},buffers:[{byteLength:morphBuffer.byteLength}],
  bufferViews:[{buffer:0,byteOffset:0,byteLength:36},{buffer:0,byteOffset:36,byteLength:36}],
