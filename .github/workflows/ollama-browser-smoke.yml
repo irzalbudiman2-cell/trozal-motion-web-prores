@@ -312,6 +312,15 @@ jobs:
       - name: Test procedural organic creature generator and editable anatomy
         run: node tests/canvas-3d-organic.browser.cjs
 
+      - name: Test Stage 7U universal dragon anatomy and Scene JSON round-trip
+        run: |
+          node --check canvas-3d-dragon-anatomy-stage7u.js
+          node --check canvas-3d-dragon-anatomy-ui-stage7u.js
+          node --check tests/canvas-3d-dragon-anatomy-stage7u.test.cjs
+          node tests/canvas-3d-dragon-anatomy-stage7u.test.cjs
+          node --check tests/canvas-3d-dragon-anatomy-stage7u.browser.cjs
+          node tests/canvas-3d-dragon-anatomy-stage7u.browser.cjs
+
       - name: Test universal procedural asset builder and Scene JSON round-trip
         run: |
           node --check tests/canvas-3d-procedural-assets.browser.cjs
