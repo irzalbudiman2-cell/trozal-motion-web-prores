@@ -82,6 +82,12 @@ on:
       - 'tests/canvas-3d-shadow-map-stage7d1.test.cjs'
       - 'tests/canvas-3d-webgpu-hdri.test.cjs'
       - 'tests/canvas-3d-shadow-map-stage7d5-skeletal.browser.cjs'
+      - 'docs/ENGINE-STAGE-7U2-7X2-PHASES-2-4.md'
+      - 'docs/TC3D-STAGES-8D-8F-ADVANCED-INTERCHANGE.md'
+      - 'tc3d-stage8a-scene-graph.js'
+      - 'tc3d-stage8b-animation.js'
+      - 'tc3d-stage8c-assets.js'
+      - 'tests/tc3d-stages-8a-8c.test.cjs'
       - '.github/workflows/build-prores-pages.yml'
       - 'tests/canvas-3d-ai-theme-terminal.test.cjs'
       - 'tests/canvas-3d-ai-theme-terminal.browser.cjs'
@@ -138,6 +144,9 @@ jobs:
           cp html-to-tc3d.js site/html-to-tc3d.js
           cp tc3d-code-ingest.js site/tc3d-code-ingest.js
           cp tc3d-format-adapters-stage7u.js site/tc3d-format-adapters-stage7u.js
+          cp tc3d-stage8a-scene-graph.js site/tc3d-stage8a-scene-graph.js
+          cp tc3d-stage8b-animation.js site/tc3d-stage8b-animation.js
+          cp tc3d-stage8c-assets.js site/tc3d-stage8c-assets.js
           mkdir -p site/schemas
           cp schemas/tc3d-1.0.0.schema.json site/schemas/tc3d-1.0.0.schema.json
           cp canvas-3d-skeletal.js site/canvas-3d-skeletal.js
@@ -179,6 +188,17 @@ jobs:
           node --check tests/tc3d-format-adapters-stage7u.test.cjs
           node tests/tc3d-format-adapters-stage7u.test.cjs
           test -s site/tc3d-format-adapters-stage7u.js
+      - name: Test TC3D Scene Graph, Animation and Asset Manifest (8A-8C)
+        run: |
+          node --check tc3d-stage8a-scene-graph.js
+          node --check tc3d-stage8b-animation.js
+          node --check tc3d-stage8c-assets.js
+          node --check tests/tc3d-stages-8a-8c.test.cjs
+          node tests/tc3d-stages-8a-8c.test.cjs
+          test -s site/tc3d-stage8a-scene-graph.js
+          test -s site/tc3d-stage8b-animation.js
+          test -s site/tc3d-stage8c-assets.js
+
       - name: Test HTML-to-TC3D Intelligence Converter
         run: |
           node --check html-to-tc3d.js
