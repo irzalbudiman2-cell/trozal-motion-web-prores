@@ -54,7 +54,7 @@ const outOfBounds={
 assert.throws(()=>a.parseGLTF(outOfBounds,null,[new ArrayBuffer(4)]),/melewati batas/);
 
 
-const sparseBytes=Buffer.alloc(3+36);
+const sparseBytes=Buffer.alloc(4+36);
 sparseBytes[0]=1;sparseBytes[1]=2;sparseBytes[2]=0;
 new Float32Array(sparseBytes.buffer,sparseBytes.byteOffset+4,9).set([0,0,0,2,0,0,0,2,0]);
 const sparseGLTF={
