@@ -14,11 +14,16 @@ assert.equal(concave.document.scene.objects.length,1);
 assert.ok(concave.report.triangles>=4);
 const geometry={attributes:{position:{array:[0,0,0,1,0,0,0,1,0],itemSize:3},uv:{array:[0,0,1,0,0,1],itemSize:2}},index:{array:[0,1,2]}};
 const mesh={isMesh:true,uuid:'mesh-1',name:'Triangle',geometry,material:{color:{getHexString:()=> 'ff0000'},metalness:.4,roughness:.3},children:[],visible:true};
-const scene={children:[mesh],updateMatrixWorld(){},traverse(fn){fn(this);this.children.forEach(fn);}};
+const camera={isCamera:true,isOrthographicCamera:true,position:{x:0,y:0,z:8},userData:{target:{x:0,y:0,z:0}},children:[],visible:true};
+const light={isLight:true,name:'Key',position:{x:1,y:2,z:3},color:{getHexString:()=> '00ff00'},intensity:2,children:[],visible:true};
+const scene={children:[mesh,camera,light],animations:[{tracks:[{name:'mesh-1.position',times:[0,1],values:[0,0,0,1,2,3],getValueSize:()=>3}]}],updateMatrixWorld(){},traverse(fn){const walk=o=>{fn(o);(o.children||[]).forEach(walk);};walk(this);}};
 const three=U.threeToTC3D(scene);
 assert.equal(three.document.scene.objects.length,1);
 assert.equal(three.document.scene.objects[0].material.baseColor,'#ff0000');
 assert.equal(three.document.scene.objects[0].geometry.positions.length,9);
+assert.equal(three.document.scene.camera.projection,'orthographic');
+assert.equal(three.document.scene.lights[0].color,'#00ff00');
+assert.equal(three.document.scene.objects[0].motion.keyframes[1].position[0],1);
 const mapped=U.mapAnimationTracks([
  {name:'Dragon.position',times:[0,1],values:[0,0,0,10,5,0],getValueSize:()=>3},
  {name:'Dragon.scale',times:[0,1],values:[1,1,1,2,2,2],getValueSize:()=>3}
@@ -33,6 +38,7 @@ const pkg=U.packageScene(sceneDoc,[{id:'tex-1',name:'texture.png',mimeType:'imag
 const unpacked=U.unpackPackage(pkg);
 assert.equal(unpacked.assets.length,1);
 assert.equal(unpacked.assets[0].name,'texture.png');
+assert.equal(pkg.manifest.totalBytes,5);
 const tampered=JSON.parse(JSON.stringify(pkg));tampered.assets[0].data='data:image/png;base64,d29ybGQ=';
 assert.throws(()=>U.unpackPackage(tampered),/integrity/);
 const imageA={width:2,height:1,data:new Uint8ClampedArray([0,0,0,255,255,255,255,255])};
