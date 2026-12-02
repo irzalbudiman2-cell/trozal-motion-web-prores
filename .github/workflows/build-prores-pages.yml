@@ -102,6 +102,9 @@ on:
       - '.github/workflows/validate-tc3d-stage8g.yml'
       - 'tests/tc3d-stage8d-8f.test.cjs'
       - 'canvas-3d-engine-phase3-4.js'
+      - 'canvas-3d-engine-phase8-rigging.js'
+      - 'tests/engine-phase8-rigging.test.cjs'
+      - '.github/workflows/engine-phase8-validation.yml'
       - 'canvas-3d-engine-phase7.js'
       - 'tests/engine-phase7.test.cjs'
       - '.github/workflows/engine-phase7-validation.yml'
@@ -175,6 +178,7 @@ jobs:
           mkdir -p site/schemas
           cp schemas/tc3d-1.0.0.schema.json site/schemas/tc3d-1.0.0.schema.json
           cp canvas-3d-skeletal.js site/canvas-3d-skeletal.js
+          cp canvas-3d-engine-phase8-rigging.js site/canvas-3d-engine-phase8-rigging.js
           cp canvas-3d-organic.js site/canvas-3d-organic.js
           cp canvas-3d-dragon-anatomy-stage7u.js site/canvas-3d-dragon-anatomy-stage7u.js
           cp canvas-3d-dragon-anatomy-ui-stage7u.js site/canvas-3d-dragon-anatomy-ui-stage7u.js
@@ -268,6 +272,13 @@ jobs:
           grep -q 'canvas-3d-engine-phase7.js' site/index.html
           test -s site/canvas-3d-engine-phase7.js
           test -s site/canvas-3d-engine-phase6.js
+
+      - name: Validate Engine Phase 8 rigging and deformation
+        run: |
+          node --check canvas-3d-engine-phase8-rigging.js
+          node --test tests/engine-phase8-rigging.test.cjs
+          grep -q 'canvas-3d-engine-phase8-rigging.js' site/index.html
+          test -s site/canvas-3d-engine-phase8-rigging.js
 
       - name: Test HTML-to-TC3D Intelligence Converter
         run: |
