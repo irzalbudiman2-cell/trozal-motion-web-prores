@@ -1,0 +1,19 @@
+name: TC3D Panel and Engine Phase 6 Validation
+on:
+  pull_request:
+    paths:
+      - 'canvas-3d-tc3d-panel.js'
+      - 'canvas-3d-engine-phase6.js'
+      - 'tests/tc3d-phase6.test.js'
+      - 'index.html'
+      - '.github/workflows/tc3d-phase6-validation.yml'
+  workflow_dispatch:
+jobs:
+  node-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/tc3d-phase6.test.js
