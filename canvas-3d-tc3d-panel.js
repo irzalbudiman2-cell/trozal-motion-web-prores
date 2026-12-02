@@ -15,6 +15,7 @@ function mount() {
   panel.style.cssText = 'margin-bottom:10px;border-color:#398ca0;background:linear-gradient(145deg,#123247,#101b30)';
   panel.innerHTML = '<h3>TC3D · UNIVERSAL INTERCHANGE</h3><p id="trozal3DTC3DPanelStatus" role="status" style="color:#9fd9e8;margin:4px 0 8px">Menunggu CANVAS 3D runtime…</p><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" id="trozal3DTC3DPanelImport">Import .tc3d</button><button type="button" id="trozal3DTC3DPanelExport" class="primary">Export .tc3d</button><button type="button" id="trozal3DTC3DPanelValidate">Validate Scene</button></div><input id="trozal3DTC3DPanelFile" type="file" accept=".tc3d,.json,application/json" hidden><div id="trozal3DTC3DPanelReport" style="margin-top:8px;color:#a8c8d8;font-size:10px;white-space:pre-wrap">Format TC3D 1.0 · right-handed · Y-up · meters</div>';
   left.insertBefore(panel, left.firstChild);
+  const legacyStyle = document.createElement('style'); legacyStyle.textContent = '#trozal3DTC3DImport,#trozal3DTC3DExport{display:none!important}'; document.head.appendChild(legacyStyle);
   const status = m => { const el = $('trozal3DTC3DPanelStatus'); if (el) el.textContent = m; };
   const report = m => { const el = $('trozal3DTC3DPanelReport'); if (el) el.textContent = m; };
   const engine = () => {
