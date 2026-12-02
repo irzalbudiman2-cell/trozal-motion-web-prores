@@ -1,0 +1,18 @@
+name: Engine Phase 8 Rigging & Deformation Validation
+on:
+  pull_request:
+    paths:
+      - 'canvas-3d-engine-phase8-rigging.js'
+      - 'tests/engine-phase8-rigging.test.cjs'
+      - '.github/workflows/engine-phase8-validation.yml'
+  workflow_dispatch:
+jobs:
+  rigging-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check canvas-3d-engine-phase8-rigging.js
+      - run: node --test tests/engine-phase8-rigging.test.cjs
