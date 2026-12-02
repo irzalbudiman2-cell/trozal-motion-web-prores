@@ -12,10 +12,6 @@ on:
       - 'canvas-3d-tc3d-panel.js'
       - 'tc3d-stage9-editor.js'
       - 'tc3d-stage9-editor-ui.js'
-      - 'tc3d-stage10-asset-assembly.js'
-      - 'tc3d-stage10-asset-ui.js'
-      - 'tests/tc3d-stage10-asset-assembly.test.cjs'
-      - '.github/workflows/tc3d-stage10-validation.yml'
       - 'tests/tc3d-stage9-editor.test.cjs'
       - '.github/workflows/tc3d-stage9-validation.yml'
       - 'tests/tc3d-panel.test.cjs'
@@ -115,9 +111,6 @@ on:
       - 'tests/tc3d-stage8h-package-roundtrip.test.cjs'
       - '.github/workflows/tc3d-stage8h-validation.yml'
       - 'canvas-3d-engine-phase7.js'
-      - 'canvas-3d-engine-phase8-rigging.js'
-      - 'tests/engine-phase8-rigging.test.cjs'
-      - '.github/workflows/engine-phase8-validation.yml'
       - 'tests/engine-phase7.test.cjs'
       - '.github/workflows/engine-phase7-validation.yml'
       - 'canvas-3d-engine-phase6.js'
@@ -169,8 +162,6 @@ jobs:
           cp js/ollama-universal-object-rig.js site/js/ollama-universal-object-rig.js
           cp tc3d-stage9-editor.js site/tc3d-stage9-editor.js
           cp tc3d-stage9-editor-ui.js site/tc3d-stage9-editor-ui.js
-          cp tc3d-stage10-asset-assembly.js site/tc3d-stage10-asset-assembly.js
-          cp tc3d-stage10-asset-ui.js site/tc3d-stage10-asset-ui.js
           cp trozal-image-to-code-video.js site/trozal-image-to-code-video.js
           cp metadata-actions.js site/metadata-actions.js
           cp ip-guardrails-panel.js site/ip-guardrails-panel.js
@@ -221,7 +212,6 @@ jobs:
           cp canvas-3d-engine-phase3-4.js site/canvas-3d-engine-phase3-4.js
           cp canvas-3d-engine-phase6.js site/canvas-3d-engine-phase6.js
           cp canvas-3d-engine-phase7.js site/canvas-3d-engine-phase7.js
-          cp canvas-3d-engine-phase8-rigging.js site/canvas-3d-engine-phase8-rigging.js
           cp browser-render-engine-groups.js site/browser-render-engine-groups.js
           cp canvas-3d-ai-theme-studio.js site/canvas-3d-ai-theme-studio.js
           cp canvas-3d-terminal.js site/canvas-3d-terminal.js
@@ -297,24 +287,6 @@ jobs:
           grep -q 'canvas-3d-engine-phase7.js' site/index.html
           test -s site/canvas-3d-engine-phase7.js
           test -s site/canvas-3d-engine-phase6.js
-
-      - name: Validate TC3D Stage 10 Asset Import & Scene Assembly
-        run: |
-          node --check tc3d-stage10-asset-assembly.js
-          node --check tc3d-stage10-asset-ui.js
-          node --check tests/tc3d-stage10-asset-assembly.test.cjs
-          node --test tests/tc3d-stage10-asset-assembly.test.cjs
-          grep -q 'tc3d-stage10-asset-assembly.js' site/index.html
-          grep -q 'tc3d-stage10-asset-ui.js' site/index.html
-          test -s site/tc3d-stage10-asset-assembly.js
-          test -s site/tc3d-stage10-asset-ui.js
-
-      - name: Validate Engine Phase 8 rigging and deformation
-        run: |
-          node --check canvas-3d-engine-phase8-rigging.js
-          node --test tests/engine-phase8-rigging.test.cjs
-          grep -q 'canvas-3d-engine-phase8-rigging.js' site/index.html
-          test -s site/canvas-3d-engine-phase8-rigging.js
 
       - name: Test HTML-to-TC3D Intelligence Converter
         run: |
