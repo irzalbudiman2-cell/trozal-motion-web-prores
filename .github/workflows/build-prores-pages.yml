@@ -9,6 +9,9 @@ on:
       - 'index.html'
       - 'canvas-3d-studio.js'
       - 'canvas-3d-tc3d.js'
+      - 'canvas-3d-tc3d-panel.js'
+      - 'tests/tc3d-panel.test.cjs'
+      - '.github/workflows/tc3d-panel-validation.yml'
       - 'html-to-tc3d.js'
       - 'tc3d-code-ingest.js'
       - 'tc3d-format-adapters-stage7u.js'
@@ -153,6 +156,7 @@ jobs:
           cp icon-logo-motion-studio.js site/icon-logo-motion-studio.js
           cp canvas-3d-studio.js site/canvas-3d-studio.js
           cp canvas-3d-tc3d.js site/canvas-3d-tc3d.js
+          cp canvas-3d-tc3d-panel.js site/canvas-3d-tc3d-panel.js
           cp html-to-tc3d.js site/html-to-tc3d.js
           cp tc3d-code-ingest.js site/tc3d-code-ingest.js
           cp tc3d-format-adapters-stage7u.js site/tc3d-format-adapters-stage7u.js
@@ -236,6 +240,14 @@ jobs:
           node --check tests/canvas-3d-engine-phase3-4.test.cjs
           node tests/canvas-3d-engine-phase3-4.test.cjs
           test -s site/canvas-3d-engine-phase3-4.js
+
+      - name: Validate dedicated TC3D CANVAS 3D panel
+        run: |
+          node --check canvas-3d-tc3d-panel.js
+          node --check tests/tc3d-panel.test.cjs
+          node --test tests/tc3d-panel.test.cjs
+          grep -q 'canvas-3d-tc3d-panel.js' site/index.html
+          test -s site/canvas-3d-tc3d-panel.js
 
       - name: Test HTML-to-TC3D Intelligence Converter
         run: |

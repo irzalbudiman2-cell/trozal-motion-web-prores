@@ -1,0 +1,2 @@
+const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');
+test('TC3D panel exposes dedicated import, export and validation actions',()=>{const s=fs.readFileSync('canvas-3d-tc3d-panel.js','utf8');for(const id of ['trozal3DTC3DPanelImport','trozal3DTC3DPanelExport','trozal3DTC3DPanelValidate'])assert.ok(s.includes(id));assert.ok(s.includes('display:none!important'));});
