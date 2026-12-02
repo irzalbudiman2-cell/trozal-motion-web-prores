@@ -1,0 +1,5 @@
+const test=require('node:test');const assert=require('node:assert/strict');const api=require('../canvas-3d-engine-phase13-runtime-parity.js');
+test('CPU/GPU parity reports exact and out-of-tolerance results',()=>{assert.equal(api.comparePositions([0,1,2],[0,1,2]).valid,true);const r=api.comparePositions([0,1,2],[0,1.1,2],{tolerance:.01});assert.equal(r.valid,false);assert.equal(r.mismatches,1);});
+test('backend policy falls back unless WebGL2 draw path is verified',()=>{assert.equal(api.chooseBackend({webgl2:true,shaderCompile:true,drawArrays:true}).backend,'webgl2');assert.equal(api.chooseBackend({webgl2:true}).backend,'cpu');});
+test('memory estimate is bounded and benchmark returns stable metrics',()=>{assert.equal(api.estimateMemory({vertexCount:10,boneCount:2}).totalBytes,568);assert.throws(()=>api.estimateMemory({vertexCount:3000000}));let n=0;const r=api.benchmark(()=>n++,{warmup:1,iterations:4});assert.equal(n,5);assert.equal(r.iterations,4);assert.ok(r.p95Ms>=0);});
+test('invalid parity inputs are rejected',()=>assert.throws(()=>api.comparePositions([NaN],[0])));
