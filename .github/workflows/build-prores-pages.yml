@@ -11,6 +11,9 @@ on:
       - 'canvas-3d-tc3d.js'
       - 'canvas-3d-tc3d-panel.js'
       - 'tc3d-stage9-editor.js'
+      - 'tc3d-stage11-material-texture.js'
+      - 'tests/tc3d-stage11-material-texture.test.cjs'
+      - '.github/workflows/tc3d-stage11-validation.yml'
       - 'tc3d-stage9-editor-ui.js'
       - 'tests/tc3d-stage9-editor.test.cjs'
       - '.github/workflows/tc3d-stage9-validation.yml'
@@ -165,6 +168,7 @@ jobs:
           cp js/ollama-universal-object-rig.js site/js/ollama-universal-object-rig.js
           cp tc3d-stage9-editor.js site/tc3d-stage9-editor.js
           cp tc3d-stage9-editor-ui.js site/tc3d-stage9-editor-ui.js
+          cp tc3d-stage11-material-texture.js site/tc3d-stage11-material-texture.js
           cp trozal-image-to-code-video.js site/trozal-image-to-code-video.js
           cp metadata-actions.js site/metadata-actions.js
           cp ip-guardrails-panel.js site/ip-guardrails-panel.js
@@ -583,6 +587,13 @@ jobs:
           node --check tests/engine-phase5-png-sequence.browser.cjs
           node tests/engine-phase5-png-sequence.browser.cjs
           kill "$(cat /tmp/trozal-phase5-pages.pid)" || true
+
+      - name: Validate TC3D Stage 11 Material Texture
+        run: |
+          node --check tc3d-stage11-material-texture.js
+          node --test tests/tc3d-stage11-material-texture.test.cjs
+          grep -q 'tc3d-stage11-material-texture.js' site/index.html
+          test -s site/tc3d-stage11-material-texture.js
 
       - name: Configure GitHub Pages
         if: github.event_name != 'pull_request'
