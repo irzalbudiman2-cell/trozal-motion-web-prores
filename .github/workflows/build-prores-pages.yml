@@ -11,6 +11,10 @@ on:
       - 'canvas-3d-tc3d.js'
       - 'canvas-3d-tc3d-panel.js'
       - 'tc3d-stage9-editor.js'
+      - 'tc3d-stage10-asset-assembly.js'
+      - 'tc3d-stage10-asset-ui.js'
+      - 'tests/tc3d-stage10-asset-assembly.test.cjs'
+      - '.github/workflows/tc3d-stage10-validation.yml'
       - 'tc3d-stage9-editor-ui.js'
       - 'tests/tc3d-stage9-editor.test.cjs'
       - '.github/workflows/tc3d-stage9-validation.yml'
@@ -165,6 +169,8 @@ jobs:
           cp js/ollama-universal-object-rig.js site/js/ollama-universal-object-rig.js
           cp tc3d-stage9-editor.js site/tc3d-stage9-editor.js
           cp tc3d-stage9-editor-ui.js site/tc3d-stage9-editor-ui.js
+          cp tc3d-stage10-asset-assembly.js site/tc3d-stage10-asset-assembly.js
+          cp tc3d-stage10-asset-ui.js site/tc3d-stage10-asset-ui.js
           cp trozal-image-to-code-video.js site/trozal-image-to-code-video.js
           cp metadata-actions.js site/metadata-actions.js
           cp ip-guardrails-panel.js site/ip-guardrails-panel.js
@@ -583,6 +589,16 @@ jobs:
           node --check tests/engine-phase5-png-sequence.browser.cjs
           node tests/engine-phase5-png-sequence.browser.cjs
           kill "$(cat /tmp/trozal-phase5-pages.pid)" || true
+
+      - name: Validate TC3D Stage 10 Asset Import & Scene Assembly
+        run: |
+          node --check tc3d-stage10-asset-assembly.js
+          node --check tc3d-stage10-asset-ui.js
+          node --test tests/tc3d-stage10-asset-assembly.test.cjs
+          grep -q 'tc3d-stage10-asset-assembly.js' site/index.html
+          grep -q 'tc3d-stage10-asset-ui.js' site/index.html
+          test -s site/tc3d-stage10-asset-assembly.js
+          test -s site/tc3d-stage10-asset-ui.js
 
       - name: Configure GitHub Pages
         if: github.event_name != 'pull_request'
