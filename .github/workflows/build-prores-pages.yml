@@ -102,6 +102,13 @@ on:
       - '.github/workflows/validate-tc3d-stage8g.yml'
       - 'tests/tc3d-stage8d-8f.test.cjs'
       - 'canvas-3d-engine-phase3-4.js'
+      - 'canvas-3d-engine-phase7.js'
+      - 'tests/engine-phase7.test.cjs'
+      - '.github/workflows/engine-phase7-validation.yml'
+      - 'tc3d-stage8h-package-roundtrip.js'
+      - 'tc3d-stage8h-package-ui.js'
+      - 'tests/tc3d-stage8h-package-roundtrip.test.cjs'
+      - '.github/workflows/tc3d-stage8h-validation.yml'
       - 'canvas-3d-engine-phase6.js'
       - 'tests/engine-phase6.test.cjs'
       - '.github/workflows/engine-phase6-validation.yml'
@@ -169,6 +176,8 @@ jobs:
           cp tc3d-stage8c-assets.js site/tc3d-stage8c-assets.js
           cp tc3d-stage8d-8f.js site/tc3d-stage8d-8f.js
           cp tc3d-stage8g-payload-verification.js site/tc3d-stage8g-payload-verification.js
+          cp tc3d-stage8h-package-roundtrip.js site/tc3d-stage8h-package-roundtrip.js
+          cp tc3d-stage8h-package-ui.js site/tc3d-stage8h-package-ui.js
           mkdir -p site/schemas
           cp schemas/tc3d-1.0.0.schema.json site/schemas/tc3d-1.0.0.schema.json
           cp canvas-3d-skeletal.js site/canvas-3d-skeletal.js
@@ -196,6 +205,7 @@ jobs:
           cp canvas-3d-stage7z-quality-validation.js site/canvas-3d-stage7z-quality-validation.js
           cp canvas-3d-engine-phase3-4.js site/canvas-3d-engine-phase3-4.js
           cp canvas-3d-engine-phase6.js site/canvas-3d-engine-phase6.js
+          cp canvas-3d-engine-phase7.js site/canvas-3d-engine-phase7.js
           cp browser-render-engine-groups.js site/browser-render-engine-groups.js
           cp canvas-3d-ai-theme-studio.js site/canvas-3d-ai-theme-studio.js
           cp canvas-3d-terminal.js site/canvas-3d-terminal.js
@@ -255,10 +265,21 @@ jobs:
 
       - name: Validate Engine Phase 6 sequence runtime
         run: |
+          node --check canvas-3d-engine-phase7.js
+          node --test tests/engine-phase7.test.cjs
+          node --check tc3d-stage8h-package-roundtrip.js
+          node --check tc3d-stage8h-package-ui.js
+          node --test tests/tc3d-stage8h-package-roundtrip.test.cjs
           node --check canvas-3d-engine-phase6.js
           node --check tests/engine-phase6.test.cjs
           node --test tests/engine-phase6.test.cjs
           grep -q 'canvas-3d-engine-phase6.js' site/index.html
+          grep -q 'canvas-3d-engine-phase7.js' site/index.html
+          grep -q 'tc3d-stage8h-package-roundtrip.js' site/index.html
+          grep -q 'tc3d-stage8h-package-ui.js' site/index.html
+          test -s site/canvas-3d-engine-phase7.js
+          test -s site/tc3d-stage8h-package-roundtrip.js
+          test -s site/tc3d-stage8h-package-ui.js
           test -s site/canvas-3d-engine-phase6.js
 
       - name: Test HTML-to-TC3D Intelligence Converter
