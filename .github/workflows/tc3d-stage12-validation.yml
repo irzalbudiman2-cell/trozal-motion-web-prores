@@ -5,6 +5,12 @@ on:
       - 'tc3d-stage12-hierarchy-runtime.js'
       - 'tests/tc3d-stage12-hierarchy-runtime.test.cjs'
       - '.github/workflows/tc3d-stage12-validation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tc3d-stage12-hierarchy-runtime.js'
+      - 'tests/tc3d-stage12-hierarchy-runtime.test.cjs'
+      - '.github/workflows/tc3d-stage12-validation.yml'
   workflow_dispatch:
 jobs:
   validate:
