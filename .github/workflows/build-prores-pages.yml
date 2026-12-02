@@ -12,6 +12,7 @@ on:
       - 'html-to-tc3d.js'
       - 'tc3d-code-ingest.js'
       - 'tc3d-format-adapters-stage7u.js'
+      - 'tc3d-universal-adapters.js'
       - 'tests/tc3d-format-adapters-stage7u.test.cjs'
       - 'tests/tc3d-code-ingest.test.cjs'
       - 'tests/html-to-tc3d.test.cjs'
@@ -155,6 +156,7 @@ jobs:
           cp html-to-tc3d.js site/html-to-tc3d.js
           cp tc3d-code-ingest.js site/tc3d-code-ingest.js
           cp tc3d-format-adapters-stage7u.js site/tc3d-format-adapters-stage7u.js
+          cp tc3d-universal-adapters.js site/tc3d-universal-adapters.js
           cp tc3d-stage8a-scene-graph.js site/tc3d-stage8a-scene-graph.js
           cp tc3d-stage8b-animation.js site/tc3d-stage8b-animation.js
           cp tc3d-stage8c-assets.js site/tc3d-stage8c-assets.js
