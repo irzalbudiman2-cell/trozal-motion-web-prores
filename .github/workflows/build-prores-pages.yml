@@ -112,6 +112,9 @@ on:
       - '.github/workflows/tc3d-stage8h-validation.yml'
       - 'canvas-3d-engine-phase7.js'
       - 'canvas-3d-engine-phase8-rigging.js'
+      - 'canvas-3d-engine-phase9-gpu-skinning.js'
+      - 'tests/engine-phase9-gpu-skinning.test.cjs'
+      - '.github/workflows/engine-phase9-validation.yml'
       - 'tests/engine-phase8-rigging.test.cjs'
       - '.github/workflows/engine-phase8-validation.yml'
       - 'tests/engine-phase7.test.cjs'
@@ -216,6 +219,7 @@ jobs:
           cp canvas-3d-engine-phase6.js site/canvas-3d-engine-phase6.js
           cp canvas-3d-engine-phase7.js site/canvas-3d-engine-phase7.js
           cp canvas-3d-engine-phase8-rigging.js site/canvas-3d-engine-phase8-rigging.js
+          cp canvas-3d-engine-phase9-gpu-skinning.js site/canvas-3d-engine-phase9-gpu-skinning.js
           cp browser-render-engine-groups.js site/browser-render-engine-groups.js
           cp canvas-3d-ai-theme-studio.js site/canvas-3d-ai-theme-studio.js
           cp canvas-3d-terminal.js site/canvas-3d-terminal.js
@@ -583,6 +587,13 @@ jobs:
           node --check tests/engine-phase5-png-sequence.browser.cjs
           node tests/engine-phase5-png-sequence.browser.cjs
           kill "$(cat /tmp/trozal-phase5-pages.pid)" || true
+
+      - name: Validate Engine Phase 9 GPU Skinning
+        run: |
+          node --check canvas-3d-engine-phase9-gpu-skinning.js
+          node --test tests/engine-phase9-gpu-skinning.test.cjs
+          grep -q 'canvas-3d-engine-phase9-gpu-skinning.js' site/index.html
+          test -s site/canvas-3d-engine-phase9-gpu-skinning.js
 
       - name: Configure GitHub Pages
         if: github.event_name != 'pull_request'
