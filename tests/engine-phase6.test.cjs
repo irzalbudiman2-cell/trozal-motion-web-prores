@@ -1,0 +1,5 @@
+const test=require('node:test');const assert=require('node:assert/strict');const api=require('../canvas-3d-engine-phase6.js');
+test('rejects duplicate scene ids',()=>assert.equal(api.validateSequence({scenes:[{id:'a',start:0,duration:1},{id:'a',start:1,duration:1}]}).valid,false));
+test('interpolates grouped transform keys',()=>{const t={groupId:'hero',members:['head','torso'],keyframes:[{time:0,value:{position:[0,0,0]}},{time:2,value:{position:[2,4,6]}}]};assert.deepEqual(api.sampleGroupTrack(t,1).transform.position,[1,2,3]);});
+test('samples camera keyframes at the sequence playhead',()=>{const s={scenes:[{id:'shot',start:0,duration:4,cameraTrack:{keyframes:[{time:0,value:{position:[0,0,0],target:[0,0,0],fov:50}},{time:4,value:{position:[4,0,0],target:[0,1,0],fov:70}}]}}]};const f=api.resolveFrame(s,2)[0];assert.deepEqual(f.camera.position,[2,0,0]);assert.equal(f.camera.fov,60);});
+test('preview and render signatures tolerate sub-micro rounding',()=>assert.equal(api.comparePreviewRender({time:1.23456789},{time:1.23456788}).match,true));
