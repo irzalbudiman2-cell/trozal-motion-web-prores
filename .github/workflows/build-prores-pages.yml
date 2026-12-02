@@ -102,6 +102,9 @@ on:
       - '.github/workflows/validate-tc3d-stage8g.yml'
       - 'tests/tc3d-stage8d-8f.test.cjs'
       - 'canvas-3d-engine-phase3-4.js'
+      - 'canvas-3d-engine-phase6.js'
+      - 'tests/engine-phase6.test.cjs'
+      - '.github/workflows/engine-phase6-validation.yml'
       - 'tests/canvas-3d-engine-phase3-4.test.cjs'
       - '.github/workflows/build-prores-pages.yml'
       - 'tests/canvas-3d-ai-theme-terminal.test.cjs'
@@ -192,6 +195,7 @@ jobs:
           cp canvas-3d-stage7y-universal-code-runtime.js site/canvas-3d-stage7y-universal-code-runtime.js
           cp canvas-3d-stage7z-quality-validation.js site/canvas-3d-stage7z-quality-validation.js
           cp canvas-3d-engine-phase3-4.js site/canvas-3d-engine-phase3-4.js
+          cp canvas-3d-engine-phase6.js site/canvas-3d-engine-phase6.js
           cp browser-render-engine-groups.js site/browser-render-engine-groups.js
           cp canvas-3d-ai-theme-studio.js site/canvas-3d-ai-theme-studio.js
           cp canvas-3d-terminal.js site/canvas-3d-terminal.js
@@ -248,6 +252,14 @@ jobs:
           node --test tests/tc3d-panel.test.cjs
           grep -q 'canvas-3d-tc3d-panel.js' site/index.html
           test -s site/canvas-3d-tc3d-panel.js
+
+      - name: Validate Engine Phase 6 sequence runtime
+        run: |
+          node --check canvas-3d-engine-phase6.js
+          node --check tests/engine-phase6.test.cjs
+          node --test tests/engine-phase6.test.cjs
+          grep -q 'canvas-3d-engine-phase6.js' site/index.html
+          test -s site/canvas-3d-engine-phase6.js
 
       - name: Test HTML-to-TC3D Intelligence Converter
         run: |
