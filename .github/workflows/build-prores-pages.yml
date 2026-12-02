@@ -117,6 +117,9 @@ on:
       - 'canvas-3d-engine-phase7.js'
       - 'canvas-3d-engine-phase8-rigging.js'
       - 'canvas-3d-engine-phase9-gpu-skinning.js'
+      - 'canvas-3d-engine-phase11-unified-deformation.js'
+      - 'tests/engine-phase11-unified-deformation.test.cjs'
+      - '.github/workflows/engine-phase11-validation.yml'
       - 'tests/engine-phase9-gpu-skinning.test.cjs'
       - '.github/workflows/engine-phase9-validation.yml'
       - 'tests/engine-phase8-rigging.test.cjs'
@@ -226,6 +229,7 @@ jobs:
           cp canvas-3d-engine-phase7.js site/canvas-3d-engine-phase7.js
           cp canvas-3d-engine-phase8-rigging.js site/canvas-3d-engine-phase8-rigging.js
           cp canvas-3d-engine-phase9-gpu-skinning.js site/canvas-3d-engine-phase9-gpu-skinning.js
+          cp canvas-3d-engine-phase11-unified-deformation.js site/canvas-3d-engine-phase11-unified-deformation.js
           cp browser-render-engine-groups.js site/browser-render-engine-groups.js
           cp canvas-3d-ai-theme-studio.js site/canvas-3d-ai-theme-studio.js
           cp canvas-3d-terminal.js site/canvas-3d-terminal.js
@@ -600,6 +604,13 @@ jobs:
           node --test tests/engine-phase9-gpu-skinning.test.cjs
           grep -q 'canvas-3d-engine-phase9-gpu-skinning.js' site/index.html
           test -s site/canvas-3d-engine-phase9-gpu-skinning.js
+
+      - name: Validate Engine Phase 11 Unified Deformation
+        run: |
+          node --check canvas-3d-engine-phase11-unified-deformation.js
+          node --test tests/engine-phase11-unified-deformation.test.cjs
+          grep -q 'canvas-3d-engine-phase11-unified-deformation.js' site/index.html
+          test -s site/canvas-3d-engine-phase11-unified-deformation.js
 
       - name: Validate TC3D Stage 10 Asset Import & Scene Assembly
         run: |
