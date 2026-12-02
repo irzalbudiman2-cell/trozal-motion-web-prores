@@ -10,6 +10,10 @@ on:
       - 'canvas-3d-studio.js'
       - 'canvas-3d-tc3d.js'
       - 'canvas-3d-tc3d-panel.js'
+      - 'tc3d-stage9-editor.js'
+      - 'tc3d-stage9-editor-ui.js'
+      - 'tests/tc3d-stage9-editor.test.cjs'
+      - '.github/workflows/tc3d-stage9-validation.yml'
       - 'tests/tc3d-panel.test.cjs'
       - '.github/workflows/tc3d-panel-validation.yml'
       - 'html-to-tc3d.js'
@@ -156,6 +160,8 @@ jobs:
           mkdir -p site/vendor/ffmpeg site/vendor/prores-core site/js
           cp index.html site/index.html
           cp js/ollama-universal-object-rig.js site/js/ollama-universal-object-rig.js
+          cp tc3d-stage9-editor.js site/tc3d-stage9-editor.js
+          cp tc3d-stage9-editor-ui.js site/tc3d-stage9-editor-ui.js
           cp trozal-image-to-code-video.js site/trozal-image-to-code-video.js
           cp metadata-actions.js site/metadata-actions.js
           cp ip-guardrails-panel.js site/ip-guardrails-panel.js
@@ -422,6 +428,14 @@ jobs:
           test -s site/icon-logo-motion-studio.js
           test -s site/canvas-3d-studio.js
           test -s site/canvas-3d-tc3d.js
+          test -s site/tc3d-stage9-editor.js
+          test -s site/tc3d-stage9-editor-ui.js
+          node --check site/tc3d-stage9-editor.js
+          node --check site/tc3d-stage9-editor-ui.js
+          node --check tests/tc3d-stage9-editor.test.cjs
+          node tests/tc3d-stage9-editor.test.cjs
+          grep -q 'tc3d-stage9-editor.js' site/index.html
+          grep -q 'tc3d-stage9-editor-ui.js' site/index.html
           node --check site/canvas-3d-tc3d.js
           node --check tests/canvas-3d-tc3d.test.cjs
           node tests/canvas-3d-tc3d.test.cjs
