@@ -102,9 +102,6 @@ on:
       - '.github/workflows/validate-tc3d-stage8g.yml'
       - 'tests/tc3d-stage8d-8f.test.cjs'
       - 'canvas-3d-engine-phase3-4.js'
-      - 'canvas-3d-engine-phase7.js'
-      - 'tests/engine-phase7.test.cjs'
-      - '.github/workflows/engine-phase7-validation.yml'
       - 'tc3d-stage8h-package-roundtrip.js'
       - 'tc3d-stage8h-package-ui.js'
       - 'tests/tc3d-stage8h-package-roundtrip.test.cjs'
@@ -205,7 +202,6 @@ jobs:
           cp canvas-3d-stage7z-quality-validation.js site/canvas-3d-stage7z-quality-validation.js
           cp canvas-3d-engine-phase3-4.js site/canvas-3d-engine-phase3-4.js
           cp canvas-3d-engine-phase6.js site/canvas-3d-engine-phase6.js
-          cp canvas-3d-engine-phase7.js site/canvas-3d-engine-phase7.js
           cp browser-render-engine-groups.js site/browser-render-engine-groups.js
           cp canvas-3d-ai-theme-studio.js site/canvas-3d-ai-theme-studio.js
           cp canvas-3d-terminal.js site/canvas-3d-terminal.js
@@ -265,8 +261,6 @@ jobs:
 
       - name: Validate Engine Phase 6 sequence runtime
         run: |
-          node --check canvas-3d-engine-phase7.js
-          node --test tests/engine-phase7.test.cjs
           node --check tc3d-stage8h-package-roundtrip.js
           node --check tc3d-stage8h-package-ui.js
           node --test tests/tc3d-stage8h-package-roundtrip.test.cjs
@@ -274,10 +268,8 @@ jobs:
           node --check tests/engine-phase6.test.cjs
           node --test tests/engine-phase6.test.cjs
           grep -q 'canvas-3d-engine-phase6.js' site/index.html
-          grep -q 'canvas-3d-engine-phase7.js' site/index.html
           grep -q 'tc3d-stage8h-package-roundtrip.js' site/index.html
           grep -q 'tc3d-stage8h-package-ui.js' site/index.html
-          test -s site/canvas-3d-engine-phase7.js
           test -s site/tc3d-stage8h-package-roundtrip.js
           test -s site/tc3d-stage8h-package-ui.js
           test -s site/canvas-3d-engine-phase6.js
