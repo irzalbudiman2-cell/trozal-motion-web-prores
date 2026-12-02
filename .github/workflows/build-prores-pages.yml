@@ -12,6 +12,9 @@ on:
       - 'canvas-3d-tc3d-panel.js'
       - 'tc3d-stage9-editor.js'
       - 'tc3d-stage10-asset-assembly.js'
+      - 'tc3d-stage11-material-texture.js'
+      - 'tests/tc3d-stage11-material-texture.test.cjs'
+      - '.github/workflows/tc3d-stage11-validation.yml'
       - 'tc3d-stage10-asset-ui.js'
       - 'tests/tc3d-stage10-asset-assembly.test.cjs'
       - '.github/workflows/tc3d-stage10-validation.yml'
@@ -173,6 +176,7 @@ jobs:
           cp tc3d-stage9-editor.js site/tc3d-stage9-editor.js
           cp tc3d-stage9-editor-ui.js site/tc3d-stage9-editor-ui.js
           cp tc3d-stage10-asset-assembly.js site/tc3d-stage10-asset-assembly.js
+          cp tc3d-stage11-material-texture.js site/tc3d-stage11-material-texture.js
           cp tc3d-stage10-asset-ui.js site/tc3d-stage10-asset-ui.js
           cp trozal-image-to-code-video.js site/trozal-image-to-code-video.js
           cp metadata-actions.js site/metadata-actions.js
@@ -600,6 +604,13 @@ jobs:
           node --test tests/engine-phase9-gpu-skinning.test.cjs
           grep -q 'canvas-3d-engine-phase9-gpu-skinning.js' site/index.html
           test -s site/canvas-3d-engine-phase9-gpu-skinning.js
+
+      - name: Validate TC3D Stage 11 Material Texture
+        run: |
+          node --check tc3d-stage11-material-texture.js
+          node --test tests/tc3d-stage11-material-texture.test.cjs
+          grep -q 'tc3d-stage11-material-texture.js' site/index.html
+          test -s site/tc3d-stage11-material-texture.js
 
       - name: Validate TC3D Stage 10 Asset Import & Scene Assembly
         run: |
