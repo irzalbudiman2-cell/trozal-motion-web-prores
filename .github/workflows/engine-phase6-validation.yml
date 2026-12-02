@@ -1,0 +1,18 @@
+name: Engine Phase 6 Validation
+on:
+  pull_request:
+    paths:
+      - 'canvas-3d-engine-phase6.js'
+      - 'tests/engine-phase6.test.cjs'
+      - 'index.html'
+      - '.github/workflows/engine-phase6-validation.yml'
+  workflow_dispatch:
+jobs:
+  node-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/engine-phase6.test.cjs
