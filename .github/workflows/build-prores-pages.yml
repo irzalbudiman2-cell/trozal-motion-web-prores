@@ -137,6 +137,9 @@ on:
       - 'tc3d-stage12-hierarchy-runtime.js'
       - 'tests/tc3d-stage12-hierarchy-runtime.test.cjs'
       - '.github/workflows/tc3d-stage12-validation.yml'
+      - 'tc3d-stage13-visual-hierarchy.js'
+      - 'tests/tc3d-stage13-visual-hierarchy.test.cjs'
+      - '.github/workflows/tc3d-phase13-validation.yml'
       - '.github/workflows/build-prores-pages.yml'
       - 'tests/canvas-3d-ai-theme-terminal.test.cjs'
       - 'tests/canvas-3d-ai-theme-terminal.browser.cjs'
@@ -240,6 +243,7 @@ jobs:
           cp canvas-3d-engine-phase11-unified-deformation.js site/canvas-3d-engine-phase11-unified-deformation.js
           cp canvas-3d-engine-phase12-renderer-gpu.js site/canvas-3d-engine-phase12-renderer-gpu.js
           cp tc3d-stage12-hierarchy-runtime.js site/tc3d-stage12-hierarchy-runtime.js
+          cp tc3d-stage13-visual-hierarchy.js site/tc3d-stage13-visual-hierarchy.js
           cp browser-render-engine-groups.js site/browser-render-engine-groups.js
           cp canvas-3d-ai-theme-studio.js site/canvas-3d-ai-theme-studio.js
           cp canvas-3d-terminal.js site/canvas-3d-terminal.js
@@ -645,6 +649,14 @@ jobs:
           node --test tests/tc3d-stage12-hierarchy-runtime.test.cjs
           grep -q 'tc3d-stage12-hierarchy-runtime.js' site/index.html
           test -s site/tc3d-stage12-hierarchy-runtime.js
+
+      - name: Validate TC3D Stage 13 visual hierarchy editor
+        run: |
+          node --check tc3d-stage13-visual-hierarchy.js
+          node --check tests/tc3d-stage13-visual-hierarchy.test.cjs
+          node --test tests/tc3d-stage13-visual-hierarchy.test.cjs
+          grep -q 'tc3d-stage13-visual-hierarchy.js' site/index.html
+          test -s site/tc3d-stage13-visual-hierarchy.js
 
       - name: Configure GitHub Pages
         if: github.event_name != 'pull_request'
