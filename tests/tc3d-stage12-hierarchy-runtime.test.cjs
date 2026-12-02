@@ -4,3 +4,5 @@ test('propagates parent transforms deterministically',()=>{const r=S.evaluate(do
 test('reports descendants in parent-first order',()=>assert.deepEqual(S.descendants(doc,'root'),['child','leaf']));
 test('reparents without allowing cycles',()=>{const d=S.reparent(doc,'leaf','root');assert.equal(d.scene.objects.find(o=>o.id==='leaf').parentId,'root');assert.throws(()=>S.reparent(doc,'root','leaf'),/cycle/);});
 test('rejects duplicate IDs and singular transforms',()=>{assert.throws(()=>S.evaluate({format:'TC3D',scene:{objects:[{id:'x'},{id:'x'}]}}),/duplicate/);assert.throws(()=>S.evaluate({format:'TC3D',scene:{objects:[{id:'x',transform:{scale:[1,0,1]}}]}}),/zero/);});
+
+test('computes depth correctly when children precede parents in document order',()=>{const d={format:'TC3D',scene:{objects:[{id:'leaf',parentId:'child'},{id:'child',parentId:'root'},{id:'root'}]}};const r=S.evaluate(d);assert.deepEqual(r.nodes.map(n=>n.depth),[2,1,0]);});
