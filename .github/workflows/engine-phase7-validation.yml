@@ -1,0 +1,19 @@
+name: Engine Phase 7 Sequencer UI Validation
+on:
+  pull_request:
+    paths:
+      - 'canvas-3d-engine-phase7.js'
+      - 'tests/engine-phase7.test.cjs'
+      - 'index.html'
+      - '.github/workflows/engine-phase7-validation.yml'
+  workflow_dispatch:
+jobs:
+  node-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check canvas-3d-engine-phase7.js
+      - run: node --test tests/engine-phase7.test.cjs
