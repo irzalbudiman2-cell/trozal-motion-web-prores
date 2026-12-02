@@ -50,9 +50,6 @@ on:
       - 'tests/canvas-3d-full-body-ik-stage7s.test.cjs'
       - 'docs/CANVAS-3D-STAGE-7S-FULL-BODY-IK.md'
       - 'canvas-3d-stage7t-skeletal-bake.js'
-      - 'canvas-3d-skinning-stage7aa.js'
-      - 'tests/canvas-3d-skinning-stage7aa.test.cjs'
-      - 'docs/CANVAS-3D-ENGINE-STAGE-7AA-SKINNING.md'
       - 'tests/canvas-3d-stage7t-skeletal-bake.test.cjs'
       - 'docs/CANVAS-3D-STAGE-7T-SKELETAL-BAKE.md'
       - 'canvas-3d-rigging-stage7v.js'
@@ -183,7 +180,6 @@ jobs:
           cp canvas-3d-motion-aware-foot-lock-stage7r.js site/canvas-3d-motion-aware-foot-lock-stage7r.js
           cp canvas-3d-full-body-ik-stage7s.js site/canvas-3d-full-body-ik-stage7s.js
           cp canvas-3d-stage7t-skeletal-bake.js site/canvas-3d-stage7t-skeletal-bake.js
-          cp canvas-3d-skinning-stage7aa.js site/canvas-3d-skinning-stage7aa.js
           cp canvas-3d-rigging-stage7v.js site/canvas-3d-rigging-stage7v.js
           cp canvas-3d-motion-stage7w.js site/canvas-3d-motion-stage7w.js
           cp canvas-3d-effects-stage7x.js site/canvas-3d-effects-stage7x.js
@@ -428,10 +424,6 @@ jobs:
           node --check site/canvas-3d-stage7t-skeletal-bake.js
           node --check tests/canvas-3d-stage7t-skeletal-bake.test.cjs
           node tests/canvas-3d-stage7t-skeletal-bake.test.cjs
-          test -s site/canvas-3d-skinning-stage7aa.js
-          node --check site/canvas-3d-skinning-stage7aa.js
-          node --check tests/canvas-3d-skinning-stage7aa.test.cjs
-          node tests/canvas-3d-skinning-stage7aa.test.cjs
           test -s site/canvas-3d-rigging-stage7v.js
           test -s site/canvas-3d-motion-stage7w.js
           test -s site/canvas-3d-effects-stage7x.js
