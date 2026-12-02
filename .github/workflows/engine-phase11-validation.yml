@@ -1,0 +1,18 @@
+name: Engine Phase 11 Unified Deformation Validation
+on:
+  pull_request:
+    paths:
+      - 'canvas-3d-engine-phase11-unified-deformation.js'
+      - 'tests/engine-phase11-unified-deformation.test.cjs'
+      - '.github/workflows/engine-phase11-validation.yml'
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check canvas-3d-engine-phase11-unified-deformation.js
+      - run: node --test tests/engine-phase11-unified-deformation.test.cjs
