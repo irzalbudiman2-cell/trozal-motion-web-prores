@@ -1,0 +1,17 @@
+name: Engine Phase 13 Validation
+on:
+  pull_request:
+    paths:
+      - 'canvas-3d-engine-phase13-runtime-parity.js'
+      - 'tests/engine-phase13-runtime-parity.test.cjs'
+      - '.github/workflows/engine-phase13-validation.yml'
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check canvas-3d-engine-phase13-runtime-parity.js
+      - run: node --test tests/engine-phase13-runtime-parity.test.cjs
