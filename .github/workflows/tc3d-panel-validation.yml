@@ -1,0 +1,18 @@
+name: TC3D Dedicated Panel Validation
+on:
+  pull_request:
+    paths:
+      - 'canvas-3d-tc3d-panel.js'
+      - 'tests/tc3d-panel.test.cjs'
+      - 'index.html'
+      - '.github/workflows/tc3d-panel-validation.yml'
+  workflow_dispatch:
+jobs:
+  node-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/tc3d-panel.test.cjs
