@@ -115,6 +115,9 @@ on:
       - 'tests/tc3d-stage8h-package-roundtrip.test.cjs'
       - '.github/workflows/tc3d-stage8h-validation.yml'
       - 'canvas-3d-engine-phase7.js'
+      - 'canvas-3d-engine-phase8-rigging.js'
+      - 'tests/engine-phase8-rigging.test.cjs'
+      - '.github/workflows/engine-phase8-validation.yml'
       - 'tests/engine-phase7.test.cjs'
       - '.github/workflows/engine-phase7-validation.yml'
       - 'canvas-3d-engine-phase6.js'
@@ -218,6 +221,7 @@ jobs:
           cp canvas-3d-engine-phase3-4.js site/canvas-3d-engine-phase3-4.js
           cp canvas-3d-engine-phase6.js site/canvas-3d-engine-phase6.js
           cp canvas-3d-engine-phase7.js site/canvas-3d-engine-phase7.js
+          cp canvas-3d-engine-phase8-rigging.js site/canvas-3d-engine-phase8-rigging.js
           cp browser-render-engine-groups.js site/browser-render-engine-groups.js
           cp canvas-3d-ai-theme-studio.js site/canvas-3d-ai-theme-studio.js
           cp canvas-3d-terminal.js site/canvas-3d-terminal.js
@@ -304,6 +308,13 @@ jobs:
           grep -q 'tc3d-stage10-asset-ui.js' site/index.html
           test -s site/tc3d-stage10-asset-assembly.js
           test -s site/tc3d-stage10-asset-ui.js
+
+      - name: Validate Engine Phase 8 rigging and deformation
+        run: |
+          node --check canvas-3d-engine-phase8-rigging.js
+          node --test tests/engine-phase8-rigging.test.cjs
+          grep -q 'canvas-3d-engine-phase8-rigging.js' site/index.html
+          test -s site/canvas-3d-engine-phase8-rigging.js
 
       - name: Test HTML-to-TC3D Intelligence Converter
         run: |
