@@ -135,6 +135,9 @@ on:
       - 'tests/engine-phase12-renderer-gpu.test.cjs'
       - '.github/workflows/engine-phase12-validation.yml'
       - 'tc3d-stage12-hierarchy-runtime.js'
+      - 'tc3d-stage13-visual-hierarchy.js'
+      - 'tests/tc3d-stage13-visual-hierarchy.test.cjs'
+      - '.github/workflows/tc3d-stage13-validation.yml'
       - 'tests/tc3d-stage12-hierarchy-runtime.test.cjs'
       - '.github/workflows/tc3d-stage12-validation.yml'
       - 'canvas-3d-engine-phase13-runtime-parity.js'
@@ -244,6 +247,7 @@ jobs:
           cp canvas-3d-engine-phase12-renderer-gpu.js site/canvas-3d-engine-phase12-renderer-gpu.js
           cp canvas-3d-engine-phase13-runtime-parity.js site/canvas-3d-engine-phase13-runtime-parity.js
           cp tc3d-stage12-hierarchy-runtime.js site/tc3d-stage12-hierarchy-runtime.js
+          cp tc3d-stage13-visual-hierarchy.js site/tc3d-stage13-visual-hierarchy.js
           cp browser-render-engine-groups.js site/browser-render-engine-groups.js
           cp canvas-3d-ai-theme-studio.js site/canvas-3d-ai-theme-studio.js
           cp canvas-3d-terminal.js site/canvas-3d-terminal.js
@@ -649,6 +653,14 @@ jobs:
           node --test tests/tc3d-stage12-hierarchy-runtime.test.cjs
           grep -q 'tc3d-stage12-hierarchy-runtime.js' site/index.html
           test -s site/tc3d-stage12-hierarchy-runtime.js
+
+      - name: Validate TC3D Stage 13 visual hierarchy editor
+        run: |
+          node --check tc3d-stage13-visual-hierarchy.js
+          node --check tests/tc3d-stage13-visual-hierarchy.test.cjs
+          node --test tests/tc3d-stage13-visual-hierarchy.test.cjs
+          grep -q 'tc3d-stage13-visual-hierarchy.js' site/index.html
+          test -s site/tc3d-stage13-visual-hierarchy.js
 
       - name: Validate Engine Phase 13 GPU/CPU parity
         run: |
