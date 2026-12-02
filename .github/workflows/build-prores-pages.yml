@@ -12,6 +12,10 @@ on:
       - 'canvas-3d-tc3d-panel.js'
       - 'tc3d-stage9-editor.js'
       - 'tc3d-stage9-editor-ui.js'
+      - 'tc3d-stage10-asset-assembly.js'
+      - 'tc3d-stage10-asset-ui.js'
+      - 'tests/tc3d-stage10-asset-assembly.test.cjs'
+      - '.github/workflows/tc3d-stage10-validation.yml'
       - 'tests/tc3d-stage9-editor.test.cjs'
       - '.github/workflows/tc3d-stage9-validation.yml'
       - 'tests/tc3d-panel.test.cjs'
@@ -162,6 +166,8 @@ jobs:
           cp js/ollama-universal-object-rig.js site/js/ollama-universal-object-rig.js
           cp tc3d-stage9-editor.js site/tc3d-stage9-editor.js
           cp tc3d-stage9-editor-ui.js site/tc3d-stage9-editor-ui.js
+          cp tc3d-stage10-asset-assembly.js site/tc3d-stage10-asset-assembly.js
+          cp tc3d-stage10-asset-ui.js site/tc3d-stage10-asset-ui.js
           cp trozal-image-to-code-video.js site/trozal-image-to-code-video.js
           cp metadata-actions.js site/metadata-actions.js
           cp ip-guardrails-panel.js site/ip-guardrails-panel.js
@@ -287,6 +293,16 @@ jobs:
           grep -q 'canvas-3d-engine-phase7.js' site/index.html
           test -s site/canvas-3d-engine-phase7.js
           test -s site/canvas-3d-engine-phase6.js
+
+      - name: Validate TC3D Stage 10 Asset Import & Scene Assembly
+        run: |
+          node --check tc3d-stage10-asset-assembly.js
+          node --check tc3d-stage10-asset-ui.js
+          node --test tests/tc3d-stage10-asset-assembly.test.cjs
+          grep -q 'tc3d-stage10-asset-assembly.js' site/index.html
+          grep -q 'tc3d-stage10-asset-ui.js' site/index.html
+          test -s site/tc3d-stage10-asset-assembly.js
+          test -s site/tc3d-stage10-asset-ui.js
 
       - name: Test HTML-to-TC3D Intelligence Converter
         run: |
