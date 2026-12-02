@@ -1,0 +1,20 @@
+name: TC3D Stage 9 Visual Scene & Asset Editor Validation
+on:
+  pull_request:
+    paths:
+      - 'tc3d-stage9-editor.js'
+      - 'tc3d-stage9-editor-ui.js'
+      - 'tests/tc3d-stage9-editor.test.cjs'
+      - '.github/workflows/tc3d-stage9-validation.yml'
+  workflow_dispatch:
+jobs:
+  editor-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check tc3d-stage9-editor.js
+      - run: node --check tc3d-stage9-editor-ui.js
+      - run: node --test tests/tc3d-stage9-editor.test.cjs
