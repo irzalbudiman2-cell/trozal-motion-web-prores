@@ -1,0 +1,20 @@
+name: TC3D Stage 8H Package Round-Trip Validation
+on:
+  pull_request:
+    paths:
+      - 'tc3d-stage8h-package-roundtrip.js'
+      - 'tests/tc3d-stage8h-package-roundtrip.test.cjs'
+      - 'tc3d-stage8d-8f.js'
+      - 'tc3d-stage8g-payload-verification.js'
+      - '.github/workflows/tc3d-stage8h-validation.yml'
+  workflow_dispatch:
+jobs:
+  package-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check tc3d-stage8h-package-roundtrip.js
+      - run: node --test tests/tc3d-stage8h-package-roundtrip.test.cjs
