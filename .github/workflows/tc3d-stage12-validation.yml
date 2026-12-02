@@ -1,0 +1,18 @@
+name: TC3D Stage 12 Hierarchy Runtime Validation
+on:
+  pull_request:
+    paths:
+      - 'tc3d-stage12-hierarchy-runtime.js'
+      - 'tests/tc3d-stage12-hierarchy-runtime.test.cjs'
+      - '.github/workflows/tc3d-stage12-validation.yml'
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check tc3d-stage12-hierarchy-runtime.js
+      - run: node --test tests/tc3d-stage12-hierarchy-runtime.test.cjs
