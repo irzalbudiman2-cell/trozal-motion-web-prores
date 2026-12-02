@@ -5,7 +5,7 @@ const invChild=[1,0,0,0,0,1,0,0,0,0,1,0,-1,0,0,1];
 const rig={schema:'trozal-rig-7v-v1',joints:[
  {name:'Root',semanticId:'root',parent:-1,translation:[0,0,0],rotation:[0,0,0,1]},
  {name:'Arm',semanticId:'arm',parent:0,translation:[1,0,0],rotation:[0,0,0,1]}
-],skins:[{inverseBindMatrices:id.concat(invChild)}],bindings:[{objectId:'mesh',vertexCount:3,jointIndices:[1,0,0,0, 0,0,0,0, 1,0,0,0],jointWeights:[1,0,0,0, .5,.5,0,0, 1,0,0,0]}]};
+],skins:[{inverseBindMatrices:id.concat(invChild)}],bindings:[{objectId:'mesh',vertexCount:3,jointIndices:[1,0,0,0, 1,0,0,0, 1,0,0,0],jointWeights:[1,0,0,0, .5,.5,0,0, 1,0,0,0]}]};
 const mesh={positions:[2,0,0, 0,0,0, 2,0,0],normals:[1,0,0, 0,1,0, 1,0,0],indices:[0,1,2]};
 assert.equal(S.validateRig(rig).valid,true);
 const rest=S.deformMesh(mesh,rig.bindings[0],S.buildSkinMatrices(rig));
