@@ -496,6 +496,22 @@ jobs:
           ls -lh site/vendor/prores-core site/vendor/ffmpeg | head -40
           du -sh site
 
+      - name: Validate Engine Phase 5 PNG Sequence ZIP and alpha artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory site > /tmp/trozal-phase5-pages.log 2>&1 &
+          echo $! > /tmp/trozal-phase5-pages.pid
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/index.html >/dev/null; then break; fi
+            sleep 1
+          done
+          node --check tests/engine-phase5-png-sequence.browser.cjs
+          node tests/engine-phase5-png-sequence.browser.cjs
+          kill "$(cat /tmp/trozal-phase5-pages.pid)" || true
+
       - name: Configure GitHub Pages
         if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5
