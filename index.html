@@ -7036,7 +7036,7 @@ if(viewport&&syncCanvas3D){
       for(const width of gridTracks){const distance=Math.abs(viewportRect.left-cursor);if(distance<nearest){nearest=distance;trackWidth=width;}cursor+=width+gap;}
     }
     const availableW=Math.max(1,Number.isFinite(trackWidth)&&trackWidth>0?Math.min(mainInnerWidth,trackWidth):Math.min(mainInnerWidth,viewport.getBoundingClientRect().width||mainInnerWidth));
-    const availableH=Math.max(1,main?main.clientHeight-paddingTop-paddingBottom:viewport.getBoundingClientRect().height);
+    const availableH=Math.max(1,main?main.clientHeight-paddingTop-paddingBottom-8:viewport.getBoundingClientRect().height-8);
     const fitted=ratioContract?.fit(availableW,availableH,r,Math.min(availableW,910));
     let vw=fitted?.width??Math.min(availableW,availableH*r),vh=fitted?.height??vw/r;
     viewport.style.setProperty('width',Math.round(vw)+'px','important');
