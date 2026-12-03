@@ -6972,7 +6972,7 @@ dockBelowPreview();
 custom.hidden=select.value!=='custom';
 const stage=$('stage');
 if(stage){stage.classList.add('trozal-ratio-active');const host=stage.parentElement;if(host){host.style.display='flex';host.style.justifyContent='center';host.style.alignItems='center';}
-const availableW=Math.max(240,stage.parentElement?.clientWidth||stage.clientWidth||960),availableH=Math.max(180,Math.min(window.innerHeight*.68,stage.parentElement?.clientHeight||window.innerHeight*.68));
+const stageHost=stage.parentElement,hostStyle=stageHost?getComputedStyle(stageHost):null,hostWidth=stageHost?stageHost.clientWidth-(parseFloat(hostStyle?.paddingLeft)||0)-(parseFloat(hostStyle?.paddingRight)||0):(stage.clientWidth||960),hostHeight=stageHost?stageHost.clientHeight-(parseFloat(hostStyle?.paddingTop)||0)-(parseFloat(hostStyle?.paddingBottom)||0):window.innerHeight*.68;const availableW=Math.max(1,hostWidth||960),availableH=Math.max(1,Math.min(window.innerHeight*.68,hostHeight||window.innerHeight*.68));
 const fitted=ratioContract?.fit(availableW,availableH,r,availableW);let width=fitted?.width??Math.min(availableW,availableH*r);let height=fitted?.height??width/r;
 stage.style.setProperty('width',Math.round(width)+'px','important');stage.style.setProperty('height',Math.round(height)+'px','important');stage.style.setProperty('aspect-ratio',w+'/'+h,'important');stage.style.setProperty('min-width','0','important');stage.style.setProperty('min-height','0','important');stage.style.setProperty('max-width','100%','important');stage.style.setProperty('max-height','68vh','important');stage.style.setProperty('flex','0 0 auto','important');}
 const mode5=$('itcvPreviewStage'),frame=$('itcvPreview');
