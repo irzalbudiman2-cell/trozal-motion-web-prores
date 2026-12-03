@@ -7011,7 +7011,7 @@ if(viewport&&syncCanvas3D){
     const rightTop=$('trozal3DRight')?.getBoundingClientRect().top;
     const previewBottomLimit=Number.isFinite(rightTop)&&rightTop>previewTop?Math.min(timelineTop,rightTop):timelineTop;
     const availableWidth=Math.max(1,Math.floor(visualWidth-12));
-    const availableHeight=Math.max(1,Math.floor(previewBottomLimit-previewTop-6));
+    const availableHeight=Math.max(1,Math.floor(previewBottomLimit-previewTop-16));
     const fitted=ratioContract?.fit(availableWidth,availableHeight,r,availableWidth);
     const previewWidth=fitted?.width||availableWidth,previewHeight=fitted?.height||Math.max(1,Math.round(previewWidth/r));
     viewport.style.setProperty('width',previewWidth+'px','important');
