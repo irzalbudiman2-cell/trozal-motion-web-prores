@@ -1,0 +1,6 @@
+const test=require('node:test');const assert=require('node:assert/strict');const api=require('../tc3d-stage14-interchange.js');
+const doc=()=>api.createDocument({objects:[{id:'root',name:'Root',transform:{position:[0,0,0],rotation:[0,0,0],scale:[1,1,1]}},{id:'child',name:'Child',parentId:'root',transform:{position:[1,0,0]}}]},{createdAt:'2026-01-01T00:00:00.000Z'});
+test('creates and round-trips a stable versioned TC3D document',()=>{const d=doc(),s=api.serialize(d),parsed=api.parse(s);assert.equal(parsed.schemaVersion,'1.4.0');assert.equal(parsed.scene.objects.length,2);assert.equal(api.serialize(parsed),s);});
+test('validates hierarchy and duplicate identifiers',()=>{const d=doc();assert.throws(()=>api.validate({...d,scene:{objects:[{id:'x'},{id:'x'}]}}));assert.throws(()=>api.validate({...d,scene:{objects:[{id:'x',parentId:'missing'}]}}));assert.throws(()=>api.validate({...d,scene:{objects:[{id:'x',parentId:'y'},{id:'y',parentId:'x'}]}}));});
+test('migrates legacy TC3D documents without dropping scene data',()=>{const old={format:'TC3D',scene:{objects:[{id:'a',name:'A'}]}};const d=api.parse(JSON.stringify(old));assert.equal(d.schemaVersion,'1.4.0');assert.equal(d.scene.objects[0].name,'A');});
+test('rejects malformed and oversized documents',()=>{assert.throws(()=>api.parse('{bad'));assert.throws(()=>api.parse('x'.repeat(64*1024*1024+1)));});
