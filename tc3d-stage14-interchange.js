@@ -1,5 +1,5 @@
 /* TC3D Stage 14 — versioned, validated interchange envelope and Canvas 3D bridge. */
-(function(root,factory){const api=factory();if(typeof module!=='undefined'&&module.exports)module.exports=api;if(root)root.TROZAL_TC3D_STAGE14=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+(function(root,factory){const api=factory(root);if(typeof module!=='undefined'&&module.exports)module.exports=api;if(root)root.TROZAL_TC3D_STAGE14=api;})(typeof globalThis!=='undefined'?globalThis:this,function(root){
 'use strict';
 const FORMAT='TC3D',SCHEMA='1.4.0',MAX_OBJECTS=100000,MAX_BYTES=64*1024*1024;
 const clone=x=>JSON.parse(JSON.stringify(x));
