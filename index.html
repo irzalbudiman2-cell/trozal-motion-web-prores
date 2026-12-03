@@ -7023,7 +7023,7 @@ if(viewport&&syncCanvas3D){
     const paddingLeft=parseFloat(mainStyle?.paddingLeft)||0,paddingRight=parseFloat(mainStyle?.paddingRight)||0;
     const paddingTop=parseFloat(mainStyle?.paddingTop)||0,paddingBottom=parseFloat(mainStyle?.paddingBottom)||0;
     const mainInnerWidth=main?main.clientWidth-paddingLeft-paddingRight:viewport.getBoundingClientRect().width;
-    const gridColumns=mainStyle?.gridTemplateColumns||'',gridTracks=(gridColumns.match(/[\\d.]+px/g)||[]).map(value=>parseFloat(value));
+    const gridColumns=mainStyle?.gridTemplateColumns||'',gridTracks=(gridColumns.match(/[\d.]+px/g)||[]).map(value=>parseFloat(value));
     const columnStart=parseInt(getComputedStyle(viewport).gridColumnStart,10);
     let trackWidth=Number.isInteger(columnStart)&&columnStart>0?gridTracks[columnStart-1]:NaN;
     if(!(Number.isFinite(trackWidth)&&trackWidth>0)&&gridTracks.length&&main){
