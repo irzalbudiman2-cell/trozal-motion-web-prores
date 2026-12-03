@@ -7043,7 +7043,7 @@ if(viewport&&syncCanvas3D){
     viewport.style.setProperty('min-height','0','important');
     viewport.style.setProperty('max-height','none','important');
     viewport.style.setProperty('min-width','0','important');
-    viewport.style.justifySelf='center';viewport.style.alignSelf='center';
+    viewport.style.justifySelf='center';viewport.style.alignSelf='center';viewport.style.setProperty('position','relative','important');viewport.style.setProperty('top','0','important');viewport.style.setProperty('left','0','important');viewport.style.setProperty('transform','none','important');viewport.style.setProperty('margin','0 auto','important');
   }
   for(const id of ['trozal3DCanvas','trozal3DCanvas2D','trozal3DCanvasGL1','trozal3DCanvasGPU']){
     const canvas=$(id);if(canvas){canvas.style.width='100%';canvas.style.height='100%';canvas.style.minHeight='0';}
