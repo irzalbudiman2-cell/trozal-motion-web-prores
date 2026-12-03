@@ -6967,23 +6967,78 @@ function dockBelowPreview(){
 
 const presets={'16:9':[16,9],'9:16':[9,16],'1:1':[1,1],'4:5':[4,5],'3:4':[3,4],'2:3':[2,3],'3:2':[3,2],'4:3':[4,3],'5:4':[5,4],'21:9':[21,9]};
 function ratio(){const resolved=ratioContract?.resolve(select.value,$('trozalGlobalRatioWidth').value,$('trozalGlobalRatioHeight').value);return resolved?[resolved.width,resolved.height]:(presets[select.value]||(select.value==='custom'?[Number($('trozalGlobalRatioWidth').value),Number($('trozalGlobalRatioHeight').value)]:[16,9]));}
-function apply(){const [w,h]=ratio(),r=w/h,label=select.value==='custom'?w+':'+h:select.value;
+function apply(syncCanvas3D=false){const [w,h]=ratio(),r=w/h,label=select.value==='custom'?w+':'+h:select.value;
 dockBelowPreview();
 custom.hidden=select.value!=='custom';
 const stage=$('stage');
 if(stage){stage.classList.add('trozal-ratio-active');const host=stage.parentElement;if(host){host.style.display='flex';host.style.justifyContent='center';host.style.alignItems='center';}
 const availableW=Math.max(240,stage.parentElement?.clientWidth||stage.clientWidth||960),availableH=Math.max(180,Math.min(window.innerHeight*.68,stage.parentElement?.clientHeight||window.innerHeight*.68));
-let width=Math.min(availableW,availableH*r);let height=width/r;if(height>availableH){height=availableH;width=height*r;}
+const fitted=ratioContract?.fit(availableW,availableH,r,availableW);let width=fitted?.width??Math.min(availableW,availableH*r);let height=fitted?.height??width/r;
 stage.style.width=Math.round(width)+'px';stage.style.height=Math.round(height)+'px';stage.style.aspectRatio=w+'/'+h;stage.style.maxWidth='100%';stage.style.maxHeight='68vh';}
 const mode5=$('itcvPreviewStage'),frame=$('itcvPreview');
-if(mode5&&frame){mode5.style.aspectRatio=w+'/'+h;mode5.style.width='100%';frame.style.aspectRatio=w+'/'+h;frame.style.width='100%';frame.style.height='auto';frame.style.display='block';}
+if(mode5&&frame){mode5.style.aspectRatio=w+'/'+h;mode5.style.width='100%';frame.style.aspectRatio=w+'/'+h;frame.style.width='100%';frame.style.height='auto';frame.style.display='block';}\nconst viewport=$('trozal3DViewport');
+if(viewport&&syncCanvas3D){
+  // Synchronize Canvas 3D only after an explicit global-ratio change or initial restore.
+  // Synchronize the local controls first so the Canvas 3D resize handler uses the same ratio.
+  const internalRatio=$('trozal3DPreviewRatio');
+  const internalWidth=$('trozal3DPreviewWidth');
+  const internalHeight=$('trozal3DPreviewHeight');
+  if(internalWidth&&internalHeight){
+    const [customWidth,customHeight]=select.value==='custom'?[Number($('trozalGlobalRatioWidth').value),Number($('trozalGlobalRatioHeight').value)]:ratio();
+    internalWidth.value=String(Math.max(1,Math.min(8192,customWidth)));
+    internalHeight.value=String(Math.max(1,Math.min(8192,customHeight)));
+    internalWidth.dispatchEvent(new Event('input',{bubbles:true}));
+    internalHeight.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  if(internalRatio&&internalRatio.value!==select.value){
+    internalRatio.value=select.value;
+    internalRatio.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  if(window.innerWidth<=650){
+    // Mobile Canvas 3D owns its viewport sizing. Do not clamp it to a grid
+    // track measured during the overlay's opening transition.
+    viewport.style.setProperty('width','calc(100vw - 12px)','important');
+    viewport.style.setProperty('height','auto','important');
+    viewport.style.setProperty('max-width','calc(100vw - 12px)','important');
+    viewport.style.setProperty('min-width','0','important');
+    viewport.style.setProperty('min-height','0','important');
+    viewport.style.setProperty('max-height','none','important');
+    viewport.style.setProperty('aspect-ratio',w+'/'+h,'important');
+    viewport.style.justifySelf='stretch';viewport.style.alignSelf='start';
+  }else{
+    const main=viewport.parentElement;
+    // Desktop/tablet preview is constrained by the actual center grid track.
+    const mainStyle=main?getComputedStyle(main):null;
+    const mainInnerWidth=main?main.clientWidth-(parseFloat(mainStyle?.paddingLeft)||0)-(parseFloat(mainStyle?.paddingRight)||0):viewport.getBoundingClientRect().width;
+    const availableW=Math.max(1,mainInnerWidth);
+    const availableH=Math.max(1,main?.clientHeight||viewport.getBoundingClientRect().height);
+    let vw=Math.min(availableW,availableH*r),vh=vw/r;
+    if(vh>availableH){vh=availableH;vw=vh*r;}
+    viewport.style.setProperty('width',Math.round(vw)+'px','important');
+    viewport.style.setProperty('height',Math.round(vh)+'px','important');
+    viewport.style.setProperty('aspect-ratio',w+'/'+h,'important');
+    viewport.style.setProperty('min-height','0','important');
+    viewport.style.setProperty('max-height','none','important');
+    viewport.style.setProperty('min-width','0','important');
+    viewport.style.justifySelf='center';viewport.style.alignSelf='center';
+  }
+  for(const id of ['trozal3DCanvas','trozal3DCanvas2D','trozal3DCanvasGL1','trozal3DCanvasGPU']){
+    const canvas=$(id);if(canvas){canvas.style.width='100%';canvas.style.height='100%';canvas.style.minHeight='0';}
+  }
+
+  // Re-run Canvas 3D sizing after the global-ratio DOM/layout update settles.
+  // The viewport may be mounted or reflowed after the synchronous ratio change.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if($('trozal3DViewport'))window.dispatchEvent(new Event('resize'));
+  }));
+}
 const status=$('trozalGlobalRatioStatus');if(status)status.textContent=label+' · '+Math.round(r*1000)/1000+' aspect';
 try{localStorage.setItem('trozal-global-preview-ratio',select.value);localStorage.setItem('trozal-global-preview-custom',JSON.stringify([Number($('trozalGlobalRatioWidth').value),Number($('trozalGlobalRatioHeight').value)]));}catch(_){}
 }
-select.addEventListener('change',apply);['trozalGlobalRatioWidth','trozalGlobalRatioHeight'].forEach(id=>$(id).addEventListener('input',apply));
-$('trozalGlobalRatioReset').addEventListener('click',()=>{select.value='16:9';$('trozalGlobalRatioWidth').value=1920;$('trozalGlobalRatioHeight').value=1080;apply();});
+select.addEventListener('change',()=>apply(true));['trozalGlobalRatioWidth','trozalGlobalRatioHeight'].forEach(id=>$(id).addEventListener('input',()=>apply(true)));
+$('trozalGlobalRatioReset').addEventListener('click',()=>{select.value='16:9';$('trozalGlobalRatioWidth').value=1920;$('trozalGlobalRatioHeight').value=1080;apply(true);});
 try{const saved=localStorage.getItem('trozal-global-preview-ratio');if(saved&&([...Object.keys(presets),'custom'].includes(saved)))select.value=saved;const dims=JSON.parse(localStorage.getItem('trozal-global-preview-custom')||'[1920,1080]');if(Array.isArray(dims)&&dims.length===2){$('trozalGlobalRatioWidth').value=dims[0];$('trozalGlobalRatioHeight').value=dims[1];}}catch(_){}
-window.addEventListener('resize',apply,{passive:true});
+window.addEventListener('resize',()=>apply(false),{passive:true});
 const observer=new MutationObserver(()=>{if($('stage')&&!$('stage').classList.contains('trozal-ratio-active'))apply();});
 observer.observe(document.body,{childList:true,subtree:true});
  dockBelowPreview();
