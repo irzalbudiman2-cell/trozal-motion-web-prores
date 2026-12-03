@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict');require('../canvas-3d-engine-phase15-animation-core.js');const chars=require('../canvas-3d-engine-phase16-3-character-rig.js'),api=require('../canvas-3d-engine-phase16-4-tc3d-animation.js');
+const test=require('node:test'),assert=require('node:assert/strict');require('../canvas-3d-engine-phase15-animation-core.js');require('../canvas-3d-engine-phase16-skeletal-rig.js');const chars=require('../canvas-3d-engine-phase16-3-character-rig.js'),api=require('../canvas-3d-engine-phase16-4-tc3d-animation.js');
 const rig=()=>chars.createCharacterRig(),clip=(target='tail.01')=>({name:'Tail sway',duration:1,tracks:[{target,path:'rotation',keys:[{time:0,value:[0,0,0,1]},{time:1,value:[0,.2,0,.98]}]}],events:[{time:.5,name:'motion:midpoint'}]});
 test('creates and validates character animation bundle',()=>assert.equal(api.validateBundle(api.createBundle(rig(),[clip()])).clipCount,1));
 test('rejects animation targets outside the rig',()=>assert.throws(()=>api.createBundle(rig(),[clip('missing')])));
