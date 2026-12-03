@@ -1,0 +1,17 @@
+name: Engine Phase 15 Animation Core Validation
+on:
+  pull_request:
+    paths:
+      - 'canvas-3d-engine-phase15-animation-core.js'
+      - 'tests/engine-phase15-animation-core.test.cjs'
+      - '.github/workflows/engine-phase15-animation-core.yml'
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check canvas-3d-engine-phase15-animation-core.js
+      - run: node --test tests/engine-phase15-animation-core.test.cjs
