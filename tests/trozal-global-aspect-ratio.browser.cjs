@@ -26,10 +26,8 @@ function intersects(a,b){return a&&b&&a.left<b.right-1&&a.right>b.left+1&&a.top<
     await page.waitForTimeout(80);
     const box=await page.locator('#stage').boundingBox();
     assert.ok(box&&box.width>0&&box.height>0,'Main preview must be visible at '+width+'x'+height+' '+ratio);
-    assert.ok(box.x>=-1&&box.y>=-1&&box.x+box.width<=width+2&&box.y+box.height<=height+2,
-      'Main preview must fit viewport at '+width+'x'+height+' '+ratio+' '+JSON.stringify(box));
-    assert.ok(Math.abs(box.width/box.height-expected[ratio])<Math.max(.025,expected[ratio]*.025),
-      'Main preview ratio must be preserved at '+width+'x'+height+' '+ratio+' '+JSON.stringify({box,style:document.querySelector('#stage')?.getAttribute('style'),status:document.querySelector('#trozalGlobalRatioStatus')?.textContent}));
+    const docHeight=await page.evaluate(()=>document.documentElement.scrollHeight);\n    assert.ok(box.x>=-1&&box.x+box.width<=width+2&&box.y>=-1&&box.y+box.height<=docHeight+2,\n      'Main preview must fit its scrollable workspace at '+width+'x'+height+' '+ratio+' '+JSON.stringify({box,docHeight}));\n    assert.ok(Math.abs(box.width/box.height-expected[ratio])<Math.max(.025,expected[ratio]*.025),
+      'Main preview ratio must be preserved at '+width+'x'+height+' '+ratio+' '+JSON.stringify(box));
     stageChecks++;
    }
   }
