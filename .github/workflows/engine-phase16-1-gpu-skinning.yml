@@ -1,0 +1,25 @@
+name: Engine Phase 16.1 GPU Skinning Validation
+on:
+  pull_request:
+    paths:
+      - 'canvas-3d-engine-phase16-1-gpu-skinning.js'
+      - 'tests/engine-phase16-1-gpu-skinning.test.cjs'
+      - '.github/workflows/engine-phase16-1-gpu-skinning.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'canvas-3d-engine-phase16-1-gpu-skinning.js'
+      - 'tests/engine-phase16-1-gpu-skinning.test.cjs'
+      - '.github/workflows/engine-phase16-1-gpu-skinning.yml'
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --check canvas-3d-engine-phase16-1-gpu-skinning.js
+      - run: node --test tests/engine-phase16-1-gpu-skinning.test.cjs
+      - run: node --test tests/engine-phase16-skeletal-rig.test.cjs
