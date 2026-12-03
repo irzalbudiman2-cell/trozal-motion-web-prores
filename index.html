@@ -6976,7 +6976,8 @@ const availableW=Math.max(240,stage.parentElement?.clientWidth||stage.clientWidt
 const fitted=ratioContract?.fit(availableW,availableH,r,availableW);let width=fitted?.width??Math.min(availableW,availableH*r);let height=fitted?.height??width/r;
 stage.style.width=Math.round(width)+'px';stage.style.height=Math.round(height)+'px';stage.style.aspectRatio=w+'/'+h;stage.style.maxWidth='100%';stage.style.maxHeight='68vh';}
 const mode5=$('itcvPreviewStage'),frame=$('itcvPreview');
-if(mode5&&frame){mode5.style.aspectRatio=w+'/'+h;mode5.style.width='100%';frame.style.aspectRatio=w+'/'+h;frame.style.width='100%';frame.style.height='auto';frame.style.display='block';}\nconst viewport=$('trozal3DViewport');
+if(mode5&&frame){mode5.style.aspectRatio=w+'/'+h;mode5.style.width='100%';frame.style.aspectRatio=w+'/'+h;frame.style.width='100%';frame.style.height='auto';frame.style.display='block';}
+const viewport=$('trozal3DViewport');
 if(viewport&&syncCanvas3D){
   // Synchronize Canvas 3D only after an explicit global-ratio change or initial restore.
   // Synchronize the local controls first so the Canvas 3D resize handler uses the same ratio.
@@ -7038,7 +7039,9 @@ if(viewport&&syncCanvas3D){
     if($('trozal3DViewport'))window.dispatchEvent(new Event('resize'));
   }));
 }
-const visual=$('visualMotionPreview');if(visual){const width=visual.clientWidth||visual.getBoundingClientRect().width;visual.style.aspectRatio=w+'/'+h;visual.style.height=Math.max(120,Math.min(420,width/r))+'px';}\ndocument.querySelectorAll('#t3dMultiPreviewCards .t3d-preview-thumb').forEach(canvas=>{canvas.style.aspectRatio=w+'/'+h;canvas.style.height='auto';canvas.style.maxHeight='280px';});\nconst status=$('trozalGlobalRatioStatus');if(status)status.textContent=customValid?label+' · '+Math.round(r*1000)/1000+' aspect':'Custom ratio tidak valid · lebar dan tinggi harus > 0';
+const visual=$('visualMotionPreview');if(visual){const width=visual.clientWidth||visual.getBoundingClientRect().width;visual.style.aspectRatio=w+'/'+h;visual.style.height=Math.max(120,Math.min(420,width/r))+'px';}
+document.querySelectorAll('#t3dMultiPreviewCards .t3d-preview-thumb').forEach(canvas=>{canvas.style.aspectRatio=w+'/'+h;canvas.style.height='auto';canvas.style.maxHeight='280px';});
+const status=$('trozalGlobalRatioStatus');if(status)status.textContent=customValid?label+' · '+Math.round(r*1000)/1000+' aspect':'Custom ratio tidak valid · lebar dan tinggi harus > 0';
 try{localStorage.setItem('trozal-global-preview-ratio',select.value);localStorage.setItem('trozal-global-preview-custom',JSON.stringify([Number($('trozalGlobalRatioWidth').value),Number($('trozalGlobalRatioHeight').value)]));}catch(_){}
 }
 select.addEventListener('change',()=>apply(true));['trozalGlobalRatioWidth','trozalGlobalRatioHeight'].forEach(id=>$(id).addEventListener('input',()=>apply(true)));
