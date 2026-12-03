@@ -7019,14 +7019,22 @@ if(viewport&&syncCanvas3D){
     viewport.style.setProperty('aspect-ratio',w+'/'+h,'important');
     viewport.style.justifySelf='center';viewport.style.alignSelf='start';
   }else{
-    const main=viewport.parentElement;
-    // Desktop/tablet preview is constrained by the actual center grid track.
-    const mainStyle=main?getComputedStyle(main):null;
-    const mainInnerWidth=main?main.clientWidth-(parseFloat(mainStyle?.paddingLeft)||0)-(parseFloat(mainStyle?.paddingRight)||0):viewport.getBoundingClientRect().width;
-    const availableW=Math.max(1,mainInnerWidth);
-    const availableH=Math.max(1,main?.clientHeight||viewport.getBoundingClientRect().height);
-    let vw=Math.min(availableW,availableH*r),vh=vw/r;
-    if(vh>availableH){vh=availableH;vw=vh*r;}
+    const main=viewport.parentElement,mainStyle=main?getComputedStyle(main):null;
+    const paddingLeft=parseFloat(mainStyle?.paddingLeft)||0,paddingRight=parseFloat(mainStyle?.paddingRight)||0;
+    const paddingTop=parseFloat(mainStyle?.paddingTop)||0,paddingBottom=parseFloat(mainStyle?.paddingBottom)||0;
+    const mainInnerWidth=main?main.clientWidth-paddingLeft-paddingRight:viewport.getBoundingClientRect().width;
+    const gridColumns=mainStyle?.gridTemplateColumns||'',gridTracks=(gridColumns.match(/[\\d.]+px/g)||[]).map(value=>parseFloat(value));
+    const columnStart=parseInt(getComputedStyle(viewport).gridColumnStart,10);
+    let trackWidth=Number.isInteger(columnStart)&&columnStart>0?gridTracks[columnStart-1]:NaN;
+    if(!(Number.isFinite(trackWidth)&&trackWidth>0)&&gridTracks.length&&main){
+      const viewportRect=viewport.getBoundingClientRect(),mainRect=main.getBoundingClientRect(),gap=parseFloat(mainStyle?.columnGap)||0;
+      let cursor=mainRect.left+(parseFloat(mainStyle?.borderLeftWidth)||0)+paddingLeft,nearest=Infinity;
+      for(const width of gridTracks){const distance=Math.abs(viewportRect.left-cursor);if(distance<nearest){nearest=distance;trackWidth=width;}cursor+=width+gap;}
+    }
+    const availableW=Math.max(1,Number.isFinite(trackWidth)&&trackWidth>0?Math.min(mainInnerWidth,trackWidth):Math.min(mainInnerWidth,viewport.getBoundingClientRect().width||mainInnerWidth));
+    const availableH=Math.max(1,main?main.clientHeight-paddingTop-paddingBottom:viewport.getBoundingClientRect().height);
+    const fitted=ratioContract?.fit(availableW,availableH,r,Math.min(availableW,910));
+    let vw=fitted?.width??Math.min(availableW,availableH*r),vh=fitted?.height??vw/r;
     viewport.style.setProperty('width',Math.round(vw)+'px','important');
     viewport.style.setProperty('height',Math.round(vh)+'px','important');
     viewport.style.setProperty('aspect-ratio',w+'/'+h,'important');
