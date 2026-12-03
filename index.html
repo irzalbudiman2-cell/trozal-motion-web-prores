@@ -7004,10 +7004,12 @@ if(viewport&&syncCanvas3D){
   if(window.innerWidth<=650){
     const visualWidth=window.visualViewport?.width||window.innerWidth;
     const visualHeight=window.visualViewport?.height||window.innerHeight;
-    const headerHeight=$('trozal3DHeader')?.getBoundingClientRect().height||42;
-    const timelineHeight=$('trozal3DTimeline')?.getBoundingClientRect().height||76;
+    const headerBottom=$('trozal3DHeader')?.getBoundingClientRect().bottom||42;
+    const leftBottom=$('trozal3DLeft')?.getBoundingClientRect().bottom||headerBottom;
+    const timelineTop=$('trozal3DTimeline')?.getBoundingClientRect().top||(visualHeight-($('trozal3DTimeline')?.getBoundingClientRect().height||76));
+    const previewTop=Math.max(headerBottom,leftBottom)+6;
     const availableWidth=Math.max(1,Math.floor(visualWidth-12));
-    const availableHeight=Math.max(1,Math.floor(visualHeight-headerHeight-timelineHeight-24));
+    const availableHeight=Math.max(1,Math.floor(timelineTop-previewTop-6));
     const fitted=ratioContract?.fit(availableWidth,availableHeight,r,availableWidth);
     const previewWidth=fitted?.width||availableWidth,previewHeight=fitted?.height||Math.max(1,Math.round(previewWidth/r));
     viewport.style.setProperty('width',previewWidth+'px','important');
