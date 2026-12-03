@@ -6995,16 +6995,22 @@ if(viewport&&syncCanvas3D){
     internalRatio.dispatchEvent(new Event('change',{bubbles:true}));
   }
   if(window.innerWidth<=650){
-    // Mobile Canvas 3D owns its viewport sizing. Do not clamp it to a grid
-    // track measured during the overlay's opening transition.
-    viewport.style.setProperty('width','calc(100vw - 12px)','important');
-    viewport.style.setProperty('height','auto','important');
-    viewport.style.setProperty('max-width','calc(100vw - 12px)','important');
-    viewport.style.setProperty('min-width','0','important');
+    const visualWidth=window.visualViewport?.width||window.innerWidth;
+    const visualHeight=window.visualViewport?.height||window.innerHeight;
+    const headerHeight=$('trozal3DHeader')?.getBoundingClientRect().height||42;
+    const timelineHeight=$('trozal3DTimeline')?.getBoundingClientRect().height||76;
+    const availableWidth=Math.max(1,Math.floor(visualWidth-12));
+    const availableHeight=Math.max(1,Math.floor(visualHeight-headerHeight-timelineHeight-24));
+    const fitted=ratioContract?.fit(availableWidth,availableHeight,r,availableWidth);
+    const previewWidth=fitted?.width||availableWidth,previewHeight=fitted?.height||Math.max(1,Math.round(previewWidth/r));
+    viewport.style.setProperty('width',previewWidth+'px','important');
+    viewport.style.setProperty('height',previewHeight+'px','important');
+    viewport.style.setProperty('min-width',previewWidth+'px','important');
+    viewport.style.setProperty('max-width',previewWidth+'px','important');
     viewport.style.setProperty('min-height','0','important');
     viewport.style.setProperty('max-height','none','important');
     viewport.style.setProperty('aspect-ratio',w+'/'+h,'important');
-    viewport.style.justifySelf='stretch';viewport.style.alignSelf='start';
+    viewport.style.justifySelf='center';viewport.style.alignSelf='start';
   }else{
     const main=viewport.parentElement;
     // Desktop/tablet preview is constrained by the actual center grid track.
