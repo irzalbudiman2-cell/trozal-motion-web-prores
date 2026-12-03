@@ -7008,8 +7008,10 @@ if(viewport&&syncCanvas3D){
     const leftBottom=$('trozal3DLeft')?.getBoundingClientRect().bottom||headerBottom;
     const timelineTop=$('trozal3DTimeline')?.getBoundingClientRect().top||(visualHeight-($('trozal3DTimeline')?.getBoundingClientRect().height||76));
     const previewTop=Math.max(headerBottom,leftBottom)+6;
+    const rightTop=$('trozal3DRight')?.getBoundingClientRect().top;
+    const previewBottomLimit=Number.isFinite(rightTop)&&rightTop>previewTop?Math.min(timelineTop,rightTop):timelineTop;
     const availableWidth=Math.max(1,Math.floor(visualWidth-12));
-    const availableHeight=Math.max(1,Math.floor(timelineTop-previewTop-6));
+    const availableHeight=Math.max(1,Math.floor(previewBottomLimit-previewTop-6));
     const fitted=ratioContract?.fit(availableWidth,availableHeight,r,availableWidth);
     const previewWidth=fitted?.width||availableWidth,previewHeight=fitted?.height||Math.max(1,Math.round(previewWidth/r));
     viewport.style.setProperty('width',previewWidth+'px','important');
@@ -7043,7 +7045,7 @@ if(viewport&&syncCanvas3D){
     viewport.style.setProperty('min-height','0','important');
     viewport.style.setProperty('max-height','none','important');
     viewport.style.setProperty('min-width','0','important');
-    viewport.style.justifySelf='center';viewport.style.alignSelf='center';viewport.style.setProperty('position','relative','important');viewport.style.setProperty('top','0','important');viewport.style.setProperty('left','0','important');viewport.style.setProperty('transform','none','important');viewport.style.setProperty('margin','0 auto','important');
+    viewport.style.justifySelf='center';viewport.style.alignSelf='center';viewport.style.setProperty('position','relative','important');viewport.style.setProperty('top','12px','important');viewport.style.setProperty('left','0','important');viewport.style.setProperty('transform','none','important');viewport.style.setProperty('margin','0 auto','important');
   }
   for(const id of ['trozal3DCanvas','trozal3DCanvas2D','trozal3DCanvasGL1','trozal3DCanvasGPU']){
     const canvas=$(id);if(canvas){canvas.style.width='100%';canvas.style.height='100%';canvas.style.minHeight='0';}
