@@ -6967,7 +6967,7 @@ function dockBelowPreview(){
 
 const presets={'16:9':[16,9],'9:16':[9,16],'1:1':[1,1],'4:5':[4,5],'3:4':[3,4],'2:3':[2,3],'3:2':[3,2],'4:3':[4,3],'5:4':[5,4],'21:9':[21,9]};
 function ratio(){const resolved=ratioContract?.resolve(select.value,$('trozalGlobalRatioWidth').value,$('trozalGlobalRatioHeight').value);return resolved?[resolved.width,resolved.height]:(presets[select.value]||(select.value==='custom'?[Number($('trozalGlobalRatioWidth').value),Number($('trozalGlobalRatioHeight').value)]:[16,9]));}
-function apply(syncCanvas3D=false){const [w,h]=ratio(),r=w/h,label=select.value==='custom'?w+':'+h:select.value;
+function apply(syncCanvas3D=false){const [w,h]=ratio(),r=w/h,label=select.value==='custom'?w+':'+h:select.value,customValid=select.value!=='custom'||(ratioContract?.validateCustom(Number($('trozalGlobalRatioWidth').value),Number($('trozalGlobalRatioHeight').value))??(w>0&&h>0));
 dockBelowPreview();
 custom.hidden=select.value!=='custom';
 const stage=$('stage');
@@ -7038,13 +7038,13 @@ if(viewport&&syncCanvas3D){
     if($('trozal3DViewport'))window.dispatchEvent(new Event('resize'));
   }));
 }
-const status=$('trozalGlobalRatioStatus');if(status)status.textContent=label+' · '+Math.round(r*1000)/1000+' aspect';
+const visual=$('visualMotionPreview');if(visual){const width=visual.clientWidth||visual.getBoundingClientRect().width;visual.style.aspectRatio=w+'/'+h;visual.style.height=Math.max(120,Math.min(420,width/r))+'px';}\ndocument.querySelectorAll('#t3dMultiPreviewCards .t3d-preview-thumb').forEach(canvas=>{canvas.style.aspectRatio=w+'/'+h;canvas.style.height='auto';canvas.style.maxHeight='280px';});\nconst status=$('trozalGlobalRatioStatus');if(status)status.textContent=customValid?label+' · '+Math.round(r*1000)/1000+' aspect':'Custom ratio tidak valid · lebar dan tinggi harus > 0';
 try{localStorage.setItem('trozal-global-preview-ratio',select.value);localStorage.setItem('trozal-global-preview-custom',JSON.stringify([Number($('trozalGlobalRatioWidth').value),Number($('trozalGlobalRatioHeight').value)]));}catch(_){}
 }
 select.addEventListener('change',()=>apply(true));['trozalGlobalRatioWidth','trozalGlobalRatioHeight'].forEach(id=>$(id).addEventListener('input',()=>apply(true)));
 $('trozalGlobalRatioReset').addEventListener('click',()=>{select.value='16:9';$('trozalGlobalRatioWidth').value=1920;$('trozalGlobalRatioHeight').value=1080;apply(true);});
 try{const saved=localStorage.getItem('trozal-global-preview-ratio');if(saved&&([...Object.keys(presets),'custom'].includes(saved)))select.value=saved;const dims=JSON.parse(localStorage.getItem('trozal-global-preview-custom')||'[1920,1080]');if(Array.isArray(dims)&&dims.length===2){$('trozalGlobalRatioWidth').value=dims[0];$('trozalGlobalRatioHeight').value=dims[1];}}catch(_){}
-window.addEventListener('resize',()=>apply(false),{passive:true});
+window.addEventListener('resize',()=>apply(true),{passive:true});
 const observer=new MutationObserver(()=>{if($('stage')&&!$('stage').classList.contains('trozal-ratio-active'))apply();});
 observer.observe(document.body,{childList:true,subtree:true});
  dockBelowPreview();
