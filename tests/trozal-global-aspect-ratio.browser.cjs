@@ -28,6 +28,7 @@ function intersects(a,b){return a&&b&&a.left<b.right-1&&a.right>b.left+1&&a.top<
     assert.ok(box&&box.width>0&&box.height>0,'Main preview must be visible at '+width+'x'+height+' '+ratio);
     const stageState=await page.evaluate(()=>{const e=document.querySelector('#stage'),c=e&&getComputedStyle(e);return{inlineWidth:e?.style.width,inlineHeight:e?.style.height,computedWidth:c?.width,computedHeight:c?.height,aspect:c?.aspectRatio,selected:document.querySelector('#trozalGlobalPreviewRatio')?.value,contract:!!window.TROZAL_GLOBAL_RATIO_CONTRACT,status:document.querySelector('#trozalGlobalRatioStatus')?.textContent};});
     if(width===844&&height===390&&ratio==='1:1')console.log('OLLAMA_STAGE_RATIO_DIAGNOSTIC',JSON.stringify({box,stageState}));
+    if(width===915&&height===412&&ratio==='21:9'){const fit=await page.evaluate(()=>window.TROZAL_GLOBAL_RATIO_CONTRACT.fit(608,279,21/9,608));console.log('OLLAMA_WIDE_RATIO_DIAGNOSTIC',JSON.stringify({box,stageState,fit}));}
     assert.ok(box.x>=-1&&box.x+box.width<=width+2,'Main preview must fit editor width at '+width+'x'+height+' '+ratio+' '+JSON.stringify(box));
     assert.ok(Math.abs(box.width/box.height-expected[ratio])<Math.max(.025,expected[ratio]*.025),
       'Main preview ratio must be preserved at '+width+'x'+height+' '+ratio+' '+JSON.stringify(box));
