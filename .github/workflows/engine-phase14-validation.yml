@@ -1,0 +1,19 @@
+name: Engine Phase 14 GPU Lifecycle Validation
+on:
+  pull_request:
+    paths:
+      - 'canvas-3d-engine-phase14-gpu-lifecycle.js'
+      - 'tests/engine-phase14-gpu-lifecycle.test.cjs'
+      - '.github/workflows/engine-phase14-validation.yml'
+      - 'index.html'
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check canvas-3d-engine-phase14-gpu-lifecycle.js
+      - run: node --test tests/engine-phase14-gpu-lifecycle.test.cjs
+      - run: node --test tests/engine-phase13-runtime-parity.test.cjs tests/engine-phase12-renderer-gpu.test.cjs
