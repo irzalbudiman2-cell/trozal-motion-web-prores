@@ -1,0 +1,24 @@
+name: TC3D Stage 15 Skeleton Interchange
+on:
+  pull_request:
+    paths:
+      - 'tc3d-stage15-skeleton-interchange.js'
+      - 'tests/tc3d-stage15-skeleton-interchange.test.cjs'
+      - '.github/workflows/tc3d-stage15-skeleton-interchange.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tc3d-stage15-skeleton-interchange.js'
+      - 'tests/tc3d-stage15-skeleton-interchange.test.cjs'
+      - '.github/workflows/tc3d-stage15-skeleton-interchange.yml'
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --check tc3d-stage15-skeleton-interchange.js
+      - run: node --test tests/tc3d-stage15-skeleton-interchange.test.cjs
