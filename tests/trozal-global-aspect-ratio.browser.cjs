@@ -29,7 +29,7 @@ function intersects(a,b){return a&&b&&a.left<b.right-1&&a.right>b.left+1&&a.top<
     const docHeight=await page.evaluate(()=>document.documentElement.scrollHeight);
     assert.ok(box.x>=-1&&box.x+box.width<=width+2&&box.y>=-1&&box.y+box.height<=docHeight+2,
       'Main preview must fit its scrollable workspace at '+width+'x'+height+' '+ratio+' '+JSON.stringify({box,docHeight}));
-    assert.ok(Math.abs(box.width/box.height-expected[ratio])<Math.max(.025,expected[ratio]*.025),
+    const stageState=await page.evaluate(()=>{const e=document.querySelector('#stage'),c=e&&getComputedStyle(e);return{inlineWidth:e?.style.width,inlineHeight:e?.style.height,computedWidth:c?.width,computedHeight:c?.height,aspect:c?.aspectRatio,selected:document.querySelector('#trozalGlobalPreviewRatio')?.value,contract:!!window.TROZAL_GLOBAL_RATIO_CONTRACT,status:document.querySelector('#trozalGlobalRatioStatus')?.textContent};});\n    if(width===844&&height===390&&ratio==='1:1')console.log('OLLAMA_STAGE_RATIO_DIAGNOSTIC',JSON.stringify({box,stageState}));\n    assert.ok(Math.abs(box.width/box.height-expected[ratio])<Math.max(.025,expected[ratio]*.025),
       'Main preview ratio must be preserved at '+width+'x'+height+' '+ratio+' '+JSON.stringify(box));
     stageChecks++;
    }
