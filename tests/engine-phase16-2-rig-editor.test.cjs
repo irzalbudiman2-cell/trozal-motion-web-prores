@@ -1,4 +1,4 @@
-const test=require('node:test');const assert=require('node:assert/strict');const core=require('../canvas-3d-engine-phase16-skeletal-rig.js');const api=require('../canvas-3d-engine-phase16-2-rig-editor.js');
+const test=require('node:test');const assert=require('node:assert/strict');require('../canvas-3d-engine-phase16-1-gpu-skinning.js');const core=require('../canvas-3d-engine-phase16-skeletal-rig.js');const api=require('../canvas-3d-engine-phase16-2-rig-editor.js');
 const make=()=>core.createRig([{id:'root'},{id:'arm',parentId:'root',translation:[0,1,0]},{id:'hand',parentId:'arm',translation:[0,1,0]}]);
 test('selects, adds, renames and removes bones while preserving hierarchy',()=>{const e=api.createEditor(make());e.addBone({id:'finger',parentId:'hand'});e.rename('finger','index-finger');assert.equal(e.getState().selectedBoneId,'index-finger');e.removeBone('index-finger');assert.equal(e.getState().boneCount,3);});
 test('rejects cyclic reparenting and removal of a parent with children',()=>{const e=api.createEditor(make());assert.throws(()=>e.reparent('root','hand'));assert.throws(()=>e.removeBone('arm'));});
