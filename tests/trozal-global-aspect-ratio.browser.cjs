@@ -52,6 +52,7 @@ function intersects(a,b){return a&&b&&a.left<b.right-1&&a.right>b.left+1&&a.top<
       const rect=id=>{const e=document.getElementById(id),r=e?.getBoundingClientRect();return r?{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}:null;};
       return{viewport:rect('trozal3DViewport'),header:rect('trozal3DHeader'),timeline:rect('trozal3DTimeline'),left:rect('trozal3DLeft'),right:rect('trozal3DRight')};
     });
+    if(width===390&&height===844&&ratio==='1:1'){const detail=await page.evaluate(()=>{const rect=id=>{const e=document.getElementById(id),r=e?.getBoundingClientRect();return r?{x:r.x,right:r.right,width:r.width,top:r.top,bottom:r.bottom}:null;};return{window:{width:innerWidth,height:innerHeight},app:rect('trozalCanvas3DApp'),main:rect('trozal3DMain'),viewport:rect('trozal3DViewport'),header:rect('trozal3DHeader'),timeline:rect('trozal3DTimeline'),ratio:document.querySelector('#trozalGlobalPreviewRatio')?.value};});console.log('OLLAMA_CANVAS_MOBILE_DIAGNOSTIC',JSON.stringify({layout,detail}));}
     const box=layout.viewport;
     assert.ok(box&&box.width>0&&box.height>0,'Canvas 3D preview must be visible at '+width+'x'+height+' '+ratio);
     assert.ok(box.left>=-1&&box.right<=width+2,'Canvas 3D preview must stay inside viewport width at '+width+'x'+height+' '+ratio+' '+JSON.stringify(box));
