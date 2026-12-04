@@ -4,10 +4,10 @@
 if(window.__TROZAL_EXPORT_STUDIO__)return;window.__TROZAL_EXPORT_STUDIO__=true;
 const $=id=>document.getElementById(id),sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const STYLE='margin-bottom:10px;border:1px solid #c58a3b;background:linear-gradient(150deg,#39250f,#171b2a);box-shadow:inset 0 0 0 1px #f3b45a22';
-let session=null,ffmpeg=null,ffmpegLoading=null;
+let session=null,ffmpeg=null,ffmpegLoading=null,renderStartedAt=0;
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 function status(message){const el=$('trozal3DExportStatus');if(el)el.textContent=message;}
-function progress(done,total){const bar=$('trozal3DExportProgress');if(bar)bar.value=total?done/total*100:0;const label=$('trozal3DExportProgressText');if(label)label.textContent=total?Math.round(done/total*100)+'% · '+done+'/'+total:'0%';}
+function progress(done,total){const bar=$('trozal3DExportProgress');if(bar)bar.value=total?done/total*100:0;const label=$('trozal3DExportProgressText');if(label){const elapsed=renderStartedAt?Math.max(.001,(performance.now()-renderStartedAt)/1000):0,rate=elapsed?done/elapsed:0,eta=rate>0?(total-done)/rate:0,clock=seconds=>{const n=Math.max(0,Math.ceil(seconds));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');};label.textContent=total?Math.round(done/total*100)+'% · '+done+'/'+total+' · '+rate.toFixed(1)+' fps · ETA '+clock(eta):'0%';}}
 function panelMarkup(){return '<section id="trozal3DExportStudio" class="trozal3d-panel wide" style="'+STYLE+'"><h3 style="color:#ffd18a">ENGINE 16.12 · CANVAS 3D EXPORT STUDIO</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:7px"><label>Format<select id="trozal3DExportFormat"><option value="mp4">MP4 · H.264</option><option value="prores4444">ProRes 4444 · Alpha</option><option value="pngseq">PNG Sequence · ZIP</option></select></label><label>Resolution<select id="trozal3DExportResolution"><option value="1280x720">720p</option><option value="1920x1080" selected>1080p</option><option value="2560x1440">1440p</option><option value="3840x2160">4K UHD</option><option value="custom">Custom</option></select></label><label>Width<input id="trozal3DExportWidth" type="number" min="16" max="8192" value="1920"></label><label>Height<input id="trozal3DExportHeight" type="number" min="16" max="8192" value="1080"></label><label>FPS<select id="trozal3DExportFps"><option>24</option><option selected>30</option><option>60</option></select></label><label>Bitrate MP4<select id="trozal3DExportBitrate"><option value="5000000">5 Mbps</option><option value="8000000" selected>8 Mbps</option><option value="16000000">16 Mbps</option><option value="32000000">32 Mbps</option></select></label><label>Start Frame<input id="trozal3DExportStart" type="number" min="0" value="0"></label><label>End Frame<input id="trozal3DExportEnd" type="number" min="0" value="239"></label></div><label style="display:flex;grid-template-columns:auto 1fr;align-items:center;gap:7px"><input id="trozal3DExportAlpha" type="checkbox" style="width:auto"> Transparent background (ProRes / PNG alpha)</label><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><button id="trozal3DExportStartBtn" class="primary" type="button" style="background:linear-gradient(135deg,#e9a744,#ffe0a3);border-color:#ffcf80;color:#281706;font-weight:900">Export Video / Frames</button><button id="trozal3DExportPause" type="button" disabled>Pause</button><button id="trozal3DExportCancel" type="button" disabled>Cancel</button></div><progress id="trozal3DExportProgress" max="100" value="0" style="width:100%;height:9px;accent-color:#f2b653"></progress><div id="trozal3DExportProgressText" style="font-size:10px;color:#f7d49b">0%</div><div id="trozal3DExportStatus" role="status" style="font-size:10px;color:#f4d6aa;margin-top:6px">Siap · render memakai timeline dan kamera aktif Canvas 3D.</div></section>';}
 function tc3dMarkup(){return '<section id="trozal3DTC3DStage17Panel" class="trozal3d-panel wide" style="margin-bottom:10px;border:1px solid #9878e8;background:linear-gradient(150deg,#251a48,#111c31)"><h3 style="color:#cbb8ff">TC3D STAGE 17 · EXPORT MANIFEST</h3><p style="color:#b9aedb;font-size:10px;margin:0 0 8px">Kontrak frame, kamera, scene, resolusi, FPS, codec dan alpha untuk interoperabilitas render.</p><button id="trozal3DTC3DStage17Export" type="button">Export TC3D Export Manifest</button><span id="trozal3DTC3DStage17Status" role="status" style="display:block;color:#cbb8ff;font-size:10px;margin-top:7px">Manifest 1.7.0 · menunggu scene</span></section>';}
 function mount(){
@@ -40,9 +40,9 @@ async function exportManifest(){
 }
 async function runExport(){
  if(session)return;
- let config,plan,runtime;
- try{config=readConfig();plan=window.TROZAL_ENGINE_PHASE16_12.createExportPlan(config);runtime=window.TROZAL_CANVAS_3D;if(!runtime?.renderFrame)throw Error('Renderer belum menyediakan frame capture');if(config.format!=='pngseq')await loadFFmpeg();}catch(error){status('Preflight gagal: '+error.message);return;}
- session=window.TROZAL_ENGINE_PHASE16_12.createSession();const active=session;
+ let config,plan,runtime,originalRenderer=null;
+ try{config=readConfig();plan=window.TROZAL_ENGINE_PHASE16_12.createExportPlan(config);runtime=window.TROZAL_CANVAS_3D;originalRenderer=runtime?.status?.renderer||null;if(!runtime?.renderFrame)throw Error('Renderer belum menyediakan frame capture');if(config.format!=='pngseq')await loadFFmpeg();}catch(error){status('Preflight gagal: '+error.message);return;}
+ session=window.TROZAL_ENGINE_PHASE16_12.createSession();const active=session;renderStartedAt=performance.now();
  const buttons=['trozal3DExportStartBtn','trozal3DExportPause','trozal3DExportCancel'];buttons.forEach(id=>$(id).disabled=id==='trozal3DExportStartBtn'?true:false);$('trozal3DExportPause').disabled=false;$('trozal3DExportCancel').disabled=false;progress(0,plan.frames.length);
  let zip=null,files=[],mounted=false;
  try{
@@ -69,6 +69,7 @@ async function runExport(){
  }catch(error){status(active.cancelled?'Export dibatalkan.':'Export gagal: '+error.message);}
  finally{
   if(ffmpeg&&mounted){try{await ffmpeg.unmount('/trozal_export');}catch(_){}}files=[];
+  if(originalRenderer&&runtime?.setRenderer&&runtime.status?.renderer!==originalRenderer){try{await runtime.setRenderer(originalRenderer);}catch(_){}}
   session=null;$('trozal3DExportStartBtn').disabled=false;$('trozal3DExportPause').disabled=true;$('trozal3DExportCancel').disabled=true;$('trozal3DExportPause').textContent='Pause';
   if(ffmpeg?.__trozalUrls){ffmpeg.__trozalUrls.forEach(url=>URL.revokeObjectURL(url));ffmpeg.__trozalUrls=[];}
  }
