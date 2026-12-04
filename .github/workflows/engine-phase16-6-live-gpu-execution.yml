@@ -1,0 +1,20 @@
+name: Engine Phase 16.6 Live GPU Execution Validation
+on:
+  pull_request:
+    paths: ['canvas-3d-engine-phase16-6-live-gpu-execution.js','tests/engine-phase16-6-live-gpu-execution.test.cjs','.github/workflows/engine-phase16-6-live-gpu-execution.yml']
+  push:
+    branches: [main]
+    paths: ['canvas-3d-engine-phase16-6-live-gpu-execution.js','tests/engine-phase16-6-live-gpu-execution.test.cjs','.github/workflows/engine-phase16-6-live-gpu-execution.yml']
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --check canvas-3d-engine-phase16-6-live-gpu-execution.js
+      - run: node --test tests/engine-phase16-6-live-gpu-execution.test.cjs
+      - run: node --test tests/engine-phase16-5-renderer-bridge.test.cjs
+      - run: node --test tests/engine-phase16-4-tc3d-animation.test.cjs
