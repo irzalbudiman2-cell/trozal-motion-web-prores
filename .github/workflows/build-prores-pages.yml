@@ -155,6 +155,9 @@ on:
       - 'canvas-3d-engine-phase16-7-studio-integration.js'
       - 'canvas-3d-engine-phase16-8-rig-workspace.js'
       - 'canvas-3d-engine-phase16-9-skeletal-animation.js'
+      - 'canvas-3d-engine-phase16-10-foot-contact-ik.js'
+      - 'tests/engine-phase16-10-foot-contact-ik.test.cjs'
+      - '.github/workflows/engine-phase16-10-foot-contact-ik.yml'
       - 'tests/engine-phase16-9-skeletal-animation.test.cjs'
       - '.github/workflows/engine-phase16-9-skeletal-animation.yml'
       - 'tests/engine-phase16-8-rig-workspace.test.cjs'
@@ -285,6 +288,7 @@ jobs:
           cp canvas-3d-engine-phase16-7-studio-integration.js site/canvas-3d-engine-phase16-7-studio-integration.js
           cp canvas-3d-engine-phase16-8-rig-workspace.js site/canvas-3d-engine-phase16-8-rig-workspace.js
           cp canvas-3d-engine-phase16-9-skeletal-animation.js site/canvas-3d-engine-phase16-9-skeletal-animation.js
+          cp canvas-3d-engine-phase16-10-foot-contact-ik.js site/canvas-3d-engine-phase16-10-foot-contact-ik.js
           cp tc3d-stage12-hierarchy-runtime.js site/tc3d-stage12-hierarchy-runtime.js
           cp tc3d-stage13-visual-hierarchy.js site/tc3d-stage13-visual-hierarchy.js
           cp tc3d-stage15-skeleton-interchange.js site/tc3d-stage15-skeleton-interchange.js
@@ -733,10 +737,14 @@ jobs:
           node --check tests/engine-phase16-8-rig-workspace.test.cjs
           node --test tests/engine-phase16-8-rig-workspace.test.cjs
           node --check site/canvas-3d-engine-phase16-9-skeletal-animation.js
+          node --check site/canvas-3d-engine-phase16-10-foot-contact-ik.js
           node --check tests/engine-phase16-9-skeletal-animation.test.cjs
           node --test tests/engine-phase16-9-skeletal-animation.test.cjs
+          node tests/engine-phase16-10-foot-contact-ik.test.cjs
           grep -q 'canvas-3d-engine-phase16-9-skeletal-animation.js' site/index.html
           test -s site/canvas-3d-engine-phase16-9-skeletal-animation.js
+          grep -q 'canvas-3d-engine-phase16-10-foot-contact-ik.js' site/index.html
+          test -s site/canvas-3d-engine-phase16-10-foot-contact-ik.js
           grep -q 'canvas-3d-engine-phase16-8-rig-workspace.js' site/index.html
           test -s site/canvas-3d-engine-phase16-8-rig-workspace.js
           grep -q 'canvas-3d-engine-phase16-7-studio-integration.js' site/index.html

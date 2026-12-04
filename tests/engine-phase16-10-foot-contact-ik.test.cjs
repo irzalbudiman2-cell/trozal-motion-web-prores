@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict');
+const rig=require('../canvas-3d-engine-phase16-skeletal-rig.js');
+global.TROZAL_ENGINE_PHASE16=rig;
+const api=require('../canvas-3d-engine-phase16-10-foot-contact-ik.js');
+const solved=api.solveFootChain({root:[0,1,0],target:[.2,0,0],upperLength:.55,lowerLength:.55});
+assert.equal(solved.side,'left');assert.ok(Math.abs(solved.upperLength-.55)<1e-6);assert.ok(Math.abs(solved.lowerLength-.55)<1e-6);
+const far=api.solveFootChain({root:[0,1,0],target:[8,0,0],upperLength:.5,lowerLength:.5});assert.equal(far.reachClamped,true);
+assert.throws(()=>api.solveFootChain({upperLength:0}),/greater than zero/);
+assert.throws(()=>api.solveFootChain({root:[0,NaN,0]}),/finite/);
+const c=api.createFootContactController({groundHeight:0});c.plant('left',[.1,2,.2]);assert.deepEqual(c.getState().left,[.1,0,.2]);assert.equal(c.solve('left',{root:[0,1,0],upperLength:.5,lowerLength:.5}).contact,true);c.release('left');assert.equal(c.getState().left,null);c.setEnabled(false);assert.throws(()=>c.solve('left'),/disabled/);c.reset();assert.equal(c.getState().enabled,true);
+console.log('Phase 16.10 foot contact IK: PASS');
