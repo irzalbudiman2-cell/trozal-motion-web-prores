@@ -23,7 +23,7 @@ function wire(){
  $('trozal3DExportFps').addEventListener('change',updateEndFrame);
  $('trozal3DExportStart').addEventListener('change',updateEndFrame);
  $('trozal3DExportStartBtn').addEventListener('click',runExport);
- $('trozal3DExportCancel').addEventListener('click',()=>{if(session)session.cancel();if(ffmpeg){try{ffmpeg.terminate();}catch(_){}}status('Export dibatalkan.');});
+ $('trozal3DExportCancel').addEventListener('click',()=>{if(session)session.cancel();if(ffmpeg){try{ffmpeg.terminate();}catch(_){}if(ffmpeg.__trozalUrls)ffmpeg.__trozalUrls.forEach(url=>URL.revokeObjectURL(url));}ffmpeg=null;ffmpegLoading=null;status('Export dibatalkan.');});
  $('trozal3DExportPause').addEventListener('click',()=>{if(!session)return;const b=$('trozal3DExportPause');if(session.paused){session.resume();b.textContent='Pause';status('Render dilanjutkan.');}else{session.pause();b.textContent='Resume';status('Render dijeda.');}});
  $('trozal3DTC3DStage17Export').addEventListener('click',exportManifest);
 }
@@ -65,7 +65,7 @@ async function runExport(){
    status('Encoding '+config.format.toUpperCase()+' · '+config.frameCount+' frames');const code=await ffmpeg.exec(args,600000);if(code!==0)throw Error('FFmpeg encode exit '+code);const output=await ffmpeg.readFile(config.format==='mp4'?'trozal-canvas3d.mp4':'trozal-canvas3d-prores.mov');const ext=config.format==='mp4'?'mp4':'mov',mime=config.format==='mp4'?'video/mp4':'video/quicktime';download(new Blob([output],{type:mime}),'TROZAL_CANVAS3D.'+ext);
   }
   status('Selesai · '+config.format.toUpperCase()+' · '+config.width+'×'+config.height+' · '+config.fps+' FPS · '+config.frameCount+' frames');
- }catch(error){status(error.message==='Export cancelled'?'Export dibatalkan.':'Export gagal: '+error.message);}
+ }catch(error){status(active.cancelled?'Export dibatalkan.':'Export gagal: '+error.message);}
  finally{
   if(ffmpeg){for(const frame of plan.frames){try{await ffmpeg.deleteFile('/trozal_export/'+frame.filename);}catch(_){}}}
   session=null;$('trozal3DExportStartBtn').disabled=false;$('trozal3DExportPause').disabled=true;$('trozal3DExportCancel').disabled=true;$('trozal3DExportPause').textContent='Pause';
