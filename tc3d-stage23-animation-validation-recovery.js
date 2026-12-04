@@ -10,8 +10,8 @@ function validateAnimationPackage(input={}){
  stats.bones=bones.length;stats.materials=materials.length;stats.tracks=tracks.length;
  const issue=(code,path,detail,severity='error')=>issues.push({code,path,detail,severity});
  const ids=new Set();for(let i=0;i<tracks.length;i++){const tr=tracks[i],id=String(tr.id??'track-'+i);if(ids.has(id))issue('duplicate-track-id','tracks['+i+'].id',id);ids.add(id);
-  if(tr.targetType==='bone'&&!boneIds.has(String(tr.target)))issue('missing-bone','tracks['+i+'].target',String(tr.target));
-  if(tr.targetType==='material'&&!materialIds.has(String(tr.target)))issue('missing-material','tracks['+i+'].target',String(tr.target));
+  if(tr.enabled!==false&&tr.targetType==='bone'&&!boneIds.has(String(tr.target)))issue('missing-bone','tracks['+i+'].target',String(tr.target));
+  if(tr.enabled!==false&&tr.targetType==='material'&&!materialIds.has(String(tr.target)))issue('missing-material','tracks['+i+'].target',String(tr.target));
   if(!['bone','material','transform','morph','camera','object'].includes(tr.targetType||'transform'))issue('unsupported-target-type','tracks['+i+'].targetType',String(tr.targetType));
   const keys=Array.isArray(tr.keyframes)?tr.keyframes:[];stats.keyframes+=keys.length;let previous=-Infinity;
   for(let k=0;k<keys.length;k++){const time=keys[k].time;if(!finite(time)||Number(time)<0)issue('invalid-keyframe-time','tracks['+i+'].keyframes['+k+'].time',String(time));else{if(Number(time)<previous)issue('unordered-keyframes','tracks['+i+'].keyframes['+k+'].time','Keyframes are not sorted by time');previous=Number(time);}
