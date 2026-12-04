@@ -1,0 +1,24 @@
+name: Engine Phase 16.7 Studio Integration Validation
+on:
+  pull_request:
+    paths:
+      - 'canvas-3d-engine-phase16-7-studio-integration.js'
+      - 'canvas-3d-studio.js'
+      - 'tests/engine-phase16-7-studio-integration.test.cjs'
+      - '.github/workflows/engine-phase16-7-studio-integration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate only Engine Phase 16.7 Studio integration
+        run: |
+          node --check canvas-3d-engine-phase16-7-studio-integration.js
+          node --check canvas-3d-studio.js
+          node --test tests/engine-phase16-7-studio-integration.test.cjs
