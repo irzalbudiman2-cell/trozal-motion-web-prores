@@ -1,0 +1,24 @@
+name: TC3D Stage 17 Export Manifest Validation
+on:
+  pull_request:
+    paths:
+      - 'tc3d-stage17-export-manifest.js'
+      - 'tests/tc3d-stage17-export-manifest.test.cjs'
+      - '.github/workflows/tc3d-stage17-export-manifest.yml'
+      - 'canvas-3d-export-studio.js'
+      - 'index.html'
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax checks
+        run: |
+          node --check tc3d-stage17-export-manifest.js
+          node --check canvas-3d-export-studio.js
+      - name: Focused TC3D export manifest tests
+        run: node --test tests/tc3d-stage17-export-manifest.test.cjs
