@@ -59,7 +59,7 @@ async function runExport(){
   const manifest=window.TROZAL_TC3D_STAGE17.createManifest(runtime.getProject(),config);
   if(zip){zip.file('trozal-export-manifest.json',JSON.stringify(manifest,null,2));const blob=await zip.generateAsync({type:'blob',compression:'STORE'});download(blob,'TROZAL_CANVAS3D_PNG_Sequence.zip');}
   else{
-   const mountedResult=await ffmpeg.mount('WORKERFS',{files},'/trozal_export');if(!mountedResult)throw Error('FFmpeg WORKERFS frame mount failed');mounted=true;
+   await ffmpeg.createDir('/trozal_export').catch(()=>{});const mountedResult=await ffmpeg.mount('WORKERFS',{files},'/trozal_export');if(!mountedResult)throw Error('FFmpeg WORKERFS frame mount failed');mounted=true;
    const args=['-hide_banner','-y','-framerate',String(config.fps),'-start_number','0','-i','/trozal_export/frame_%06d.png','-frames:v',String(config.frameCount),'-r',String(config.fps),'-an'];
    if(config.format==='mp4')args.push('-c:v','libx264','-preset',config.preset,'-pix_fmt','yuv420p','-b:v',String(config.bitrate),'-maxrate',String(Math.round(config.bitrate*1.1)),'-bufsize',String(config.bitrate*2),'-movflags','+faststart','trozal-canvas3d.mp4');
    else args.push('-c:v','prores_ks','-profile:v','4','-pix_fmt',config.alpha?'yuva444p10le':'yuv444p10le','-alpha_bits',config.alpha?'16':'0','-vendor','apl0','trozal-canvas3d-prores.mov');
