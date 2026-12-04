@@ -44,21 +44,22 @@ async function runExport(){
  try{config=readConfig();plan=window.TROZAL_ENGINE_PHASE16_12.createExportPlan(config);runtime=window.TROZAL_CANVAS_3D;if(!runtime?.renderFrame)throw Error('Renderer belum menyediakan frame capture');if(config.format!=='pngseq')await loadFFmpeg();}catch(error){status('Preflight gagal: '+error.message);return;}
  session=window.TROZAL_ENGINE_PHASE16_12.createSession();const active=session;
  const buttons=['trozal3DExportStartBtn','trozal3DExportPause','trozal3DExportCancel'];buttons.forEach(id=>$(id).disabled=id==='trozal3DExportStartBtn'?true:false);$('trozal3DExportPause').disabled=false;$('trozal3DExportCancel').disabled=false;progress(0,plan.frames.length);
- let zip=null,files=[];
+ let zip=null,files=[],mounted=false;
  try{
   if(config.format==='pngseq'){const JSZip=await loadJSZip();zip=new JSZip();}
-  else{await ffmpeg.createDir('/trozal_export').catch(()=>{});}
+  else{files=[];}
   for(let i=0;i<plan.frames.length;i++){
    await active.checkpoint();const frame=plan.frames[i],blob=await runtime.renderFrame(frame.time,config.width,config.height,{alpha:config.alpha});
    if(!(blob instanceof Blob)||blob.size<32)throw Error('Frame '+frame.sourceFrame+' gagal dirender');
    if(zip)zip.file(frame.filename,blob);
-   else{const bytes=new Uint8Array(await blob.arrayBuffer());await ffmpeg.writeFile('/trozal_export/'+frame.filename,bytes);}
+   else{files.push(new File([blob],frame.filename,{type:'image/png'}));}
    progress(i+1,plan.frames.length);status('Rendering frame '+(i+1)+'/'+plan.frames.length+' · '+frame.time.toFixed(2)+'s');await sleep(0);
   }
   await active.checkpoint();
   const manifest=window.TROZAL_TC3D_STAGE17.createManifest(runtime.getProject(),config);
   if(zip){zip.file('trozal-export-manifest.json',JSON.stringify(manifest,null,2));const blob=await zip.generateAsync({type:'blob',compression:'STORE'});download(blob,'TROZAL_CANVAS3D_PNG_Sequence.zip');}
   else{
+   const mountedResult=await ffmpeg.mount('WORKERFS',{files},'/trozal_export');if(!mountedResult)throw Error('FFmpeg WORKERFS frame mount failed');mounted=true;
    const args=['-hide_banner','-y','-framerate',String(config.fps),'-start_number','0','-i','/trozal_export/frame_%06d.png','-frames:v',String(config.frameCount),'-r',String(config.fps),'-an'];
    if(config.format==='mp4')args.push('-c:v','libx264','-preset',config.preset,'-pix_fmt','yuv420p','-b:v',String(config.bitrate),'-maxrate',String(Math.round(config.bitrate*1.1)),'-bufsize',String(config.bitrate*2),'-movflags','+faststart','trozal-canvas3d.mp4');
    else args.push('-c:v','prores_ks','-profile:v','4','-pix_fmt',config.alpha?'yuva444p10le':'yuv444p10le','-alpha_bits',config.alpha?'16':'0','-vendor','apl0','trozal-canvas3d-prores.mov');
@@ -67,7 +68,7 @@ async function runExport(){
   status('Selesai · '+config.format.toUpperCase()+' · '+config.width+'×'+config.height+' · '+config.fps+' FPS · '+config.frameCount+' frames');
  }catch(error){status(active.cancelled?'Export dibatalkan.':'Export gagal: '+error.message);}
  finally{
-  if(ffmpeg){for(const frame of plan.frames){try{await ffmpeg.deleteFile('/trozal_export/'+frame.filename);}catch(_){}}}
+  if(ffmpeg&&mounted){try{await ffmpeg.unmount('/trozal_export');}catch(_){}}files=[];
   session=null;$('trozal3DExportStartBtn').disabled=false;$('trozal3DExportPause').disabled=true;$('trozal3DExportCancel').disabled=true;$('trozal3DExportPause').textContent='Pause';
   if(ffmpeg?.__trozalUrls){ffmpeg.__trozalUrls.forEach(url=>URL.revokeObjectURL(url));ffmpeg.__trozalUrls=[];}
  }
