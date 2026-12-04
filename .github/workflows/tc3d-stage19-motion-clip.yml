@@ -1,0 +1,22 @@
+name: TC3D Stage 19 Motion Clip Validation
+on:
+  push:
+    paths:
+      - 'tc3d-stage19-motion-clip.js'
+      - 'tests/tc3d-stage19-motion-clip.test.cjs'
+      - '.github/workflows/tc3d-stage19-motion-clip.yml'
+  pull_request:
+    paths:
+      - 'tc3d-stage19-motion-clip.js'
+      - 'tests/tc3d-stage19-motion-clip.test.cjs'
+      - '.github/workflows/tc3d-stage19-motion-clip.yml'
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --check tc3d-stage19-motion-clip.js
+      - run: node --test tests/tc3d-stage19-motion-clip.test.cjs

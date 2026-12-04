@@ -1,0 +1,22 @@
+name: Engine Phase 16.13 Locomotion Retarget Validation
+on:
+  push:
+    paths:
+      - 'canvas-3d-engine-phase16-13-locomotion-retarget.js'
+      - 'tests/engine-phase16-13-locomotion-retarget.test.cjs'
+      - '.github/workflows/engine-phase16-13-locomotion-retarget.yml'
+  pull_request:
+    paths:
+      - 'canvas-3d-engine-phase16-13-locomotion-retarget.js'
+      - 'tests/engine-phase16-13-locomotion-retarget.test.cjs'
+      - '.github/workflows/engine-phase16-13-locomotion-retarget.yml'
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --check canvas-3d-engine-phase16-13-locomotion-retarget.js
+      - run: node --test tests/engine-phase16-13-locomotion-retarget.test.cjs
