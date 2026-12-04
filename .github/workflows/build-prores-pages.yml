@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'canvas-3d-engine-phase16-14-motion-blending.js'
+      - 'tc3d-stage20-physics-simulation-interchange.js'
+      - 'tests/engine-phase16-14-motion-blending.test.cjs'
+      - 'tests/tc3d-stage20-physics-simulation-interchange.test.cjs'
+      - '.github/workflows/engine-phase16-14-motion-blending.yml'
+      - '.github/workflows/tc3d-stage20-physics-simulation-interchange.yml'
       - 'canvas-3d-engine-phase16-14-full-body-dynamics.js'
       - 'tc3d-stage20-full-scene-interchange.js'
       - 'tests/engine-phase16-14-full-body-dynamics.test.cjs'
@@ -248,6 +254,8 @@ jobs:
           cp tc3d-stage17-export-manifest.js site/tc3d-stage17-export-manifest.js
           cp canvas-3d-engine-phase16-13-locomotion-retarget.js site/canvas-3d-engine-phase16-13-locomotion-retarget.js
           cp tc3d-stage19-motion-clip.js site/tc3d-stage19-motion-clip.js
+          cp canvas-3d-engine-phase16-14-motion-blending.js site/canvas-3d-engine-phase16-14-motion-blending.js
+          cp tc3d-stage20-physics-simulation-interchange.js site/tc3d-stage20-physics-simulation-interchange.js
           cp canvas-3d-tc3d.js site/canvas-3d-tc3d.js
           cp canvas-3d-tc3d-panel.js site/canvas-3d-tc3d-panel.js
           cp html-to-tc3d.js site/html-to-tc3d.js
@@ -532,6 +540,16 @@ jobs:
           grep -q 'tc3d-stage19-motion-clip.js' site/index.html
           test -s site/canvas-3d-engine-phase16-13-locomotion-retarget.js
           test -s site/tc3d-stage19-motion-clip.js
+          node --check canvas-3d-engine-phase16-14-motion-blending.js
+          node --test tests/engine-phase16-14-motion-blending.test.cjs
+          node --check tc3d-stage20-physics-simulation-interchange.js
+          node --test tests/tc3d-stage20-physics-simulation-interchange.test.cjs
+          node --check site/canvas-3d-engine-phase16-14-motion-blending.js
+          node --check site/tc3d-stage20-physics-simulation-interchange.js
+          grep -q 'canvas-3d-engine-phase16-14-motion-blending.js' site/index.html
+          grep -q 'tc3d-stage20-physics-simulation-interchange.js' site/index.html
+          test -s site/canvas-3d-engine-phase16-14-motion-blending.js
+          test -s site/tc3d-stage20-physics-simulation-interchange.js
           grep -q -- '--enable-encoder=prores_ks' /tmp/ffmpeg-wasm/Dockerfile
           test -s site/index.html
           test -s site/js/ollama-universal-object-rig.js
