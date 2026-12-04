@@ -1,0 +1,22 @@
+name: TC3D Stage 20 Full Scene Interchange Validation
+on:
+  push:
+    paths:
+      - 'tc3d-stage20-full-scene-interchange.js'
+      - 'tests/tc3d-stage20-full-scene-interchange.test.cjs'
+      - '.github/workflows/tc3d-stage20-full-scene-interchange.yml'
+  pull_request:
+    paths:
+      - 'tc3d-stage20-full-scene-interchange.js'
+      - 'tests/tc3d-stage20-full-scene-interchange.test.cjs'
+      - '.github/workflows/tc3d-stage20-full-scene-interchange.yml'
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --check tc3d-stage20-full-scene-interchange.js
+      - run: node --test tests/tc3d-stage20-full-scene-interchange.test.cjs

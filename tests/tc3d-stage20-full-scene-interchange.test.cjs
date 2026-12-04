@@ -1,0 +1,7 @@
+const test=require('node:test');const assert=require('node:assert/strict');const api=require('../tc3d-stage20-full-scene-interchange.js');
+const sample=()=>api.createScenePackage({name:'test',duration:2,actors:[{id:'hero',clipIds:['walk']}],clips:[{id:'walk'}],tracks:{hero:[{time:0,transform:{position:[0,0,0]}},{time:2,transform:{position:[2,0,0]}}]},constraints:[{id:'link',actorA:'hero'}],cameras:[{id:'cam'}],lights:[{id:'key'}],assets:[{id:'mesh'}],markers:[{id:'start',time:0}]});
+test('creates and validates complete scene interchange package',()=>{const p=sample();assert.equal(p.version,'2.0.0');assert.equal(api.validateScenePackage(p).valid,true);});
+test('serializes and imports without data loss',()=>{const p=sample(),q=api.importScene(api.serializeScene(p));assert.deepEqual(q,p);});
+test('samples animated actor transform deterministically',()=>{const r=api.sampleScene(sample(),1);assert.deepEqual(r.actors.hero.position,[1,0,0]);assert.equal(r.frame,30);});
+test('rejects broken clip references and duplicate ids',()=>{const p=sample();p.actors[0].clipIds=['missing'];p.cameras.push({id:'cam'});const r=api.validateScenePackage(p);assert.equal(r.valid,false);assert.ok(r.errors.some(x=>x.includes('missing clip')));assert.ok(r.errors.some(x=>x.includes('Duplicate camera')));});
+test('rejects keys outside scene duration',()=>{const p=sample();p.tracks.hero.push({time:3,transform:{position:[3,0,0]}});assert.equal(api.validateScenePackage(p).valid,false);});
