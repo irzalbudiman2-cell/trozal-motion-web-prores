@@ -1,0 +1,21 @@
+name: Engine Phase 16.12 Gait Stabilization Validation
+on:
+  pull_request:
+    paths:
+      - 'canvas-3d-engine-phase16-12-gait-stabilization.js'
+      - 'tests/engine-phase16-12-gait-stabilization.test.cjs'
+      - '.github/workflows/engine-phase16-12-gait-stabilization.yml'
+      - 'index.html'
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax check
+        run: node --check canvas-3d-engine-phase16-12-gait-stabilization.js
+      - name: Focused gait stabilization tests
+        run: node --test tests/engine-phase16-12-gait-stabilization.test.cjs
