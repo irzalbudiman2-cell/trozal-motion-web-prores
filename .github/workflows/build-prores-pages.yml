@@ -256,6 +256,8 @@ jobs:
           cp tc3d-stage19-motion-clip.js site/tc3d-stage19-motion-clip.js
           cp canvas-3d-engine-phase16-14-motion-blending.js site/canvas-3d-engine-phase16-14-motion-blending.js
           cp tc3d-stage20-physics-simulation-interchange.js site/tc3d-stage20-physics-simulation-interchange.js
+          cp canvas-3d-engine-phase16-15-animation-controller.js site/canvas-3d-engine-phase16-15-animation-controller.js
+          cp tc3d-stage21-renderer-interchange.js site/tc3d-stage21-renderer-interchange.js
           cp canvas-3d-tc3d.js site/canvas-3d-tc3d.js
           cp canvas-3d-tc3d-panel.js site/canvas-3d-tc3d-panel.js
           cp html-to-tc3d.js site/html-to-tc3d.js
@@ -550,6 +552,16 @@ jobs:
           grep -q 'tc3d-stage20-physics-simulation-interchange.js' site/index.html
           test -s site/canvas-3d-engine-phase16-14-motion-blending.js
           test -s site/tc3d-stage20-physics-simulation-interchange.js
+          node --check canvas-3d-engine-phase16-15-animation-controller.js
+          node --test tests/engine-phase16-15-animation-controller.test.cjs
+          node --check tc3d-stage21-renderer-interchange.js
+          node --test tests/tc3d-stage21-renderer-interchange.test.cjs
+          node --check site/canvas-3d-engine-phase16-15-animation-controller.js
+          node --check site/tc3d-stage21-renderer-interchange.js
+          grep -q 'canvas-3d-engine-phase16-15-animation-controller.js' site/index.html
+          grep -q 'tc3d-stage21-renderer-interchange.js' site/index.html
+          test -s site/canvas-3d-engine-phase16-15-animation-controller.js
+          test -s site/tc3d-stage21-renderer-interchange.js
           grep -q -- '--enable-encoder=prores_ks' /tmp/ffmpeg-wasm/Dockerfile
           test -s site/index.html
           test -s site/js/ollama-universal-object-rig.js

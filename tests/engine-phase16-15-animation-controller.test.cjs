@@ -1,0 +1,4 @@
+const test=require('node:test');const assert=require('node:assert/strict');const E=require('../canvas-3d-engine-phase16-15-animation-controller.js');
+test('validates state graph and rejects broken references',()=>{assert.equal(E.validateGraph({states:[{id:'idle'}],transitions:[]}).valid,true);assert.equal(E.validateGraph({states:[{id:'idle'}],transitions:[{from:'idle',to:'missing'}]}).valid,false);});
+test('controller transitions from parameter and records state',()=>{const c=E.createController({initialState:'idle',states:[{id:'idle'},{id:'walk',clip:'walk'}],transitions:[{from:'idle',to:'walk',condition:'move'}]});c.setParameter('move',true);assert.equal(c.update(.016).state,'walk');assert.equal(c.snapshot().history.length,1);});
+test('procedural signals are deterministic',()=>{assert.equal(E.evaluateProcedural({type:'parameter',parameter:'speed',amplitude:2},0,{speed:3}),6);assert.equal(E.evaluateProcedural({type:'constant',value:4},1),4);});
