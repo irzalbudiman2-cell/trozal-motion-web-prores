@@ -17,7 +17,7 @@ function createMotionReconstructor(options={}){
  const confidenceThreshold=clamp(options.confidenceThreshold??.25),smoothing=clamp(options.smoothing??.35),fps=Math.max(1,Math.min(240,Math.round(options.fps??30)));
  function reconstruct(inputFrames,mapping={},config={}){
   if(!Array.isArray(inputFrames)||!inputFrames.length)throw Error('frames must be a non-empty array');
-  const frames=inputFrames.map(normalizeFrame).sort((a,b)=>a.timestamp-b.timestamp);
+  const frames=inputFrames.map(normalizeFrame).sort((a,b)=>a.timestamp-b.timestamp);\n  const outputFps=Number(config.fps??fps);if(!Number.isFinite(outputFps)||outputFps<1||outputFps>240)throw Error('fps must be between 1 and 240');
   for(let i=0;i<frames.length;i++){if(!finite(frames[i].timestamp)||frames[i].timestamp<0)throw Error('invalid frame timestamp');if(i&&frames[i].timestamp===frames[i-1].timestamp)throw Error('duplicate frame timestamp');}
   const boneMap=Object.keys(mapping).length?mapping:{hipCenter:'pelvis',leftShoulder:'leftUpperArm',rightShoulder:'rightUpperArm',leftElbow:'leftForearm',rightElbow:'rightForearm',leftWrist:'leftHand',rightWrist:'rightHand',leftKnee:'leftLowerLeg',rightKnee:'rightLowerLeg',leftAnkle:'leftFoot',rightAnkle:'rightFoot',nose:'head'};
   const rootKey=config.rootLandmark||'hipCenter',scale=finite(config.scale)?Number(config.scale):1,previous={};
@@ -30,12 +30,12 @@ function createMotionReconstructor(options={}){
     if(!p||p.confidence<confidenceThreshold){diagnostics.lowConfidence++;if(previous[landmark])p=previous[landmark];else{diagnostics.missingLandmarks++;continue;}}
     else{diagnostics.acceptedLandmarks++;const prior=previous[landmark];if(prior)p={x:prior.x*(1-smoothing)+p.x*smoothing,y:prior.y*(1-smoothing)+p.y*smoothing,z:prior.z*(1-smoothing)+p.z*smoothing,confidence:p.confidence};previous[landmark]=p;}
     const value={x:(p.x-rootPoint.x)*scale,y:(p.y-rootPoint.y)*scale,z:(p.z-rootPoint.z)*scale};
-    (tracks[bone]||(tracks[bone]=[])).push({time:frame.timestamp,value});
+    (tracks[bone]||(tracks[bone]=[])).push({time:frame.timestamp-frames[0].timestamp,value});
    }
   }
   diagnostics.retargetedBones=Object.keys(tracks).length;
   const duration=Math.max(0,frames[frames.length-1].timestamp-frames[0].timestamp);
-  return{format:'TROZAL-MOTION-CLIP',version:'1.0.0',source:'pose-landmarks',fps:Number(config.fps??fps),duration,tracks:Object.entries(tracks).map(([bone,keyframes])=>({targetType:'bone',target:bone,property:'position',interpolation:'linear',keyframes})),diagnostics,metadata:{coordinateSpace:config.coordinateSpace||'normalized-image',rootLandmark:rootKey,confidenceThreshold,smoothing}};
+  return{format:'TROZAL-MOTION-CLIP',version:'1.0.0',source:'pose-landmarks',fps:outputFps,duration,tracks:Object.entries(tracks).map(([bone,keyframes])=>({targetType:'bone',target:bone,property:'position',interpolation:'linear',keyframes})),diagnostics,metadata:{coordinateSpace:config.coordinateSpace||'normalized-image',rootLandmark:rootKey,confidenceThreshold,smoothing}};
  }
  return Object.freeze({reconstruct,settings:{confidenceThreshold,smoothing,fps}});
 }
