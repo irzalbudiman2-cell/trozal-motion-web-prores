@@ -18,7 +18,7 @@
   return Object.freeze({...result,side:input.side==='right'?'right':'left',groundHeight:finite(input.groundHeight??target[1],'groundHeight'),contact:input.contact!==false});
  }
  function createFootContactController(options={}){
-  const ground=finite(options.groundHeight??0,'groundHeight'),contacts={left:null,right:null};let enabled=true;
+  let ground=finite(options.groundHeight??0,'groundHeight'),contacts={left:null,right:null};let enabled=true;
   function plant(side,position){if(side!=='left'&&side!=='right')throw Error('Foot side must be left or right');const p=vec(position,'foot position');p[1]=ground;contacts[side]=p;return clone(p);}
   function release(side){if(side!=='left'&&side!=='right')throw Error('Foot side must be left or right');contacts[side]=null;return true;}
   function solve(side,input={}){if(!enabled)throw Error('Foot contact controller is disabled');if(side!=='left'&&side!=='right')throw Error('Foot side must be left or right');const target=contacts[side]||vec(input.target||[0,ground,0],'target');return solveFootChain({...input,side,target,groundHeight:ground,contact:!!contacts[side]});}
