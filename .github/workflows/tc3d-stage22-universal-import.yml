@@ -1,0 +1,24 @@
+name: TC3D Stage 22 Universal Import Validation
+on:
+  pull_request:
+    paths:
+      - 'tc3d-stage22-universal-import.js'
+      - 'tests/tc3d-stage22-universal-import.test.cjs'
+      - 'index.html'
+  push:
+    branches: [main]
+    paths:
+      - 'tc3d-stage22-universal-import.js'
+      - 'tests/tc3d-stage22-universal-import.test.cjs'
+      - 'index.html'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check tc3d-stage22-universal-import.js
+      - run: node --test tests/tc3d-stage22-universal-import.test.cjs
+      - run: grep -q 'tc3d-stage22-universal-import.js' index.html
