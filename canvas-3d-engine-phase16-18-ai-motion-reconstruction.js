@@ -17,7 +17,8 @@ function createMotionReconstructor(options={}){
  const confidenceThreshold=clamp(options.confidenceThreshold??.25),smoothing=clamp(options.smoothing??.35),fps=Math.max(1,Math.min(240,Math.round(options.fps??30)));
  function reconstruct(inputFrames,mapping={},config={}){
   if(!Array.isArray(inputFrames)||!inputFrames.length)throw Error('frames must be a non-empty array');
-  const frames=inputFrames.map(normalizeFrame).sort((a,b)=>a.timestamp-b.timestamp);\n  const outputFps=Number(config.fps??fps);if(!Number.isFinite(outputFps)||outputFps<1||outputFps>240)throw Error('fps must be between 1 and 240');
+  const frames=inputFrames.map(normalizeFrame).sort((a,b)=>a.timestamp-b.timestamp);
+  const outputFps=Number(config.fps??fps);if(!Number.isFinite(outputFps)||outputFps<1||outputFps>240)throw Error('fps must be between 1 and 240');
   for(let i=0;i<frames.length;i++){if(!finite(frames[i].timestamp)||frames[i].timestamp<0)throw Error('invalid frame timestamp');if(i&&frames[i].timestamp===frames[i-1].timestamp)throw Error('duplicate frame timestamp');}
   const boneMap=Object.keys(mapping).length?mapping:{hipCenter:'pelvis',leftShoulder:'leftUpperArm',rightShoulder:'rightUpperArm',leftElbow:'leftForearm',rightElbow:'rightForearm',leftWrist:'leftHand',rightWrist:'rightHand',leftKnee:'leftLowerLeg',rightKnee:'rightLowerLeg',leftAnkle:'leftFoot',rightAnkle:'rightFoot',nose:'head'};
   const rootKey=config.rootLandmark||'hipCenter',scale=finite(config.scale)?Number(config.scale):1,previous={};
