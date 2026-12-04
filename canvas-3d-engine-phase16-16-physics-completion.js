@@ -23,8 +23,10 @@ function createSimulation(options={}){
   for(const c of colliders){if(c.type==='plane'){const n=c.normal,dot=sub(b.position,c.center).reduce((s,v,i)=>s+v*n[i],0);if(dot<b.radius){b.position=add(b.position,mul(n,b.radius-dot));const vn=b.velocity.reduce((s,v,i)=>s+v*n[i],0);if(vn<0)b.velocity=sub(b.velocity,mul(n,(1+b.restitution)*vn));count++;}}
    else{const delta=sub(b.position,c.center),d=length(delta),min=b.radius+c.radius;if(d<min){const n=d>1e-8?mul(delta,1/d):[0,1,0];b.position=add(c.center,mul(n,min));const vn=b.velocity.reduce((s,v,i)=>s+v*n[i],0);if(vn<0)b.velocity=sub(b.velocity,mul(n,(1+b.restitution)*vn));count++;}}
   }
- }}
+ }
  for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++){const a=bodies[i],b=bodies[j];if(a.fixed&&b.fixed)continue;const delta=sub(b.position,a.position),distance=length(delta),minimum=a.radius+b.radius;if(distance<minimum){const n=distance>1e-8?mul(delta,1/distance):[0,1,0],penetration=minimum-distance,wa=a.fixed?0:1/a.mass,wb=b.fixed?0:1/b.mass,total=wa+wb;if(total){a.position=sub(a.position,mul(n,penetration*wa/total));b.position=add(b.position,mul(n,penetration*wb/total));}const relative=sub(b.velocity,a.velocity),vn=relative.reduce((s,v,k)=>s+v*n[k],0);if(vn<0&&total){const impulse=-(1+Math.min(a.restitution,b.restitution))*vn/total;a.velocity=sub(a.velocity,mul(n,impulse*wa));b.velocity=add(b.velocity,mul(n,impulse*wb));}count++;}}
+ return count;
+ }
  function step(delta=1/60,options={}){const dt=clamp(finite(delta,'delta'),1/240,1/20),iterations=Math.round(clamp(finite(options.iterations??8,'iterations'),1,24));
   for(const b of bodies)if(!b.fixed){b.velocity=add(b.velocity,mul(gravity,dt));b.position=add(b.position,mul(b.velocity,dt));}
   solveConstraints(iterations);const collisions=collide();
