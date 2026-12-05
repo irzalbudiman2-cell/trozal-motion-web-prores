@@ -16,7 +16,6 @@
   if(!Array.isArray(m.bindings))add('invalid-bindings','bindings');
   else{const ids=new Set();m.bindings.forEach((b,i)=>{if(!b.nodeId)add('missing-node-id','bindings['+i+'].nodeId');if(ids.has(b.nodeId))add('duplicate-node-binding','bindings['+i+'].nodeId');ids.add(b.nodeId);if(!ADAPTERS.has(b.backend||'generic'))add('unsupported-backend','bindings['+i+'].backend');if(!b.adapter)add('missing-adapter','bindings['+i+'].adapter');});}
   if(!m.playback||!Number.isFinite(Number(m.playback.fps))||Number(m.playback.fps)<=0)add('invalid-playback-fps','playback.fps');
-  if(m.source?.graph&&graphEngine){const g=graphEngine.validateMotionGraph(m.source.graph);if(!g.valid)g.issues.forEach(x=>add('invalid-source-graph:'+x.code,'source.graph.'+x.path));}
   return{valid:issues.length===0,issues,manifest:m,stats:{bindings:Array.isArray(m.bindings)?m.bindings.length:0,backendCount:new Set((m.bindings||[]).map(b=>b.backend||'generic')).size}};
  }
  function createRuntimeManifest(packageInput,options={}){
@@ -34,6 +33,7 @@
   let manifest;
   try{manifest=importRuntimeManifest(input);}catch(_){manifest=createRuntimeManifest(input,options);}
   if(!manifest.source.graph)throw Error('runtime-manifest-missing-executable-graph');
+  const graphCheck=graphEngine.validateMotionGraph(manifest.source.graph);if(!graphCheck.valid)throw Error('invalid-tc3d-executable-graph:'+graphCheck.issues.map(x=>x.code).join(','));
   const runtime=liveRuntime.createRuntime({graph:manifest.source.graph,adapters:options.adapters,context:options.context});
   return Object.freeze({manifest,attach:target=>runtime.attach(target),detach:()=>runtime.detach(),tick:(time,context)=>runtime.tick(time,context),seek:(time,context)=>runtime.seek(time,context),getStatus:()=>runtime.getStatus(),getState:()=>runtime.getState()});
  }
