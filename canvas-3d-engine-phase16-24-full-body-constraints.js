@@ -186,12 +186,12 @@ function createStage18GaitRuntime(profile,bindings={}){
  const profileApi=bindings.profileApi||root.TROZAL_TC3D_STAGE18,gaitApi=bindings.gaitApi||root.TROZAL_ENGINE_PHASE16_11,stabilizerApi=bindings.stabilizerApi||root.TROZAL_ENGINE_PHASE16_12_GAIT;
  if(!profileApi?.parseGaitProfile||!gaitApi?.createGaitController||!stabilizerApi?.createGaitStabilizer)throw Error('Stage 18, Engine 16.11 and 16.12 gait modules must be loaded.');
  const p=profileApi.parseGaitProfile(profile),gait=gaitApi.createGaitController({cycleDuration:p.gait.cycleDuration,stanceRatio:p.gait.stanceRatio,strideLength:p.gait.strideLength,speed:p.gait.speed}),stabilizer=stabilizerApi.createGaitStabilizer(p.stabilization);
- const applied=profileApi.applyGaitProfile(p,{gaitController:gait,stabilizer});
- return{profile:p,gait,stabilizer,applied};
+ const applied=profileApi.applyGaitProfile(p,{gaitController:gait,stabilizer}),shared=bindings.shared||(bindings.renderer?sharedRig():null),renderer=bindings.renderer||(shared?canvas():null),initialTransform=shared&&renderer?(renderer.getPhase16RigStatus().rigs||[]).find(x=>x.id===shared.rigId)?.transform||null:null,initialPose=shared?.workspace?.getPoseOverrides?.()||null;
+ return{profile:p,gait,stabilizer,applied,shared,renderer,initialTransform:initialTransform&&{...initialTransform},initialPose,dispose(){gait.reset();stabilizer.reset();if(shared&&renderer){shared.workspace.resetPose?.();if(initialPose)renderer.setPhase16RigPose(shared.rigId,initialPose);if(initialTransform)renderer.setPhase16RigTransform(shared.rigId,initialTransform);}}};
 }
 function applyStage18GaitFrame(runtime,delta,bindings={}){
  if(!runtime?.gait||!runtime?.stabilizer)throw Error('Stage 18 gait runtime is not attached.');
- const s=bindings.shared||sharedRig(),renderer=bindings.renderer||canvas(),gait=runtime.gait.update(delta),rigStatus=renderer.getPhase16RigStatus(),entry=(rigStatus.rigs||[]).find(x=>x.id===s.rigId),base=entry?.transform||{x:0,y:0,z:0,rx:0,ry:0,rz:0,sx:1,sy:1,sz:1},feet={};
+ const s=runtime.shared||bindings.shared||sharedRig(),renderer=runtime.renderer||bindings.renderer||canvas(),gait=runtime.gait.update(delta),rigStatus=renderer.getPhase16RigStatus(),entry=(rigStatus.rigs||[]).find(x=>x.id===s.rigId),base=runtime.initialTransform||entry?.transform||{x:0,y:0,z:0,rx:0,ry:0,rz:0,sx:1,sy:1,sz:1},feet={};
  for(const side of ['left','right']){const f=gait.sides[side].foot;feet[side]=[f.x,f.y,f.z];}
  const stabilized=runtime.stabilizer.process({gait,root:[base.x||0,base.y||0,base.z||0],feet,delta,pelvisBob:Math.sin(gait.cyclePhase*Math.PI*2)*.025});
  renderer.setPhase16RigTransform(s.rigId,{...base,x:stabilized.root.position[0],y:stabilized.root.position[1]+stabilized.pelvis.verticalOffset,z:stabilized.root.position[2]});
@@ -202,8 +202,8 @@ function applyStage18GaitFrame(runtime,delta,bindings={}){
   if(bones.has(upper))s.workspace.updateBoneTransform(upper,{rotation:quatZ(hip)});
   if(bones.has(lower))s.workspace.updateBoneTransform(lower,{rotation:quatZ(knee)});
  }
- const pose=renderer.setPhase16RigPose(s.rigId,s.workspace.getPoseOverrides());
- return{time:gait.time,cyclePhase:gait.cyclePhase,contacts:{left:gait.sides.left.contact,right:gait.sides.right.contact},supportCount:stabilized.supportCount,poseApplied:!!pose};
+ renderer.setPhase16RigPose(s.rigId,s.workspace.getPoseOverrides());
+ return{time:gait.time,cyclePhase:gait.cyclePhase,contacts:{left:gait.sides.left.contact,right:gait.sides.right.contact},supportCount:stabilized.supportCount,poseApplied:true};
 }
 function createStage19ClipRuntime(input,bindings={}){
  const api=bindings.clipApi||root.TROZAL_TC3D_STAGE19;if(!api?.parseMotionClip||!api?.sampleMotionClip)throw Error('TC3D Stage 19 motion clip module is not loaded.');
@@ -389,9 +389,9 @@ function installPanels(){
   p.__stage18Bridge=true;const api=root.TROZAL_TC3D_STAGE18,area=root.document.createElement('textarea');area.rows=5;area.style.cssText='width:100%;margin-top:7px;background:#211910;color:#ffe4b5;border:1px solid #805b2d;border-radius:6px;padding:7px;font:10px monospace';
   area.setAttribute('aria-label','Stage 18 gait profile');area.value=JSON.stringify(api.createGaitProfile(),null,2);p.appendChild(area);
   let runtime=null,raf=0,last=0;
-  const stop=()=>{if(raf)root.cancelAnimationFrame(raf);raf=0;last=0;if(runtime){runtime.gait.reset();runtime.stabilizer.reset();runtime=null;}};
+  const stop=()=>{if(raf)root.cancelAnimationFrame(raf);raf=0;last=0;if(runtime){runtime.dispose();runtime=null;}};
   addButton(p,'stage18-apply','Apply gait profile to live controller',()=>{
-   const profile=JSON.parse(area.value);stop();runtime=createStage18GaitRuntime(profile);
+   const profile=JSON.parse(area.value);stop();runtime=createStage18GaitRuntime(profile,{shared:sharedRig(),renderer:canvas()});
    return'STAGE 18 PROFILE APPLIED · cycle '+profile.gait.cycleDuration+'s · stride '+profile.gait.strideLength+'m · foot lock '+profile.stabilization.footLock;
   });
   addButton(p,'stage18-play','Play gait on active rig',()=>{

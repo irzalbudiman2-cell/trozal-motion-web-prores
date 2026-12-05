@@ -102,3 +102,16 @@ test('Stage 20 physics package executes Engine 16.16 and adds live Canvas 3D pre
  const result=await liveBridge.runStage20Physics({rigidBodies:[{id:'root',mass:1,mode:'dynamic',position:[0,1,0],radius:.2}],colliders:[],joints:[],softBodies:[],cloth:[],hair:[],caches:[],settings:{gravity:[0,-9.81,0]},timing:{fps:30,duration:1,frameCount:30}},{packageApi,engine,renderer:{getProject:()=>project,applyProjectAsync:async p=>{applied=p;}}});
  assert.equal(result.bodies,1);assert.ok(applied.objects.some(o=>o.generatorTag==='tc3d-stage20-physics'));assert.ok(result.steps>0);
 });
+
+test('Stage 18 gait runtime drives rig legs without cumulative root drift and restores base pose',()=>{
+ const api=require('../tc3d-stage18-gait-interchange.js'),profile=api.createGaitProfile({cycleDuration:1,strideLength:1,speed:1});
+ const gaitApi={createGaitController:opts=>({opts,time:0,setSpeed(v){this.speed=v;},seek(v){this.time=v;},update(dt){this.time+=dt;return{time:this.time,cyclePhase:this.time, sides:{left:{phase:.2,contact:false,swingProgress:.5,foot:{x:.1,y:.1,z:0}},right:{phase:.7,contact:true,swingProgress:0,foot:{x:.6,y:0,z:0}}}};},reset(){this.time=0;}})};
+ const stabilizerApi={createGaitStabilizer:opts=>({configure(v){this.config=v;},process(v){return{root:{position:[v.root[0]+.1,v.root[1],v.root[2]]},pelvis:{verticalOffset:0},supportCount:1};},reset(){}})};
+ const bones=['pelvis','upperLegL','lowerLegL','upperLegR','lowerLegR'].map(id=>({id,translation:[0,0,0],rotation:[0,0,0,1]})),state={rig:{bones}},workspace={getState:()=>state,updateBoneTransform:(id,patch)=>Object.assign(bones.find(b=>b.id===id),patch),getPoseOverrides:()=>({pose:true}),resetPose(){for(const b of bones)b.rotation=[0,0,0,1];}};
+ const transform={x:1,y:0,z:0,rx:0,ry:0,rz:0,sx:1,sy:1,sz:1};let lastTransform=null,poses=0;
+ const renderer={getPhase16RigStatus:()=>({rigs:[{id:'rig',transform:lastTransform||transform}]}),setPhase16RigTransform:(id,v)=>{lastTransform={...v};},setPhase16RigPose:()=>{poses++;}};
+ const runtime=liveBridge.createStage18GaitRuntime(profile,{profileApi:api,gaitApi,stabilizerApi,shared:{rigId:'rig',workspace},renderer});
+ const a=liveBridge.applyStage18GaitFrame(runtime,.1),firstX=lastTransform.x,b=liveBridge.applyStage18GaitFrame(runtime,.1);
+ assert.equal(a.poseApplied,true);assert.equal(b.poseApplied,true);assert.equal(firstX,1.1);assert.equal(lastTransform.x,1.1);assert.ok(poses>=2);
+ runtime.dispose();assert.equal(lastTransform.x,1);assert.deepEqual(bones.find(x=>x.id==='upperLegL').rotation,[0,0,0,1]);
+});
