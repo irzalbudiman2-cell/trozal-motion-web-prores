@@ -39,7 +39,7 @@ const api={VERSION,validateGraph,createController,evaluateProcedural};
 root.TrozalEnginePhase1615=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 if(typeof document!=='undefined'&&document.getElementById&&!document.getElementById('trozalPhase1615Panel')){
- const host=document.getElementById('trozal3DRight')||document.getElementById('trozal3DLeft');
+ const host=document.getElementById('trozal3DStageDock')||document.getElementById('trozal3DRight')||document.getElementById('trozal3DLeft');
  if(host){const panel=document.createElement('section');panel.id='trozalPhase1615Panel';panel.className='panel workspace-panel';panel.style.borderLeft='4px solid #14b8a6';panel.innerHTML='<h3>Advanced Animation Controller · Phase 16.15</h3><p>State machine · Motion graph · Procedural parameters</p><textarea rows="5" style="width:100%" aria-label="Animation graph JSON">{"initialState":"idle","states":[{"id":"idle","clip":"idle"},{"id":"walk","clip":"walk"}],"transitions":[{"from":"idle","to":"walk","condition":"move"}]}</textarea><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-action="validate">Validate Graph</button><button type="button" data-action="run">Run Controller</button></div><output aria-live="polite"></output>';host.appendChild(panel);const input=panel.querySelector('textarea'),out=panel.querySelector('output');panel.addEventListener('click',e=>{const action=e.target?.dataset?.action;if(!action)return;try{const graph=JSON.parse(input.value);if(action==='validate')out.textContent=JSON.stringify(validateGraph(graph));else{const c=createController(graph);out.textContent=JSON.stringify(c.update(1/30));}}catch(err){out.textContent=err.message;}});}
 }
 })(typeof globalThis!=='undefined'?globalThis:this);
