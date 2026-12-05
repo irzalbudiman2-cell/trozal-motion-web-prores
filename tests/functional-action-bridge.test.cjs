@@ -6,6 +6,11 @@ const phase17=require('../canvas-3d-engine-phase16-17-advanced-character-motion.
 const stage18=require('../tc3d-stage18-gait-interchange.js');
 const physicsPackage=require('../tc3d-stage20-physics-simulation-interchange.js');
 const physicsEngine=require('../canvas-3d-engine-phase16-16-physics-completion.js');
+const stage15=require('../tc3d-stage15-skeleton-interchange.js');
+const stage16=require('../tc3d-stage16-motion-interchange.js');
+const stage10=require('../tc3d-stage10-asset-assembly.js');
+const stage11=require('../tc3d-stage11-material-texture.js');
+const stage14=require('../tc3d-stage14-interchange.js');
 
 test('resolves expressive feature names to actual humanoid rig bone ids',()=>{
  const rig=[{id:'pelvis'},{id:'spine'},{id:'head'},{id:'upperArmL'},{id:'forearmL'},{id:'upperArmR'},{id:'forearmR'},{id:'lowerLegL'}];
@@ -43,6 +48,38 @@ test('Stage20 physics package executes Phase16.16 simulation and creates visible
  globalThis.TROZAL_TC3D_STAGE20_PHYSICS=physicsPackage;globalThis.TROZAL_ENGINE_PHASE16_16_COMPLETION=physicsEngine;globalThis.TROZAL_CANVAS_3D={getProject:()=>({objects:[],fps:30,duration:2}),applyProjectAsync:async p=>{applied=p;}};
  try{const result=await bridge.runPhysicsInterchange(pkg,.5);assert.equal(result.valid,true);assert.equal(result.bodyCount,1);assert.ok(result.elapsed>0);assert.ok(applied.objects.some(o=>o.id==='tc3d-physics-ball'&&o.type==='sphere'));assert.ok(applied.objects[0].y<1);}
  finally{if(previous.stage===undefined)delete globalThis.TROZAL_TC3D_STAGE20_PHYSICS;else globalThis.TROZAL_TC3D_STAGE20_PHYSICS=previous.stage;if(previous.engine===undefined)delete globalThis.TROZAL_ENGINE_PHASE16_16_COMPLETION;else globalThis.TROZAL_ENGINE_PHASE16_16_COMPLETION=previous.engine;if(previous.canvas===undefined)delete globalThis.TROZAL_CANVAS_3D;else globalThis.TROZAL_CANVAS_3D=previous.canvas;}
+});
+
+
+test('Stage 10 assembles imported TC3D asset objects with collision-safe IDs',()=>{
+ const base=stage14.createDocument({objects:[]});
+ const asset={format:'TC3D',scene:{objects:[{id:'box',type:'cube'},{id:'sphere',type:'sphere',parentId:'box'}]}};
+ const result=stage10.importAsset(base,asset,{name:'Test Asset'});
+ assert.equal(result.importedCount,2);assert.equal(result.document.scene.objects.length,2);
+ assert.notEqual(result.document.scene.objects[0].id,'box');
+ assert.equal(stage10.validateAssembly(result.document).valid,true);
+});
+
+test('Stage 11 registers textures, applies PBR material references and validates links',()=>{
+ const doc=stage14.createDocument({objects:[{id:'cube'}]});
+ const withTexture=stage11.addTexture(doc,{id:'surface-map',uri:'asset:surface-map'}).document;
+ const withMaterial=stage11.addMaterial(withTexture,{id:'metal',baseColorTexture:'surface-map',metallicFactor:.4,roughnessFactor:.3}).document;
+ const linked=stage11.relink(withMaterial,'cube','metal').document;
+ const result=stage11.validate(linked);
+ assert.equal(result.valid,true);assert.equal(result.materialCount,1);assert.equal(result.textureCount,1);assert.equal(result.linkedObjects,1);
+});
+
+test('Stage 15 and 16 validate skeleton and motion interchange and retarget a sampled clip',()=>{
+ const doc=stage14.createDocument({objects:[]});
+ const skeleton={skeletons:[{id:'source-rig',bones:[{id:'pelvis',translation:[0,0,0],rotation:[0,0,0,1],scale:[1,1,1]},{id:'spine',parentId:'pelvis',translation:[0,.5,0],rotation:[0,0,0,1],scale:[1,1,1]}]}],skins:[]};
+ stage15.attach(doc,skeleton);
+ stage16.attach(doc,{clips:[{id:'walk',name:'Walk',skeletonId:'source-rig',duration:1,tracks:[{id:'root-motion',target:'pelvis',path:'translation',keys:[{time:0,value:[0,0,0]},{time:1,value:[1,0,0]}]}],events:[]}],retargetMaps:[{id:'source-to-target',sourceSkeletonId:'source-rig',targetSkeletonId:'active-rig',bones:{pelvis:'pelvis'}}]});
+ assert.equal(stage15.read(doc).skeletons.length,1);
+ assert.equal(stage16.read(doc).clips.length,1);
+ const bones=[{id:'pelvis'}],pose={pelvis:{translation:[0,0,0],rotation:[0,0,0,1]}};
+ const workspace={getState:()=>({rig:{bones}}),updateBoneTransform:(id,patch)=>{pose[id]={...pose[id],...patch};},getPoseOverrides:()=>JSON.parse(JSON.stringify(pose))};
+ const applied=bridge.applyClipToWorkspace({tracks:[{targetType:'bone',target:'pelvis',property:'position',keyframes:[{time:0,value:[0,0,0]},{time:1,value:[1,0,0]}]}]},.5,workspace,{setPhase16RigPose(){}},'rig');
+ assert.deepEqual(applied.applied,['pelvis']);assert.deepEqual(pose.pelvis.translation,[.5,0,0]);
 });
 
 test('converts Euler angles to a normalized quaternion',()=>{
