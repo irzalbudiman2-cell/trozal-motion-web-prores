@@ -29,3 +29,14 @@ test('export and package actions auto-download JSON, validation-only actions do 
 test('download filenames are safe and descriptive',()=>{
   assert.equal(downloads.filenameForPanel('TC3D Stage 26 · Cinematic Sequence Interchange','json'),'trozal-tc3d-stage-26-cinematic-sequence-interchange.json');
 });
+
+test('Simulate Step downloads a valid physics and secondary-chain result',()=>{
+  const result=downloads.extractPayload(JSON.stringify({bodies:[{id:'pelvis',position:[0,1,0],radius:0.2},{id:'foot',position:[0,0.2,0],radius:0.12}],constraints:[{a:'pelvis',b:'foot',restLength:0.8}],chains:[{id:'tail',kind:'tail',points:[[0,1,0],[0,0.7,0],[0,0.4,0]],segmentLength:0.3}]}));
+  assert.equal(result.extension,'json');
+  assert.equal(downloads.shouldAutoDownload('Simulate Step',result),true);
+  assert.equal(JSON.parse(result.text).chains[0].kind,'tail');
+});
+test('Generate, Analyze, Reconstruct, Bake and Simulate actions produce downloadable reports',()=>{
+  const result=downloads.extractPayload('Simulation completed: 12 bodies, 8 constraints.');
+  for (const label of ['Generate Rig','Analyze Motion','Reconstruct Character','Bake Animation','Simulate Step']) assert.equal(downloads.shouldAutoDownload(label,result),true,label);
+});
