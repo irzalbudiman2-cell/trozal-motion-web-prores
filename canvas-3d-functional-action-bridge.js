@@ -230,14 +230,14 @@ function currentTc3dDocument(){
 }
 function validateLowerStageExtensions(input){
  const doc=input.tc3dDocument||input.document;if(!doc)throw Error('tc3dDocument tidak tersedia.');
- const skeleton=root.TROZAL_TC3D_STAGE15.read(doc),motion=root.TROZAL_TC3D_STAGE16.read(doc);
+ const skeleton=root.TROZAL_TC3D_STAGE15.read(doc),motion=root.TROZAL_TC3D_STAGE16.read(doc);root.TROZAL_TC3D_INTERCHANGE_REGISTRY=copy(doc.extensions||{});
  return{valid:true,skeletonCount:skeleton.skeletons.length,skinCount:skeleton.skins.length,clipCount:motion.clips.length,retargetMapCount:motion.retargetMaps.length};
 }
 async function importStage10Asset(input){
  const api=root.TROZAL_TC3D_STAGE10,interchange=root.TROZAL_TC3D_STAGE14,payload=input.assetPayload;
  if(!api||!interchange||!payload)throw Error('Stage10 Asset Assembly API atau assetPayload belum tersedia.');
  const doc=currentTc3dDocument(),result=api.importAsset(doc,payload,{name:payload.name||'Imported TC3D Asset'});
- const validation=api.validateAssembly(result.document);await interchange.importToCanvas(result.document);
+ const validation=api.validateAssembly(result.document);await interchange.importToCanvas(result.document);root.TROZAL_TC3D_ASSET_REGISTRY=copy(result.document.assets||[]);
  return{imported:true,asset:result.asset.name,importedCount:result.importedCount,sceneObjects:validation.objectCount};
 }
 async function applyStage11Material(input){
@@ -266,7 +266,7 @@ function applyStage16Motion(input,time){
  const doc=input.tc3dDocument||input.document;if(!doc)throw Error('TC3D skeleton/motion document tidak tersedia.');
  const skeleton=stage15.read(doc),motion=api.read(doc),clip=motion.clips[0];if(!skeleton.skeletons.length||!clip)throw Error('Dokumen belum memiliki skeleton dan motion clip.');
  const env=workspaceContext(),retarget=motion.retargetMaps.find(m=>m.sourceSkeletonId===clip.skeletonId),tracks=(clip.tracks||[]).filter(t=>t.path!=='weights').map(track=>({targetType:'bone',target:retarget&&retarget.bones&&retarget.bones[track.target]||track.target,property:track.path==='translation'?'position':track.path,keyframes:track.keys.map(k=>({time:k.time,value:k.value}))}));
- const result=applyClipToWorkspace({duration:clip.duration,fps:clip.fps||30,tracks},time,env.workspace,env.renderer,env.rigId);
+ root.TROZAL_TC3D_INTERCHANGE_REGISTRY=copy(doc.extensions||{});const result=applyClipToWorkspace({duration:clip.duration,fps:clip.fps||30,tracks},time,env.workspace,env.renderer,env.rigId);
  return{clip:clip.name,skeleton:skeleton.skeletons[0].id,time:result.time,appliedBones:result.applied,missingBones:result.missing};
 }
 function installPanelActions(){
