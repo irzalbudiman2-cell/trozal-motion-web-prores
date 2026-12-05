@@ -181,6 +181,27 @@ async function createInteractionSession(plan,options={}){
  function dispose(){for(const item of owned){renderer.removePhase16Rig(item.rigId);item.workspace.dispose();}owned.length=0;for(const target of targets.values())if(!target.owned){if(target.initial)renderer.setPhase16RigTransform(target.rigId,target.initial);if(target.initialPose)renderer.setPhase16RigPose(target.rigId,target.initialPose);}}
  return{apply,dispose,targets};
 }
+async function applyHTMLScene(source,bindings={}){
+ const html=bindings.html||root.TROZAL_HTML_TO_TC3D,tc=bindings.tc3d||root.TROZAL_CANVAS3D_TC3D,renderer=bindings.renderer||canvas();
+ if(!html||typeof html.analyze!=='function'||!tc||typeof tc.toProject!=='function')throw Error('HTML-to-TC3D / TC3D project adapter belum dimuat.');
+ const converted=html.analyze(source,{validator:tc.validate});
+ if(!converted.document||!converted.report||!converted.report.objects)throw Error('HTML tidak menghasilkan objek visual yang dapat diimpor.');
+ const project=tc.toProject(converted.document);
+ if(!project||project.version!==2||!Array.isArray(project.objects)||!project.objects.length)throw Error('HTML conversion tidak menghasilkan Scene JSON v2.');
+ if(typeof renderer.applyProjectAsync!=='function')throw Error('Canvas 3D scene importer belum siap.');
+ await renderer.applyProjectAsync(project);
+ return{objects:project.objects.length,animated:converted.report.animatedObjects||0,confidence:converted.confidence||0,warnings:converted.report.warnings||[]};
+}
+function applyStage26Camera(input,time,renderer=canvas()){
+ const stage=root.TROZAL_TC3D_STAGE26;if(!stage)throw Error('TC3D Stage 26 belum dimuat.');
+ const pkg=stage.createPackage(input),project=pkg.project,t=Number(time);
+ const shot=(project.shots||[]).find(x=>t>=Number(x.start)&&t<Number(x.end));if(!shot)throw Error('Tidak ada shot aktif pada waktu tersebut.');
+ const track=(project.cameraTracks||[]).find(x=>x.cameraId===shot.cameraId);if(!track)throw Error('Camera track untuk shot aktif tidak ditemukan.');
+ const keys=track.keys||[];if(!keys.length)throw Error('Camera track kosong.');
+ const key=samplePosition({keyframes:keys.map(k=>({time:k.time,value:k.position}))},t);
+ if(!key)throw Error('Tidak ada camera keyframe pada waktu tersebut.');
+ return{shotId:shot.id,camera:applyCameraPosition(key,renderer),time:t};
+}
 function downloadJSON(value,name){
  const blob=new Blob([JSON.stringify(value,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=root.document.createElement('a');
  a.href=url;a.download=name;a.click();root.setTimeout(()=>URL.revokeObjectURL(url),1200);
@@ -277,6 +298,10 @@ function installPanels(){
    const data=JSON.parse($('textarea',p).value),result=await canvas().importSkinnedGLTF(data);
    return'GLTF IMPORTED INTO LIVE SCENE · '+result.nodes+' nodes · '+result.skins+' skins · '+result.clips.length+' clips · '+result.primitives+' primitives';
   });
+  addButton(p,'stage22-html','Convert & apply HTML/CSS scene',async()=>{
+   const result=await applyHTMLScene($('textarea',p).value);
+   return'HTML SCENE APPLIED · '+result.objects+' editable objects · '+result.animated+' animated tracks · confidence '+result.confidence+'% · JS scripts were not executed';
+  });
  }
  p=$('#tc3dStage23RecoveryPanel');
  if(p)addButton(p,'stage23-download','Download recovered package',()=>{
@@ -303,13 +328,8 @@ function installPanels(){
  if(p){
   const time=addTime(p,'stage26','Shot time (s)',1);
   addButton(p,'stage26-apply','Apply cinematic camera to Canvas 3D',()=>{
-   const pkg=root.TROZAL_TC3D_STAGE26.createPackage(JSON.parse($('textarea',p).value)),project=pkg.project,t=Number(time.value);
-   const shot=(project.shots||[]).find(x=>t>=Number(x.start)&&t<Number(x.end));if(!shot)throw Error('Tidak ada shot aktif pada waktu tersebut.');
-   const track=(project.cameraTracks||[]).find(x=>x.cameraId===shot.cameraId);if(!track)throw Error('Camera track untuk shot aktif tidak ditemukan.');
-   const keys=track.keys||[];if(!keys.length)throw Error('Camera track kosong.');
-   const key=samplePosition({keyframes:keys.map(k=>({time:k.time,value:k.position}))},t-(Number(shot.start)||0));
-   if(!key)throw Error('Tidak ada camera keyframe pada waktu tersebut.');
-   const camera=applyCameraPosition(key);return'STAGE 26 CAMERA APPLIED · shot '+shot.id+' · '+camera.camera.distance.toFixed(2)+' units';
+   const result=applyStage26Camera(JSON.parse($('textarea',p).value),Number(time.value));
+   return'STAGE 26 CAMERA APPLIED · shot '+result.shotId+' · '+result.camera.camera.distance.toFixed(2)+' units';
   });
  }
  p=$('#tc3dStage27MotionGraphPanel');

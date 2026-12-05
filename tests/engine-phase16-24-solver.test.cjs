@@ -59,3 +59,21 @@ test('live bridge activates requested renderer and reports actual fallback',asyn
  const result=await liveBridge.activateRenderer('webgpu',renderer);
  assert.equal(result.active,'webgl2');assert.equal(result.fallback,true);
 });
+
+test('live bridge imports static HTML conversion into active Canvas 3D project',async()=>{
+ let applied=null;
+ const html={analyze:(source)=>({document:{format:'TC3D',version:'1.0.0'},report:{objects:2,animatedObjects:1,warnings:[]},confidence:96})};
+ const tc={toProject:()=>({version:2,objects:[{id:'a',type:'cube'},{id:'b',type:'plane'}]}),validate:()=>({valid:true})};
+ const renderer={applyProjectAsync:async value=>{applied=value;}};
+ const result=await liveBridge.applyHTMLScene('<div>Demo</div>',{html,tc3d:tc,renderer});
+ assert.equal(applied.objects.length,2);assert.equal(result.animated,1);assert.equal(result.confidence,96);
+});
+test('Stage 26 camera application samples keys on the global cinematic timeline',()=>{
+ const stage26=require('../tc3d-stage26-cinematic-sequence-interchange.js');
+ const source={cameras:[{id:'cam'}],shots:[{id:'shot',start:2,end:6,cameraId:'cam'}],cameraTracks:[{cameraId:'cam',keys:[{time:0,position:[0,2,8]},{time:4,position:[4,0,0]}]}]};
+ const project=stage26.createPackage(source).project;
+ let applied=null;
+ const renderer={getProject:()=>({version:2,objects:[{id:'o',type:'cube'}],camera:{yaw:0,pitch:0,distance:7,target:[0,0,0]}}),applyProject:value=>{applied=value;}};
+ const result=liveBridge.applyStage26Camera(project,3,renderer);
+ assert.equal(result.shotId,'shot');assert.ok(Math.abs(applied.camera.yaw-Math.atan2(3,5))<1e-9);
+});
