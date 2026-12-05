@@ -138,7 +138,7 @@ function applyAdaptiveVariation(variation,bindings={}){
 async function activateRenderer(choice,renderer=canvas()){
  const requested=choice==='multi-render'?'auto':choice;
  try{await renderer.setRenderer(requested);}catch(error){await renderer.setRenderer('auto');return{requested,active:renderer.status.renderer,fallback:true,reason:error.message};}
- return{requested,active:renderer.status.renderer,fallback:requested!==renderer.status.renderer};
+ return{requested:choice,active:renderer.status.renderer,fallback:choice==='multi-render'||requested!==renderer.status.renderer,reason:choice==='multi-render'?'Canvas 3D currently activates one renderer at a time; multi-render is negotiated as the active auto renderer.':null};
 }
 async function createInteractionSession(plan,options={}){
  const renderer=options.renderer||canvas(),phase168=options.phase168||root.TROZAL_ENGINE_PHASE16_8;
@@ -365,5 +365,5 @@ function install(){
  }
 }
 if(root.document){if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',install,{once:true});else install();}
-root.TROZAL_CANVAS3D_FUNCTIONAL_BRIDGES=Object.freeze({applyCharacterMotion,applyReconstructionFrame,applyCameraPosition,applyCinematicFrame,applyAdaptiveVariation,activateRenderer,createInteractionSession,installPanels});
+root.TROZAL_CANVAS3D_FUNCTIONAL_BRIDGES=Object.freeze({applyCharacterMotion,applyReconstructionFrame,applyCameraPosition,applyCinematicFrame,applyAdaptiveVariation,activateRenderer,createInteractionSession,applyHTMLScene,applyStage26Camera,installPanels});
 })(typeof globalThis!=='undefined'?globalThis:this);
