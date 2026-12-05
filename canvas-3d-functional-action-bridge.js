@@ -169,6 +169,28 @@ function cameraPoseFromKey(key){
  return position?{position,target,rotation:key.rotation||key.value&&key.value.rotation||null,fov:key.fov||key.value&&key.value.fov}:null;
 }
 async function applyStage20SceneSample(api,time){const canvas=root.TROZAL_CANVAS_3D;if(!canvas)throw Error('Canvas 3D belum siap.');const pkg=api.createScenePackage({id:'trozal-stage20-live',name:'TROZAL Stage 20 Live Sample',fps:30,duration:2,actors:[{id:'hero',name:'Hero',rigId:'phase16-demo',clipIds:['walk']}],clips:[{id:'walk',fps:30,duration:2}],tracks:{hero:[{time:0,transform:{position:[-1,0,0]}},{time:2,transform:{position:[1,0,0]}}]},cameras:[{id:'camera-main'}],lights:[{id:'key-light'}],assets:[],markers:[{id:'start',time:0},{id:'contact',time:1}]});const sample=api.sampleScene(pkg,time),actor=pkg.actors[0],transform=sample.actors[actor.id]||{};await ensureActorRig(actor.id);const position=valueVector(transform.position)||[0,0,0];canvas.setPhase16RigTransform(actor.id,{x:position[0],y:position[1],z:position[2],rx:NUM(transform.rotation&&transform.rotation[0]),ry:NUM(transform.rotation&&transform.rotation[1]),rz:NUM(transform.rotation&&transform.rotation[2]),sx:1,sy:1,sz:1});return{package:pkg.type,actor:actor.id,time:sample.time,frame:sample.frame,transform:position,activeRig:true};}
+async function runPhysicsInterchange(input,time=1){
+ const packageApi=root.TROZAL_TC3D_STAGE20_PHYSICS,engine=root.TROZAL_ENGINE_PHASE16_16_COMPLETION,canvas=root.TROZAL_CANVAS_3D;
+ if(!packageApi||!engine||!canvas||typeof canvas.getProject!=='function'||typeof canvas.applyProjectAsync!=='function')throw Error('Stage20 Physics / Phase16.16 / Canvas3D runtime belum siap.');
+ const pkg=packageApi.parsePhysicsPackage(input),duration=Number(pkg.timing.duration),t=Math.max(0,Math.min(duration,NUM(time,1))),fps=Math.max(1,Number(pkg.timing.fps)||30);
+ if(!pkg.rigidBodies.length)throw Error('Physics package belum memiliki rigid body.');
+ const bodyById=new Map(pkg.rigidBodies.map(b=>[String(b.id),b]));
+ const bodies=pkg.rigidBodies.map(b=>({id:String(b.id),position:valueVector(b.position)||[0,1,0],velocity:valueVector(b.velocity)||[0,0,0],mass:NUM(b.mass,1),radius:Math.max(.02,NUM(b.radius,.12)),restitution:NUM(b.restitution,.1),fixed:(b.mode||'dynamic')!=='dynamic'}));
+ const constraints=pkg.joints.map(j=>({id:String(j.id),a:String(j.bodyA),b:String(j.bodyB),restLength:NUM(j.restLength,.5),stiffness:NUM(j.stiffness,.9),minDistance:j.minDistance,maxDistance:j.maxDistance}));
+ const colliders=pkg.colliders.map(c=>{const body=c.bodyId&&bodyById.get(String(c.bodyId)),center=valueVector(c.center)||(body&&valueVector(body.position))||[0,0,0];return{id:String(c.id),type:c.shape==='plane'?'plane':'sphere',center,normal:valueVector(c.normal)||[0,1,0],radius:Math.max(.02,NUM(c.radius,NUM(c.size,.5)*.5))};});
+ const chains=[...(pkg.cloth||[]),...(pkg.hair||[])].filter(c=>Array.isArray(c.points)&&c.points.length>=2).map(c=>({id:String(c.id),kind:pkg.cloth.includes(c)?'cloth':'hair',points:c.points,segmentLength:NUM(c.segmentLength,.2),stiffness:NUM(c.stiffness,.8),damping:NUM(c.damping,.04)}));
+ if(pkg.softBodies.length)throw Error('Soft-body point topology belum didukung oleh solver Phase16.16; import body/chain saja, bukan klaim soft-body mesh.');
+ const sim=engine.createSimulation({gravity:pkg.settings.gravity,groundY:0});
+ sim.setState({bodies,constraints,colliders,chains});
+ const steps=Math.max(1,Math.min(240,Math.ceil((t||1/fps)/.05))),dt=(t>0?t:1/fps)/steps;
+ let frame;for(let i=0;i<steps;i++)frame=sim.step(dt,{iterations:pkg.settings.solverIterations});
+ const snapshot=frame.state,project=JSON.parse(JSON.stringify(canvas.getProject())),objects=Array.isArray(project.objects)?project.objects:[],byId=new Map(objects.map(o=>[String(o.id),o]));let created=0,updated=0;
+ const upsert=(id,name,position,radius,color)=>{let o=byId.get(id);if(!o){if(objects.length>=100)throw Error('Canvas 3D membatasi preview physics maksimal 100 objek.');o={id,name,type:'sphere',x:0,y:0,z:0,rx:0,ry:0,rz:0,sx:1,sy:1,sz:1,color,metallic:.05,roughness:.8,emission:0,materialPreset:'custom',animation:'none',speed:.5,amount:.5,parentId:null,keyframes:[]};objects.push(o);byId.set(id,o);created++;}else updated++;o.x=position[0];o.y=position[1];o.z=position[2];o.sx=o.sy=o.sz=radius;return o;};
+ for(const body of snapshot.bodies)upsert('tc3d-physics-'+body.id,'Physics · '+body.id,body.position,body.radius,'#f59e0b');
+ for(const chain of snapshot.chains)chain.points.forEach((point,i)=>upsert('tc3d-physics-'+chain.id+'-'+i,chain.kind+' · '+(i+1),point,.045,chain.kind==='cloth'?'#38bdf8':'#a78bfa'));
+ project.objects=objects;await canvas.applyProjectAsync(project);
+ return{valid:true,elapsed:snapshot.elapsed,steps,bodyCount:snapshot.bodies.length,chainCount:snapshot.chains.length,collisions:frame.diagnostics.collisions,createdObjects:created,updatedObjects:updated,stable:frame.diagnostics.stable,visualization:'Canvas 3D sphere proxies for rigid bodies and chain points; external cloth/soft-body mesh topology is not fabricated.'};
+}
 async function applyActorProxies(packageProject){
  const canvas=root.TROZAL_CANVAS_3D;if(!canvas||typeof canvas.getProject!=='function'||typeof canvas.applyProjectAsync!=='function')throw Error('Canvas 3D scene import API belum siap.');
  const current=canvas.getProject(),actors=Array.isArray(packageProject.actors)?packageProject.actors:[];
@@ -203,6 +225,7 @@ function installPanelActions(){
  if(p27)addAction(p27,'tc3d27-run','Build Package & Jalankan Graph',()=>{const api=root.TROZAL_TC3D_STAGE27,pkg=api.createPackage(parsePanel(p27)),graph=pkg.project.motionGraph,result=executeGraph(graph,1,[]);return{package:pkg.format,stats:pkg.manifest.stats,runtime:result};});
  const p26=d.getElementById('tc3dStage26CinematicSequencePanel');
  if(p26){addTime(p26,1);addAction(p26,'tc3d26-camera','Build Sequence & Terapkan Kamera',()=>{const api=root.TROZAL_TC3D_STAGE26,canvas=root.TROZAL_CANVAS_3D,pkg=api.createPackage(parsePanel(p26)),scene=pkg.project,t=timeValue(p26,1),track=scene.cameraTracks[0],key=track&&sampleKeyframes(track.keys,t,null);if(!key)throw Error('Camera track tidak berisi keyframe yang dapat disampling.');const pose=cameraPoseFromKey(key);if(!pose||typeof canvas.setCameraPose!=='function')throw Error('Camera Pose Adapter tidak tersedia.');canvas.setCameraPose(pose);return{package:pkg.format,time:t,camera:track.cameraId,pose};});}
+ const p20physics=d.getElementById('trozal3DPhysicsInterchange20');if(p20physics){addTime(p20physics,1);addAction(p20physics,'tc3d20-physics-run','Simulate & Apply to Canvas 3D',()=>runPhysicsInterchange(parsePanel(p20physics),timeValue(p20physics,1)));}
  const p25=d.getElementById('tc3dStage25UniversalPackagePanel');
  if(p25)addAction(p25,'tc3d25-scene','Import Actor Proxies ke Scene',async()=>{const api=root.TROZAL_TC3D_STAGE25,input=parsePanel(p25),pkg=api.createPackage(input);const applied=await applyActorProxies(pkg.project);return{package:pkg.format,stats:pkg.manifest.stats,...applied};});
  const p24=d.getElementById('tc3dStage24CinematicScenePanel');
@@ -226,5 +249,5 @@ function install(){
  if(!observer&&root.document.body&&typeof root.MutationObserver==='function'){observer=new root.MutationObserver(()=>{if(scheduled)return;scheduled=true;Promise.resolve().then(run);});observer.observe(root.document.body,{childList:true,subtree:true});}
  return true;
 }
-return Object.freeze({VERSION:'1.0.0',resolveBoneTarget,eulerQuaternion,sampleKeyframes,makeActorTransforms,applyBonePoseToWorkspace,applyClipToWorkspace,executeGraph,applyStage20SceneSample,install,installPanelActions});
+return Object.freeze({VERSION:'1.0.0',resolveBoneTarget,eulerQuaternion,sampleKeyframes,makeActorTransforms,applyBonePoseToWorkspace,applyClipToWorkspace,executeGraph,applyStage20SceneSample,runPhysicsInterchange,install,installPanelActions});
 });
