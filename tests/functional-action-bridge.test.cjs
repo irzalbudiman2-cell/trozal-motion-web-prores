@@ -93,6 +93,18 @@ test('Stage 17 creates a validated export manifest without replacing Build ProRe
  assert.equal(manifest.export.frameCount,60);
 });
 
+
+test('Stage14 export preserves imported TC3D asset, PBR and skeleton/motion registries',()=>{
+ const previous={canvas:globalThis.TROZAL_CANVAS_3D,converter:globalThis.TROZAL_CANVAS3D,assets:globalThis.TROZAL_TC3D_ASSET_REGISTRY,resources:globalThis.TROZAL_TC3D_RESOURCE_REGISTRY,extensions:globalThis.TROZAL_TC3D_INTERCHANGE_REGISTRY};
+ globalThis.TROZAL_CANVAS_3D={getProject:()=>({objects:[{id:'asset-1'}],fps:30,duration:2})};
+ globalThis.TROZAL_CANVAS3D={fromProject:()=>({scene:{objects:[{id:'asset-1'}]},assets:[],animations:[]})};
+ globalThis.TROZAL_TC3D_ASSET_REGISTRY=[{id:'asset-a',name:'Asset A',objectIds:['asset-1','deleted']}];
+ globalThis.TROZAL_TC3D_RESOURCE_REGISTRY={document:{materials:[{id:'pbr-a',baseColorFactor:[1,0,0,1]}],textures:[{id:'tex-a',uri:'asset:tex-a'}]}};
+ globalThis.TROZAL_TC3D_INTERCHANGE_REGISTRY={trozalSkeleton:{skeletons:[{id:'rig-a',bones:[{id:'pelvis'}]}],skins:[]},trozalMotion:{clips:[],retargetMaps:[]}};
+ try{const doc=stage14.exportFromCanvas();assert.equal(doc.assets.length,1);assert.deepEqual(doc.assets[0].objectIds,['asset-1']);assert.equal(doc.materials[0].id,'pbr-a');assert.equal(doc.textures[0].id,'tex-a');assert.ok(doc.extensions.trozalSkeleton);assert.ok(doc.extensions.trozalMotion);}
+ finally{for(const [k,v] of Object.entries({TROZAL_CANVAS_3D:previous.canvas,TROZAL_CANVAS3D:previous.converter,TROZAL_TC3D_ASSET_REGISTRY:previous.assets,TROZAL_TC3D_RESOURCE_REGISTRY:previous.resources,TROZAL_TC3D_INTERCHANGE_REGISTRY:previous.extensions})){if(v===undefined)delete globalThis[k];else globalThis[k]=v;}}
+});
+
 test('converts Euler angles to a normalized quaternion',()=>{
  assert.deepEqual(bridge.eulerQuaternion([0,0,0]),[0,0,0,1]);
  const q=bridge.eulerQuaternion([0,0,Math.PI/2]);
