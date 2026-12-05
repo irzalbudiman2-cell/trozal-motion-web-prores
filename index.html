@@ -7121,7 +7121,7 @@ function install(){
   if(!node||node.nodeType!==1||!node.classList.contains('panel'))return false;
   const id=String(node.id||'').toLowerCase();
   const heading=(node.querySelector('h3,h4')?.textContent||'').toLowerCase();
-  return /phase\\s*16|phase16|engine.?phase|tc3d|stage.?2[1-9]|stage.?3[01]/i.test(id+' '+heading);
+  return /phase\s*16|phase16|engine.?phase|tc3d|stage.?2[1-9]|stage.?3[01]/i.test(id+' '+heading);
  };
  const wrapPanel=panel=>{
   if(!isStagePanel(panel)||panel.dataset.tedWrapped==='1')return;
