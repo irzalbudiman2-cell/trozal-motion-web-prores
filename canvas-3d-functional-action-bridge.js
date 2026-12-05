@@ -205,8 +205,67 @@ async function applyActorProxies(packageProject){
  if(project.objects.length>100)throw Error('Batas Canvas 3D adalah 100 objek.');
  await canvas.applyProjectAsync(project);return{importedActors:Math.min(actors.length,project.objects.length-(current.objects||[]).length),note:'Actor proxies dibuat sebagai objek Canvas 3D; mesh/rig binary eksternal tetap mengikuti asset reference paket.'};
 }
+const LOWER_STAGE_SAMPLE={
+ assetPayload:{format:'TC3D',schemaVersion:'1.4.0',name:'Stage 10 Sample Prop',scene:{objects:[{id:'asset-primitive',name:'Imported Prop',type:'cube',transform:{position:[0,.45,0],rotation:[0,0,0],scale:[.7,.7,.7]}}]}},
+ targetObjectId:'',
+ texture:{id:'stage11-sample-texture',name:'Stage 11 Sample Texture Reference',uri:'asset:stage11-sample-texture'},
+ material:{id:'stage11-sample-material',name:'Stage 11 Sample Material',baseColorFactor:[.24,.66,.9,1],metallicFactor:.3,roughnessFactor:.38,baseColorTexture:'stage11-sample-texture'},
+ tc3dDocument:{format:'TC3D',schemaVersion:'1.4.0',metadata:{producer:'TROZAL MOTION',createdAt:'2026-01-01T00:00:00.000Z'},scene:{objects:[]},assets:[],animations:[],extensions:{trozalSkeleton:{skeletons:[{id:'stage16-demo-skeleton',bones:[{id:'pelvis',translation:[0,0,0],rotation:[0,0,0,1],scale:[1,1,1]},{id:'spine',parentId:'pelvis',translation:[0,.5,0],rotation:[0,0,0,1],scale:[1,1,1]},{id:'head',parentId:'spine',translation:[0,.45,0],rotation:[0,0,0,1],scale:[1,1,1]}]}],skins:[]},trozalMotion:{clips:[{id:'stage16-demo-clip',name:'Stage 16 Demo Motion',skeletonId:'stage16-demo-skeleton',duration:1,tracks:[{id:'pelvis-translation',target:'pelvis',path:'translation',keys:[{time:0,value:[0,0,0]},{time:1,value:[.25,0,0]}]},{id:'spine-rotation',target:'spine',path:'rotation',keys:[{time:0,value:[0,0,0,1]},{time:1,value:[0,0,.18,.984]}]}],events:[]}],retargetMaps:[]}}}
+};
+function ensureLowerStageWorkspace(){
+ if(!root.document)return null;const d=root.document,host=d.getElementById('trozal3DLeft'),anchor=d.getElementById('trozal3DTC3DPanel');
+ if(!host||d.getElementById('tc3dStage1016Workspace'))return d.getElementById('tc3dStage1016Workspace');
+ const p=d.createElement('section');p.id='tc3dStage1016Workspace';p.setAttribute('aria-label','TC3D Stages 10 to 17 asset, material, skeleton and motion workspace');
+ p.style.cssText='margin:10px 0;padding:11px;border:1px solid #38bdf8;border-radius:10px;background:linear-gradient(145deg,#102f45,#15243a);color:#e5f5ff';
+ const h=d.createElement('h3');h.textContent='TC3D STAGES 10–17 · ASSET / MATERIAL / SKELETON / MOTION';h.style.cssText='margin:0 0 6px;color:#7dd3fc;font-size:11px;letter-spacing:.06em';
+ const info=d.createElement('p');info.textContent='Asset assembly, PBR resource registry, skeleton validation, motion interchange, and export manifest';info.style.cssText='margin:0 0 8px;font-size:10px;opacity:.8';
+ const area=d.createElement('textarea');area.rows=12;area.setAttribute('aria-label','TC3D lower stages input JSON');area.style.cssText='width:100%;box-sizing:border-box;background:#101827;color:#e5e7eb;border:1px solid #386b8b;border-radius:6px;padding:8px;font:10px/1.45 ui-monospace,monospace';area.value=JSON.stringify(LOWER_STAGE_SAMPLE,null,2);
+ p.append(h,info,area);if(anchor&&anchor.parentNode===host)host.insertBefore(p,anchor.nextSibling);else host.insertBefore(p,host.firstChild);
+ return p;
+}
+function currentTc3dDocument(){
+ const canvas=root.TROZAL_CANVAS_3D,adapter=root.TROZAL_TC3D_STAGE14,fmt=root.TROZAL_CANVAS3D;
+ if(!canvas||!adapter||!fmt||typeof canvas.getProject!=='function'||typeof fmt.fromProject!=='function')throw Error('Canvas 3D / TC3D Stage14 converter belum siap.');
+ const legacy=fmt.fromProject(canvas.getProject());return adapter.createDocument(legacy.scene||legacy,{assets:legacy.assets||[],animations:legacy.animations||[]});
+}
+function validateLowerStageExtensions(input){
+ const doc=input.tc3dDocument||input.document;if(!doc)throw Error('tc3dDocument tidak tersedia.');
+ const skeleton=root.TROZAL_TC3D_STAGE15.read(doc),motion=root.TROZAL_TC3D_STAGE16.read(doc);
+ return{valid:true,skeletonCount:skeleton.skeletons.length,skinCount:skeleton.skins.length,clipCount:motion.clips.length,retargetMapCount:motion.retargetMaps.length};
+}
+async function importStage10Asset(input){
+ const api=root.TROZAL_TC3D_STAGE10,interchange=root.TROZAL_TC3D_STAGE14,payload=input.assetPayload;
+ if(!api||!interchange||!payload)throw Error('Stage10 Asset Assembly API atau assetPayload belum tersedia.');
+ const doc=currentTc3dDocument(),result=api.importAsset(doc,payload,{name:payload.name||'Imported TC3D Asset'});
+ const validation=api.validateAssembly(result.document);await interchange.importToCanvas(result.document);
+ return{imported:true,asset:result.asset.name,importedCount:result.importedCount,sceneObjects:validation.objectCount};
+}
+async function applyStage11Material(input){
+ const api=root.TROZAL_TC3D_STAGE11,canvas=root.TROZAL_CANVAS_3D;if(!api||!canvas)throw Error('Stage11 Material / Canvas3D API belum siap.');
+ const doc=currentTc3dDocument();let next=doc,textureCount=0;
+ if(input.texture){next=api.addTexture(next,input.texture).document;textureCount=api.registry(next).textures.length;}
+ const material=input.material;if(!material)throw Error('Material PBR tidak tersedia pada input.');
+ next=api.addMaterial(next,material).document;
+ const project=canvas.getProject(),targetId=String(input.targetObjectId||project.selected||(project.objects||[])[0]?.id||''),target=(project.objects||[]).find(o=>String(o.id)===targetId);
+ if(!target)throw Error('Pilih atau isi targetObjectId dari objek Canvas 3D yang aktif.');
+ next=api.relink(next,targetId,material.id).document;const validation=api.validate(next);
+ const factor=material.baseColorFactor||material.baseColor||[.5,.5,.5,1],hex='#'+factor.slice(0,3).map(v=>Math.round(Math.max(0,Math.min(1,Number(v)||0))*255).toString(16).padStart(2,'0')).join('');
+ target.color=hex;target.metallic=NUM(material.metallicFactor,.2);target.roughness=NUM(material.roughnessFactor,.5);target.materialPreset='custom';target.materialId=material.id;
+ await canvas.applyProjectAsync(project);
+ root.TROZAL_TC3D_RESOURCE_REGISTRY={materials:validation.materialCount,textures:validation.textureCount,document:next};
+ return{applied:true,targetObject:targetId,materialId:material.id,color:hex,metallic:target.metallic,roughness:target.roughness,textureReferences:textureCount,registry:validation,note:input.texture?'Texture reference registered in TC3D; bitmap sampling still depends on a renderer texture loader.':'PBR material values applied to the live Canvas 3D object.'};
+}
+function applyStage16Motion(input,time){
+ const api=root.TROZAL_TC3D_STAGE16,stage15=root.TROZAL_TC3D_STAGE15;if(!api||!stage15)throw Error('Stage15/16 interchange API belum siap.');
+ const doc=input.tc3dDocument||input.document;if(!doc)throw Error('TC3D skeleton/motion document tidak tersedia.');
+ const skeleton=stage15.read(doc),motion=api.read(doc),clip=motion.clips[0];if(!skeleton.skeletons.length||!clip)throw Error('Dokumen belum memiliki skeleton dan motion clip.');
+ const env=workspaceContext(),retarget=motion.retargetMaps.find(m=>m.sourceSkeletonId===clip.skeletonId),tracks=(clip.tracks||[]).filter(t=>t.path!=='weights').map(track=>({targetType:'bone',target:retarget&&retarget.bones&&retarget.bones[track.target]||track.target,property:track.path==='translation'?'position':track.path,keyframes:track.keys.map(k=>({time:k.time,value:k.value}))}));
+ const result=applyClipToWorkspace({duration:clip.duration,fps:clip.fps||30,tracks},time,env.workspace,env.renderer,env.rigId);
+ return{clip:clip.name,skeleton:skeleton.skeletons[0].id,time:result.time,appliedBones:result.applied,missingBones:result.missing};
+}
 function installPanelActions(){
- if(!root.document)return;const d=root.document;
+ if(!root.document)return;const d=root.document;const lower=ensureLowerStageWorkspace();
+ if(lower){addTime(lower,.5);addAction(lower,'tc3d10-asset-import','Stage 10 · Import Asset to Scene',()=>importStage10Asset(parsePanel(lower)));addAction(lower,'tc3d11-material-apply','Stage 11 · Apply PBR Material',()=>applyStage11Material(parsePanel(lower)));addAction(lower,'tc3d15-16-validate','Stage 15–16 · Validate Skeleton & Motion',()=>validateLowerStageExtensions(parsePanel(lower)));addAction(lower,'tc3d16-motion-apply','Stage 16 · Apply Motion Clip to Rig',()=>applyStage16Motion(parsePanel(lower),timeValue(lower,.5)));}
  const p17=d.getElementById('trozalPhase1617CharacterPanel');
  if(p17)addAction(p17,'phase1617-apply','Terapkan Pose ke Rig',()=>{const env=workspaceContext(),api=root.TROZAL_ENGINE_PHASE16_17,rig=env.workspace.getState().rig;const result=api.createCharacterMotion({rig}).evaluate(parsePanel(p17),root.performance?root.performance.now()/1000:0);const applied=applyBonePoseToWorkspace(result.bones,env.workspace,env.renderer,env.rigId);let morphCount=0;const morphFn=env.renderer.setPhase16RigMorphWeights||env.renderer.setRigMorphWeights;if(typeof morphFn==='function'){morphFn.call(env.renderer,env.rigId,result.morphs);morphCount=Object.keys(result.morphs||{}).length;}return{boneTransforms:applied.applied,missingBones:applied.missing,morphTargetsApplied:morphCount,morphTargetsGenerated:Object.keys(result.morphs||{}).length};});
  const p18=d.getElementById('trozalPhase1618MotionReconstructionPanel');
@@ -249,5 +308,5 @@ function install(){
  if(!observer&&root.document.body&&typeof root.MutationObserver==='function'){observer=new root.MutationObserver(()=>{if(scheduled)return;scheduled=true;Promise.resolve().then(run);});observer.observe(root.document.body,{childList:true,subtree:true});}
  return true;
 }
-return Object.freeze({VERSION:'1.0.0',resolveBoneTarget,eulerQuaternion,sampleKeyframes,makeActorTransforms,applyBonePoseToWorkspace,applyClipToWorkspace,executeGraph,applyStage20SceneSample,runPhysicsInterchange,install,installPanelActions});
+return Object.freeze({VERSION:'1.0.0',resolveBoneTarget,eulerQuaternion,sampleKeyframes,makeActorTransforms,applyBonePoseToWorkspace,applyClipToWorkspace,executeGraph,applyStage20SceneSample,runPhysicsInterchange,validateLowerStageExtensions,importStage10Asset,applyStage11Material,applyStage16Motion,install,installPanelActions});
 });
