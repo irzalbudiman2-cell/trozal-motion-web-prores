@@ -1,0 +1,4 @@
+const test=require('node:test');const assert=require('node:assert/strict');const s=require('../canvas-3d-engine-phase16-23-adaptive-motion.js');
+test('procedural motion is deterministic for same seed and input',()=>{const a=s.synthesizeMotion({x:1,y:2,rotationY:0},{seed:'same',time:1.5,amplitude:.2,frequency:1.2});const b=s.synthesizeMotion({x:1,y:2,rotationY:0},{seed:'same',time:1.5,amplitude:.2,frequency:1.2});assert.deepEqual(a,b);});
+test('different seeds vary output without mutating base',()=>{const base={x:1,y:2};const a=s.synthesizeMotion(base,{seed:'a',time:2});const b=s.synthesizeMotion(base,{seed:'b',time:2});assert.notDeepEqual(a.values,b.values);assert.deepEqual(base,{x:1,y:2});});
+test('amplitude clamps and non-numeric channels are ignored',()=>{const r=s.synthesizeMotion({x:0,label:'walk'},{amplitude:9,time:1});assert.equal(r.amplitude,2);assert.equal(Object.hasOwn(r.values,'label'),false);});
