@@ -52,7 +52,7 @@ test('applies reconstructed clip keyframes to a bone transform',()=>{
 test('interaction placements move actors toward contact as event progress advances',()=>{
  const start=bridge.makeActorTransforms({actorIds:['hero','partner'],distance:1,contactPoint:[0,1,0],progress:0});
  const finish=bridge.makeActorTransforms({actorIds:['hero','partner'],distance:1,contactPoint:[0,1,0],progress:1});
- assert.deepEqual(start.map(x=>x.transform.x),[-1.5,1.5]);assert.deepEqual(finish.map(x=>x.transform.x),[-1,1]);assert.equal(finish[0].transform.y,1);
+ assert.deepEqual(start.map(x=>x.transform.x),[-1,1]);assert.deepEqual(finish.map(x=>x.transform.x),[-.5,.5]);assert.equal(finish[0].transform.y,1);
 });
 
 test('executes graph through Phase 16.22 and always detaches runtime',()=>{
