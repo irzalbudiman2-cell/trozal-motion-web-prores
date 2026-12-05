@@ -105,6 +105,18 @@ test('Stage14 export preserves imported TC3D asset, PBR and skeleton/motion regi
  finally{for(const [k,v] of Object.entries({TROZAL_CANVAS_3D:previous.canvas,TROZAL_CANVAS3D:previous.converter,TROZAL_TC3D_ASSET_REGISTRY:previous.assets,TROZAL_TC3D_RESOURCE_REGISTRY:previous.resources,TROZAL_TC3D_INTERCHANGE_REGISTRY:previous.extensions})){if(v===undefined)delete globalThis[k];else globalThis[k]=v;}}
 });
 
+
+test('Stage14 imports PBR references and applies live material values to Canvas3D objects',async()=>{
+ const doc=stage14.createDocument({objects:[{id:'cube',materialId:'mat-red'}]});
+ doc.materials=[{id:'mat-red',baseColorFactor:[1,.2,.1,1],metallicFactor:.8,roughnessFactor:.15}];
+ doc.textures=[{id:'tex-red',uri:'asset:tex-red'}];
+ const previous={canvas:globalThis.TROZAL_CANVAS_3D,converter:globalThis.TROZAL_CANVAS3D,resources:globalThis.TROZAL_TC3D_RESOURCE_REGISTRY};
+ let applied=null;globalThis.TROZAL_CANVAS_3D={applyProjectAsync:async p=>{applied=p;}};
+ globalThis.TROZAL_CANVAS3D={toProject:()=>({objects:[{id:'cube'}]})};
+ try{const result=await stage14.importToCanvas(doc);assert.equal(result.materialCount,1);assert.equal(result.textureCount,1);assert.equal(applied.objects[0].color,'#ff331a');assert.equal(applied.objects[0].metallic,.8);assert.equal(applied.objects[0].roughness,.15);assert.equal(globalThis.TROZAL_TC3D_RESOURCE_REGISTRY.materials,1);}
+ finally{for(const [k,v] of Object.entries({TROZAL_CANVAS_3D:previous.canvas,TROZAL_CANVAS3D:previous.converter,TROZAL_TC3D_RESOURCE_REGISTRY:previous.resources})){if(v===undefined)delete globalThis[k];else globalThis[k]=v;}}
+});
+
 test('converts Euler angles to a normalized quaternion',()=>{
  assert.deepEqual(bridge.eulerQuaternion([0,0,0]),[0,0,0,1]);
  const q=bridge.eulerQuaternion([0,0,Math.PI/2]);
