@@ -181,6 +181,97 @@ async function createInteractionSession(plan,options={}){
  function dispose(){for(const item of owned){renderer.removePhase16Rig(item.rigId);item.workspace.dispose();}owned.length=0;for(const target of targets.values())if(!target.owned){if(target.initial)renderer.setPhase16RigTransform(target.rigId,target.initial);if(target.initialPose)renderer.setPhase16RigPose(target.rigId,target.initialPose);}}
  return{apply,dispose,targets};
 }
+
+function createStage18GaitRuntime(profile,bindings={}){
+ const profileApi=bindings.profileApi||root.TROZAL_TC3D_STAGE18,gaitApi=bindings.gaitApi||root.TROZAL_ENGINE_PHASE16_11,stabilizerApi=bindings.stabilizerApi||root.TROZAL_ENGINE_PHASE16_12_GAIT;
+ if(!profileApi?.parseGaitProfile||!gaitApi?.createGaitController||!stabilizerApi?.createGaitStabilizer)throw Error('Stage 18, Engine 16.11 and 16.12 gait modules must be loaded.');
+ const p=profileApi.parseGaitProfile(profile),gait=gaitApi.createGaitController({cycleDuration:p.gait.cycleDuration,stanceRatio:p.gait.stanceRatio,strideLength:p.gait.strideLength,speed:p.gait.speed}),stabilizer=stabilizerApi.createGaitStabilizer(p.stabilization);
+ const applied=profileApi.applyGaitProfile(p,{gaitController:gait,stabilizer});
+ return{profile:p,gait,stabilizer,applied};
+}
+function applyStage18GaitFrame(runtime,delta,bindings={}){
+ if(!runtime?.gait||!runtime?.stabilizer)throw Error('Stage 18 gait runtime is not attached.');
+ const s=bindings.shared||sharedRig(),renderer=bindings.renderer||canvas(),gait=runtime.gait.update(delta),rigStatus=renderer.getPhase16RigStatus(),entry=(rigStatus.rigs||[]).find(x=>x.id===s.rigId),base=entry?.transform||{x:0,y:0,z:0,rx:0,ry:0,rz:0,sx:1,sy:1,sz:1},feet={};
+ for(const side of ['left','right']){const f=gait.sides[side].foot;feet[side]=[f.x,f.y,f.z];}
+ const stabilized=runtime.stabilizer.process({gait,root:[base.x||0,base.y||0,base.z||0],feet,delta,pelvisBob:Math.sin(gait.cyclePhase*Math.PI*2)*.025});
+ renderer.setPhase16RigTransform(s.rigId,{...base,x:stabilized.root.position[0],y:stabilized.root.position[1]+stabilized.pelvis.verticalOffset,z:stabilized.root.position[2]});
+ const bones=ids(s.workspace);
+ for(const side of ['left','right']){
+  const suffix=side==='left'?'L':'R',limb=gait.sides[side],hip=Math.sin(limb.phase*Math.PI*2)*runtime.profile.gait.strideLength*30,knee=limb.contact?0:Math.sin(limb.swingProgress*Math.PI)*38;
+  const upper='upperLeg'+suffix,lower='lowerLeg'+suffix;
+  if(bones.has(upper))s.workspace.updateBoneTransform(upper,{rotation:quatZ(hip)});
+  if(bones.has(lower))s.workspace.updateBoneTransform(lower,{rotation:quatZ(knee)});
+ }
+ const pose=renderer.setPhase16RigPose(s.rigId,s.workspace.getPoseOverrides());
+ return{time:gait.time,cyclePhase:gait.cyclePhase,contacts:{left:gait.sides.left.contact,right:gait.sides.right.contact},supportCount:stabilized.supportCount,poseApplied:!!pose};
+}
+function createStage19ClipRuntime(input,bindings={}){
+ const api=bindings.clipApi||root.TROZAL_TC3D_STAGE19;if(!api?.parseMotionClip||!api?.sampleMotionClip)throw Error('TC3D Stage 19 motion clip module is not loaded.');
+ return{clip:api.parseMotionClip(input),api};
+}
+function applyMotionClipFrame(runtime,time,bindings={}){
+ const s=bindings.shared||sharedRig(),renderer=bindings.renderer||canvas(),workspace=s.workspace,available=ids(workspace),sample=runtime.api.sampleMotionClip(runtime.clip,Number(time));
+ const aliases={root:['pelvis'],hips:['pelvis'],hip:['pelvis'],pelvis:['pelvis'],chest:['spine'],torso:['spine'],left_hip:['upperLegL'],left_thigh:['upperLegL'],left_knee:['lowerLegL'],left_shin:['lowerLegL'],right_hip:['upperLegR'],right_thigh:['upperLegR'],right_knee:['lowerLegR'],right_shin:['lowerLegR'],left_shoulder:['upperArmL'],left_upper_arm:['upperArmL'],left_elbow:['forearmL'],left_forearm:['forearmL'],right_shoulder:['upperArmR'],right_upper_arm:['upperArmR'],right_elbow:['forearmR'],right_forearm:['forearmR'],neck:['head']};
+ const applied=[],skipped=[];
+ for(const [joint,value] of Object.entries(sample.pose||{})){
+  const options=[...(aliases[joint]||[]),joint],target=options.find(name=>available.has(name));
+  if(!target||!Array.isArray(value)||value.length<2||value.some(v=>!Number.isFinite(Number(v)))){skipped.push(joint);continue;}
+  const bone=workspace.getState().rig.bones.find(b=>b.id===target),base=bone?.translation||[0,0,0],position=[0,1,2].map(i=>Number(base[i]||0)+Number(value[i]||0));
+  workspace.updateBoneTransform(target,{translation:position});applied.push(target);
+ }
+ if(!applied.length)throw Error('No motion-clip track matched an active rig bone.');
+ renderer.setPhase16RigPose(s.rigId,workspace.getPoseOverrides());
+ return{time:sample.time,frame:sample.frame,applied,skipped};
+}
+function applyStage20Frame(input,time,bindings={}){
+ const api=bindings.sceneApi||root.TROZAL_TC3D_STAGE20;if(!api?.importScene||!api?.sampleScene)throw Error('TC3D Stage 20 full-scene module is not loaded.');
+ const pkg=api.importScene(input),sample=api.sampleScene(pkg,Number(time)),actors=sample.actors||{},actorId=Object.keys(actors)[0],transform=actorId?actors[actorId]:null;
+ if(!actorId||!transform)throw Error('Stage 20 scene has no sampled actor transform at this time.');
+ const s=bindings.shared||sharedRig(),renderer=bindings.renderer||canvas(),current=(renderer.getPhase16RigStatus().rigs||[]).find(x=>x.id===s.rigId)?.transform||{},position=transform.position||[0,0,0],rotation=transform.rotation||[0,0,0],scale=transform.scale||[1,1,1],next={...current,x:Number(position[0]||0),y:Number(position[1]||0),z:Number(position[2]||0),rx:Number(rotation[0]||0),ry:Number(rotation[1]||0),rz:Number(rotation[2]||0),sx:Number(scale[0]||1),sy:Number(scale[1]||1),sz:Number(scale[2]||1)};
+ renderer.setPhase16RigTransform(s.rigId,next);
+ return{time:sample.time,frame:sample.frame,actorId,transform:next,actorCount:Object.keys(actors).length};
+}
+async function runStage20Physics(input,options={}){
+ const packageApi=options.packageApi||root.TROZAL_TC3D_STAGE20_PHYSICS,engine=options.engine||root.TROZAL_ENGINE_PHASE16_16,renderer=options.renderer||canvas();
+ if(!packageApi?.parsePhysicsPackage||!engine?.createSimulation)throw Error('TC3D Stage 20 Physics and Engine Phase 16.16 modules are required.');
+ const pkg=packageApi.parsePhysicsPackage(input),sourceBodies=pkg.rigidBodies||[];
+ if(!sourceBodies.length)throw Error('Physics package has no rigid bodies.');
+ const bodies=sourceBodies.map((b,i)=>({id:String(b.id),position:b.position||b.transform?.position||[0,1,0],velocity:b.velocity||[0,0,0],mass:Number(b.mass||1),radius:Number(b.radius||b.colliderRadius||.12),fixed:(b.mode||'dynamic')!=='dynamic'}));
+ const bodyById=new Map(bodies.map(b=>[b.id,b])),warnings=[],constraints=[];
+ for(const j of pkg.joints||[]){
+  const a=bodyById.get(String(j.bodyA)),b=bodyById.get(String(j.bodyB));if(!a||!b){warnings.push('Joint '+j.id+' skipped: missing body.');continue;}
+  const delta=sub(b.position,a.position),distance=Math.hypot(...delta);
+  constraints.push({id:String(j.id),a:a.id,b:b.id,restLength:Number(j.restLength??distance),stiffness:Number(j.stiffness??.9)});
+ }
+ const colliders=[];
+ for(const c of pkg.colliders||[]){
+  if(c.shape==='plane'||c.shape==='sphere')colliders.push({id:String(c.id),type:c.shape,center:c.center||c.position||[0,0,0],normal:c.normal||[0,1,0],radius:Number(c.radius||.5)});
+  else warnings.push('Collider '+c.id+' ('+c.shape+') not supported by Phase 16.16 basic collider adapter and was skipped.');
+ }
+ const chains=[];
+ for(const [kind,items] of [['soft',pkg.softBodies||[]],['cloth',pkg.cloth||[]],['hair',pkg.hair||[]]]){
+  for(const item of items){
+   const points=item.points||item.vertices;
+   if(!Array.isArray(points)||points.length<2||points.some(p=>!Array.isArray(p)||p.length!==3)){warnings.push((item.id||kind)+' chain skipped: points must be xyz arrays.');continue;}
+   chains.push({id:String(item.id||kind+'-'+chains.length),kind:kind==='soft'?'cloth':kind,points,segmentLength:Number(item.segmentLength||Math.hypot(...sub(points[1],points[0]))),stiffness:Number(item.stiffness??.9)});
+  }
+ }
+ const sim=engine.createSimulation({gravity:pkg.settings.gravity}),initial=sim.setState({bodies,constraints,colliders,chains}),fps=Math.max(1,Number(pkg.timing.fps)||30),steps=Math.min(600,Math.max(1,Math.round(Number(options.steps||Math.min(pkg.timing.frameCount,120)))));
+ let last=null;for(let i=0;i<steps;i++)last=sim.step(1/fps,{iterations:pkg.settings.solverIterations});
+ const final=sim.snapshot(),project=renderer.getProject(),existing=(project.objects||[]).filter(o=>o.generatorTag!=='tc3d-stage20-physics'),visuals=[];
+ const colorFor=kind=>kind==='hair'?'#fbbf24':kind==='cloth'?'#ec4899':'#8b5cf6';
+ const push=(id,name,type,position,radius,color)=>{
+  if(existing.length+visuals.length>=100)return;
+  const safe=String(id).replace(/[^a-z0-9_-]/gi,'-').slice(0,54),unique='tc3d-physics-'+safe;
+  visuals.push({id:unique,name:String(name).slice(0,40),type,generatorTag:'tc3d-stage20-physics',x:Number(position[0]||0),y:Number(position[1]||0),z:Number(position[2]||0),rx:0,ry:0,rz:0,sx:radius,sy:radius,sz:radius,color,metallic:.05,roughness:.72,emission:0,materialPreset:'custom',animation:'none',speed:.5,amount:0,interpolation:'ease-in-out',parentId:null,keyframes:[]});
+ };
+ for(const b of final.bodies)push('body-'+b.id,'Physics · '+b.id,'sphere',b.position,Math.max(.05,b.radius),'#fb923c');
+ for(const chain of final.chains)for(let i=0;i<chain.points.length;i++)push('chain-'+chain.id+'-'+i,chain.kind+' · '+chain.id+' · '+i,'sphere',chain.points[i],.045,colorFor(chain.kind));
+ const objects=[...existing,...visuals];if(!visuals.length)throw Error('Physics simulation produced no Canvas 3D visual objects.');
+ const selected=objects.find(o=>o.generatorTag==='tc3d-stage20-physics')?.id||project.selected;
+ await renderer.applyProjectAsync({...project,selected,objects});
+ return{steps,elapsed:final.elapsed,bodies:final.bodies.length,chains:final.chains.length,constraints:final.constraints.length,collisions:last?.diagnostics?.collisions||0,visuals:visuals.length,warnings};
+}
 async function applyHTMLScene(source,bindings={}){
  const html=bindings.html||root.TROZAL_HTML_TO_TC3D,tc=bindings.tc3d||root.TROZAL_CANVAS3D_TC3D,renderer=bindings.renderer||canvas();
  if(!html||typeof html.analyze!=='function'||!tc||typeof tc.toProject!=='function')throw Error('HTML-to-TC3D / TC3D project adapter belum dimuat.');
@@ -292,6 +383,58 @@ function installPanels(){
    const result=await activateRenderer($('select',p).value);return'RENDERER ACTIVE · requested '+result.requested+' · actual '+result.active+(result.fallback?' · fallback applied':'');
   });
  }
+
+ p=$('#trozal3DTC3DGait18');
+ if(p&&!p.__stage18Bridge){
+  p.__stage18Bridge=true;const api=root.TROZAL_TC3D_STAGE18,area=root.document.createElement('textarea');area.rows=5;area.style.cssText='width:100%;margin-top:7px;background:#211910;color:#ffe4b5;border:1px solid #805b2d;border-radius:6px;padding:7px;font:10px monospace';
+  area.setAttribute('aria-label','Stage 18 gait profile');area.value=JSON.stringify(api.createGaitProfile(),null,2);p.appendChild(area);
+  let runtime=null,raf=0,last=0;
+  const stop=()=>{if(raf)root.cancelAnimationFrame(raf);raf=0;last=0;if(runtime){runtime.gait.reset();runtime.stabilizer.reset();runtime=null;}};
+  addButton(p,'stage18-apply','Apply gait profile to live controller',()=>{
+   const profile=JSON.parse(area.value);stop();runtime=createStage18GaitRuntime(profile);
+   return'STAGE 18 PROFILE APPLIED · cycle '+profile.gait.cycleDuration+'s · stride '+profile.gait.strideLength+'m · foot lock '+profile.stabilization.footLock;
+  });
+  addButton(p,'stage18-play','Play gait on active rig',()=>{
+   stop();const profile=JSON.parse(area.value);runtime=createStage18GaitRuntime(profile);const start=typeof root.performance?.now==='function'?root.performance.now():Date.now(),duration=Math.max(2,Number(profile.gait.cycleDuration)*3);let previous=start;
+   const tick=ts=>{const dt=Math.max(1/240,Math.min(1/20,(ts-previous)/1000));previous=ts;const result=applyStage18GaitFrame(runtime,dt);output(p,'LIVE GAIT · t='+result.time.toFixed(2)+'s · phase '+result.cyclePhase.toFixed(2)+' · L '+(result.contacts.left?'stance':'swing')+' / R '+(result.contacts.right?'stance':'swing'));if(ts-start<duration*1000)raf=root.requestAnimationFrame(tick);else stop();};
+   raf=root.requestAnimationFrame(tick);return'GAIT PLAYBACK STARTED · '+duration.toFixed(1)+'s';
+  });
+  addButton(p,'stage18-stop','Stop gait and restore pose',()=>{stop();return'GAIT STOPPED · controller reset';});
+ }
+ p=$('#trozal3DTC3DMotion19');
+ if(p&&!p.__stage19Bridge){
+  p.__stage19Bridge=true;const api=root.TROZAL_TC3D_STAGE19,area=root.document.createElement('textarea');area.rows=5;area.style.cssText='width:100%;margin-top:7px;background:#2a1420;color:#fff0f3;border:1px solid #85445a;border-radius:6px;padding:7px;font:10px monospace';
+  area.setAttribute('aria-label','Stage 19 motion clip');area.value=JSON.stringify(api.createMotionClip({name:'Live rig sample',duration:1,tracks:{pelvis:[{time:0,value:[0,0,0]},{time:1,value:[.2,0,0]}],upperArmL:[{time:0,value:[0,0,0]},{time:1,value:[0,.08,0]}]}}),null,2);p.appendChild(area);
+  const time=addTime(p,'stage19-time','Clip time (s)',.5);let runtime=null,raf=0;
+  const stop=()=>{if(raf)root.cancelAnimationFrame(raf);raf=0;runtime=null;};
+  addButton(p,'stage19-apply','Apply clip frame to active rig',()=>{runtime=createStage19ClipRuntime(JSON.parse(area.value));const r=applyMotionClipFrame(runtime,Number(time.value));return'STAGE 19 FRAME APPLIED · '+r.applied.join(', ')+' · '+r.skipped.length+' skipped';});
+  addButton(p,'stage19-play','Play motion clip on active rig',()=>{
+   stop();runtime=createStage19ClipRuntime(JSON.parse(area.value));const duration=runtime.clip.timing.duration,start=typeof root.performance?.now==='function'?root.performance.now():Date.now();let previous=start;
+   const tick=ts=>{const elapsed=(ts-start)/1000,t=Math.min(duration,elapsed),r=applyMotionClipFrame(runtime,t);time.value=String(t);output(p,'MOTION CLIP PLAYING · '+t.toFixed(2)+'s · '+r.applied.length+' bones');if(t<duration)raf=root.requestAnimationFrame(tick);else stop();};
+   raf=root.requestAnimationFrame(tick);return'MOTION CLIP PLAYBACK STARTED · '+duration.toFixed(2)+'s';
+  });
+  addButton(p,'stage19-stop','Stop motion clip',()=>{stop();return'MOTION CLIP STOPPED';});
+ }
+ p=$('#trozal3DTC3DScene20');
+ if(p&&!p.__stage20Bridge){
+  p.__stage20Bridge=true;const api=root.TROZAL_TC3D_STAGE20,area=root.document.createElement('textarea');area.rows=6;area.style.cssText='width:100%;margin-top:7px;background:#171b3d;color:#eef0ff;border:1px solid #5961b4;border-radius:6px;padding:7px;font:10px monospace';
+  area.setAttribute('aria-label','Stage 20 full scene package');
+  area.value=JSON.stringify(api.createScenePackage({name:'Live active rig sample',duration:2,fps:30,actors:[{id:'hero',rigId:'active-rig',clipIds:['walk']}],clips:[{id:'walk',fps:30,duration:2}],tracks:{hero:[{time:0,transform:{position:[0,0,0],rotation:[0,0,0]}},{time:2,transform:{position:[1,0,0],rotation:[0,20,0]}}]},cameras:[],lights:[],assets:[],markers:[]}),null,2);p.appendChild(area);
+  const time=addTime(p,'stage20-time','Scene time (s)',1);let raf=0;
+  addButton(p,'stage20-apply','Apply scene actor frame to active rig',()=>{const r=applyStage20Frame(JSON.parse(area.value),Number(time.value));return'STAGE 20 ACTOR APPLIED · '+r.actorId+' · '+r.transform.x.toFixed(2)+', '+r.transform.y.toFixed(2)+', '+r.transform.z.toFixed(2);});
+  addButton(p,'stage20-play','Play full-scene actor track',()=>{
+   if(raf)root.cancelAnimationFrame(raf);const pkg=JSON.parse(area.value),duration=Number(pkg.scene?.duration)||2,start=typeof root.performance?.now==='function'?root.performance.now():Date.now();
+   const tick=ts=>{const t=Math.min(duration,(ts-start)/1000);time.value=String(t);const r=applyStage20Frame(pkg,t);output(p,'SCENE TRACK PLAYING · actor '+r.actorId+' · '+t.toFixed(2)+'s');if(t<duration)raf=root.requestAnimationFrame(tick);else raf=0;};
+   raf=root.requestAnimationFrame(tick);return'STAGE 20 SCENE PLAYBACK STARTED · '+duration.toFixed(2)+'s';
+  });
+  addButton(p,'stage20-stop','Stop scene playback',()=>{if(raf)root.cancelAnimationFrame(raf);raf=0;return'STAGE 20 SCENE PLAYBACK STOPPED';});
+ }
+ p=$('#trozal3DPhysicsInterchange20');
+ if(p)addButton(p,'stage20-physics','Simulate physics package in Canvas 3D',async()=>{
+  const result=await runStage20Physics($('[data-input]',p).value);
+  $('[data-output]',p).textContent='SIMULATION APPLIED TO CANVAS 3D · '+result.steps+' steps · '+result.bodies+' bodies · '+result.chains+' chains · '+result.visuals+' preview objects · '+result.collisions+' collisions'+(result.warnings.length?'\\nWarnings: '+result.warnings.join('; '):'');
+  return undefined;
+ });
  p=$('#tc3dStage22ImportPanel');
  if(p){
   addButton(p,'stage22-gltf','Import skinned glTF to Canvas 3D',async()=>{
@@ -365,5 +508,5 @@ function install(){
  }
 }
 if(root.document){if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',install,{once:true});else install();}
-root.TROZAL_CANVAS3D_FUNCTIONAL_BRIDGES=Object.freeze({applyCharacterMotion,applyReconstructionFrame,applyCameraPosition,applyCinematicFrame,applyAdaptiveVariation,activateRenderer,createInteractionSession,applyHTMLScene,applyStage26Camera,installPanels});
+root.TROZAL_CANVAS3D_FUNCTIONAL_BRIDGES=Object.freeze({applyCharacterMotion,applyReconstructionFrame,applyCameraPosition,applyCinematicFrame,applyAdaptiveVariation,activateRenderer,createInteractionSession,createStage18GaitRuntime,applyStage18GaitFrame,createStage19ClipRuntime,applyMotionClipFrame,applyStage20Frame,runStage20Physics,applyHTMLScene,applyStage26Camera,installPanels});
 })(typeof globalThis!=='undefined'?globalThis:this);

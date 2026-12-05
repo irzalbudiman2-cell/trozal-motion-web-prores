@@ -77,3 +77,28 @@ test('Stage 26 camera application samples keys on the global cinematic timeline'
  const result=liveBridge.applyStage26Camera(project,3,renderer);
  assert.equal(result.shotId,'shot');assert.ok(Math.abs(applied.camera.yaw-Math.atan2(3,5))<1e-9);
 });
+
+test('Stage 18 gait profile configures a live gait controller and stabilizer',()=>{
+ const api=require('../tc3d-stage18-gait-interchange.js'),profile=api.createGaitProfile({cycleDuration:1,strideLength:1,speed:1.5});
+ const gaitApi={createGaitController:opts=>({opts,setSpeed(v){this.speed=v;},seek(v){this.time=v;},update(){return{};},reset(){}})};
+ const stabilizerApi={createGaitStabilizer:opts=>({configure(v){this.config=v;},process(){return{};},reset(){}})};
+ const runtime=liveBridge.createStage18GaitRuntime(profile,{profileApi:api,gaitApi,stabilizerApi});
+ assert.equal(runtime.applied.applied,true);assert.equal(runtime.gait.speed,1.5);assert.equal(runtime.stabilizer.config.footLock,profile.stabilization.footLock);
+});
+test('Stage 19 motion clip frame applies vector tracks to matching active rig joints',()=>{
+ const api=require('../tc3d-stage19-motion-clip.js'),clip=api.createMotionClip({duration:1,tracks:{pelvis:[{time:0,value:[0,0,0]},{time:1,value:[.3,0,0]}],upperArmL:[{time:0,value:[0,0,0]}]}});
+ const state={rig:{bones:[{id:'pelvis',translation:[0,0,0]},{id:'upperArmL',translation:[0,0,0]}]}},workspace={getState:()=>state,updateBoneTransform:(id,p)=>Object.assign(state.rig.bones.find(b=>b.id===id),p),getPoseOverrides:()=>({})};
+ let count=0;const result=liveBridge.applyMotionClipFrame({clip,api},1,{shared:{workspace,rigId:'r'},renderer:{setPhase16RigPose(){count++;}}});
+ assert.equal(result.applied.length,2);assert.equal(state.rig.bones[0].translation[0],.3);assert.equal(count,1);
+});
+test('Stage 20 scene samples apply actor transform to active rig',()=>{
+ const api=require('../tc3d-stage20-full-scene-interchange.js'),pkg=api.createScenePackage({duration:2,actors:[{id:'hero'}],clips:[],tracks:{hero:[{time:0,transform:{position:[0,0,0],rotation:[0,0,0]}},{time:2,transform:{position:[1,0,0],rotation:[0,20,0]}}]},cameras:[],lights:[],assets:[],markers:[],constraints:[]});
+ let value=null;const result=liveBridge.applyStage20Frame(pkg,1,{sceneApi:api,shared:{rigId:'r'},renderer:{getPhase16RigStatus:()=>({rigs:[{id:'r',transform:{x:0,y:0,z:0,rx:0,ry:0,rz:0,sx:1,sy:1,sz:1}}]}),setPhase16RigTransform:(id,v)=>{value=v;}}});
+ assert.equal(result.actorId,'hero');assert.equal(value.x,.5);assert.equal(value.ry,10);
+});
+test('Stage 20 physics package executes Engine 16.16 and adds live Canvas 3D preview objects',async()=>{
+ const packageApi={parsePhysicsPackage:input=>input},engine={createSimulation:()=>{let state={bodies:[],chains:[],constraints:[],elapsed:0};return{setState(input){state={...input,elapsed:0};return state;},step(dt){state.elapsed+=dt;return{state,diagnostics:{collisions:0}};},snapshot(){return state;}};}};
+ let applied=null;const project={version:2,objects:[{id:'base',type:'cube',generatorTag:null}],selected:'base',fps:30,duration:2};
+ const result=await liveBridge.runStage20Physics({rigidBodies:[{id:'root',mass:1,mode:'dynamic',position:[0,1,0],radius:.2}],colliders:[],joints:[],softBodies:[],cloth:[],hair:[],caches:[],settings:{gravity:[0,-9.81,0]},timing:{fps:30,duration:1,frameCount:30}},{packageApi,engine,renderer:{getProject:()=>project,applyProjectAsync:async p=>{applied=p;}}});
+ assert.equal(result.bodies,1);assert.ok(applied.objects.some(o=>o.generatorTag==='tc3d-stage20-physics'));assert.ok(result.steps>0);
+});
