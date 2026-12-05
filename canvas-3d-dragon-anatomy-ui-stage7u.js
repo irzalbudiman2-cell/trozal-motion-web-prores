@@ -5,7 +5,7 @@
  window.__TROZAL_DRAGON_ANATOMY_7U_UI__=true;
  const $=id=>document.getElementById(id);
  function mount(){
-  const host=$('trozal3DLeft'),api=window.TROZAL_CANVAS3D_DRAGON_ANATOMY_STAGE7U;
+  const host=$('trozal3DStageDock')||$('trozal3DLeft'),api=window.TROZAL_CANVAS3D_DRAGON_ANATOMY_STAGE7U;
   if(!host||!api||$('trozal3DDragonAnatomy7UPanel'))return;
   const panel=document.createElement('section');
   panel.id='trozal3DDragonAnatomy7UPanel';
