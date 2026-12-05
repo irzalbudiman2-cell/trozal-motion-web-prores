@@ -6,6 +6,8 @@ on:
       - 'canvas-3d-artifact-downloads.js'
       - 'canvas-3d-engine-phase16-16-physics-completion.js'
       - 'tests/engine-phase16-16-runtime.test.cjs'
+      - 'canvas-3d-engine-phase16-24-full-body-constraints.js'
+      - 'tests/engine-phase16-24-solver.test.cjs'
       - 'tests/tc3d-artifact-downloads.test.cjs'
       - 'index.html'
   push:
@@ -26,5 +28,7 @@ jobs:
         run: node --check canvas-3d-artifact-downloads.js
       - name: Test executable physics simulation and scene binding
         run: node --test tests/engine-phase16-16-runtime.test.cjs
+      - name: Test executable full-body constraint solver
+        run: node --test tests/engine-phase16-24-solver.test.cjs
       - name: Test Engine / TC3D artifact serialization paths
         run: node --test tests/tc3d-artifact-downloads.test.cjs
