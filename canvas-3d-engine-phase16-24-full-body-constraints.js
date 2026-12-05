@@ -57,7 +57,7 @@ return Object.freeze({VERSION:'16.24.1',CONSTRAINT_TYPES:Object.freeze([...TYPES
 'use strict';
 if(root.__TROZAL_LIVE_FEATURE_BRIDGES__)return;
 root.__TROZAL_LIVE_FEATURE_BRIDGES__=true;
-const $=(panel,selector)=>panel.querySelector(selector);
+const $=(a,b)=>typeof a==='string'?(b&&typeof b.querySelector==='function'?b:root.document).querySelector(a):a.querySelector(b);
 const output=(panel,message)=>{const out=panel.querySelector('output,[data-report]');if(out)out.textContent=String(message);else panel.dataset.liveStatus=String(message);};
 const canvas=()=>{const api=root.TROZAL_CANVAS_3D;if(!api)throw Error('Buka Canvas 3D terlebih dahulu.');return api;};
 const sharedRig=()=>{const s=root.TROZAL_PHASE168_WORKSPACE;if(!s?.workspace||!s.rigId)throw Error('Buat Demo Humanoid pada Rig Workspace terlebih dahulu.');return s;};
