@@ -13,6 +13,12 @@ on:
       - 'canvas-3d-engine-phase16-18-ai-motion-reconstruction.js'
       - 'canvas-3d-engine-phase16-19-multi-character-interaction.js'
       - 'tc3d-stage25-universal-animation-package.js'
+      - 'canvas-3d-engine-phase16-20-cinematic-animation.js'
+      - 'tc3d-stage26-cinematic-sequence-interchange.js'
+      - 'tests/engine-phase16-20-cinematic-animation.test.cjs'
+      - 'tests/tc3d-stage26-cinematic-sequence-interchange.test.cjs'
+      - '.github/workflows/engine-phase16-20-cinematic-animation.yml'
+      - '.github/workflows/tc3d-stage26-cinematic-sequence-interchange.yml'
       - 'tests/engine-phase16-19-multi-character-interaction.test.cjs'
       - 'tests/tc3d-stage25-universal-animation-package.test.cjs'
       - '.github/workflows/engine-phase16-19-multi-character-interaction.yml'
@@ -258,6 +264,8 @@ jobs:
           set -euo pipefail
           mkdir -p site/vendor/ffmpeg site/vendor/prores-core site/js
           cp index.html site/index.html
+          cp canvas-3d-engine-phase16-20-cinematic-animation.js site/canvas-3d-engine-phase16-20-cinematic-animation.js
+          cp tc3d-stage26-cinematic-sequence-interchange.js site/tc3d-stage26-cinematic-sequence-interchange.js
           cp js/ollama-universal-object-rig.js site/js/ollama-universal-object-rig.js
           cp tc3d-stage9-editor.js site/tc3d-stage9-editor.js
           cp tc3d-stage9-editor-ui.js site/tc3d-stage9-editor-ui.js
@@ -926,6 +934,19 @@ jobs:
           grep -q 'tc3d-stage25-universal-animation-package.js' site/index.html
           test -s site/canvas-3d-engine-phase16-19-multi-character-interaction.js
           test -s site/tc3d-stage25-universal-animation-package.js
+
+      - name: Validate Engine Phase 16.20 and TC3D Stage 26
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check site/canvas-3d-engine-phase16-20-cinematic-animation.js
+          node --test tests/engine-phase16-20-cinematic-animation.test.cjs
+          node --check site/tc3d-stage26-cinematic-sequence-interchange.js
+          node --test tests/tc3d-stage26-cinematic-sequence-interchange.test.cjs
+          grep -q 'canvas-3d-engine-phase16-20-cinematic-animation.js' site/index.html
+          grep -q 'tc3d-stage26-cinematic-sequence-interchange.js' site/index.html
+          test -s site/canvas-3d-engine-phase16-20-cinematic-animation.js
+          test -s site/tc3d-stage26-cinematic-sequence-interchange.js
 
       - name: Configure GitHub Pages
         if: github.event_name != 'pull_request'
