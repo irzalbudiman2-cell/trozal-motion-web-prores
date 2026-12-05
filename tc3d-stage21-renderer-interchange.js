@@ -36,11 +36,15 @@ function renderWith(adapter,pkg,context={}){
  if(typeof fn!=='function')return {ok:false,renderer:name,error:'renderer-adapter-unavailable'};
  return {ok:true,renderer:name,result:fn(checked.scene,context)};
 }
-const api={VERSION,SUPPORTED,normalizeProfile,validatePackage,createPackage,serialize,parse,negotiate,renderWith};
+function mountPanel(){
+ if(typeof document==='undefined'||!document.getElementById||document.getElementById('tc3dStage21Panel'))return false;
+ const host=document.getElementById('trozal3DStageDock')||document.getElementById('trozal3DLeft')||document.getElementById('trozal3DRight');if(!host)return false;
+ const panel=document.createElement('section');panel.id='tc3dStage21Panel';panel.className='panel workspace-panel';panel.style.borderLeft='4px solid #6366f1';panel.innerHTML='<h3>TC3D Stage 21 · Renderer Interchange</h3><p>Canvas 2D · WebGL1/2 · WebGPU · Multi-Render</p><select aria-label="Renderer profile"><option>canvas2d</option><option>webgl1</option><option>webgl2</option><option>webgpu</option><option>multi-render</option></select><button type="button">Validate / Negotiate</button><output aria-live="polite"></output>';
+ host.appendChild(panel);panel.querySelector('button').addEventListener('click',()=>{const renderer=panel.querySelector('select').value;panel.querySelector('output').textContent=JSON.stringify(negotiate({renderer},{webgpu:true,webgl2:true,webgl1:true,canvas2d:true,'multi-render':true}));});
+ return true;
+}
+const api={VERSION,SUPPORTED,normalizeProfile,validatePackage,createPackage,serialize,parse,negotiate,renderWith,mountPanel};
 root.TC3DStage21RendererInterchange=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
-if(typeof document!=='undefined'&&document.getElementById&&!document.getElementById('tc3dStage21Panel')){
- const host=document.getElementById('trozal3DStageDock')||document.getElementById('trozal3DLeft')||document.getElementById('trozal3DRight');
- if(host){const panel=document.createElement('section');panel.id='tc3dStage21Panel';panel.className='panel workspace-panel';panel.style.borderLeft='4px solid #6366f1';panel.innerHTML='<h3>TC3D Stage 21 · Renderer Interchange</h3><p>Canvas 2D · WebGL1/2 · WebGPU · Multi-Render</p><select aria-label="Renderer profile"><option>canvas2d</option><option>webgl1</option><option>webgl2</option><option>webgpu</option><option>multi-render</option></select><button type="button">Validate / Negotiate</button><output aria-live="polite"></output>';host.appendChild(panel);panel.querySelector('button').addEventListener('click',()=>{const renderer=panel.querySelector('select').value;panel.querySelector('output').textContent=JSON.stringify(negotiate({renderer},{webgpu:true,webgl2:true,webgl1:true,canvas2d:true,'multi-render':true}));});}
-}
+if(typeof document!=='undefined')mountPanel();
 })(typeof globalThis!=='undefined'?globalThis:this);

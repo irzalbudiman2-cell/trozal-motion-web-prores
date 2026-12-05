@@ -21,10 +21,11 @@ assert.match(dock, /item\.appendChild\(panel\);list\.appendChild\(item\)/, 'each
 assert.doesNotMatch(dock, /details\.ted-stage\[open\]|other\.open=false/, 'opening one panel does not close another panel');
 assert.match(dock, /observe\(left,\{childList:true,subtree:true\}\)/, 'late panels in left sidebar are collected');
 assert.match(dock, /observe\(right,\{childList:true,subtree:true\}\)/, 'late panels in right sidebar are collected');
+assert.match(dock, /observe\(host,\{childList:true,subtree:true\}\)/, 'late panels appended to the dock are collected');
 assert.ok(dock.includes(String.raw`phase\s*16`), 'Engine Phase headings are recognized');
 assert.match(dock, /tc3d|stage\.\?2/i, 'TC3D Stage headings are recognized');
 assert.match(dock, /panel\.dataset\.tedWrapped='1'/, 'panels are moved once without duplicate wrappers');
-assert.match(dock, /DOMContentLoaded/, 'installer waits for deferred Canvas 3D studio');
+assert.match(dock, /boot\(\);/, 'dock exists before deferred feature modules run');
 assert.match(dock, /new MutationObserver/, 'installer observes dynamically mounted panels');
 for (const slot of ['engine-16-25', 'engine-16-26', 'tc3d-stage-31']) {
   assert.ok(dock.includes('data-ted-placeholder="' + slot + '"'), slot + ' has an independent placeholder panel');
@@ -52,5 +53,11 @@ const expected = [
   'tc3d-stage29-animation-portability.js',
   'tc3d-stage30-multi-character-choreography.js'
 ];
-for (const asset of expected) assert.ok(html.includes(asset), 'index loads ' + asset);
+for (const asset of expected) {
+  assert.ok(html.includes(asset), 'index loads ' + asset);
+  const source = fs.readFileSync(asset, 'utf8');
+  assert.match(source, /mountPanel|trozal3DStageDock/, asset + ' provides a Canvas 3D panel mount');
+}
+assert.match(dock, /mountRegisteredPanels\(\)/, 'lazy Canvas 3D startup remounts feature panels after the dock appears');
+assert.match(dock, /targetModule=/, 'remount registry is restricted to the requested Engine/TC3D modules');
 console.log('Independent Engine/TC3D panels below Canvas 3D preview: PASS');
