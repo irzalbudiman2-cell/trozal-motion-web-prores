@@ -10,8 +10,8 @@ const {chromium}=require('playwright');
   await page.waitForFunction(()=>!!window.TROZAL_CANVAS3D_DRAGON_ANATOMY_STAGE7U&&!!window.TROZAL_CANVAS_3D,{timeout:15000});
   await page.locator('#trozalCanvas3DOpen').click();
   await page.waitForSelector('#trozalCanvas3DOverlay[style*="display: block"]',{timeout:15000});
-  await page.locator('#trozal3DClose').click();
-  await page.waitForFunction(()=>{const overlay=document.getElementById('trozalCanvas3DOverlay');return !overlay||getComputedStyle(overlay).display==='none';},{timeout:10000});
+  // Keep Canvas 3D open: the Stage 7U panel is intentionally mounted inside its overlay dock.
+  await page.waitForSelector('#trozal3DStageDock[data-ready="1"]',{timeout:15000});
   await page.waitForSelector('#trozal3DDragonAnatomy7UPanel',{timeout:15000});
   await page.locator('#trozal3DDragon7UQuality').selectOption('medium');
   await page.locator('#trozal3DDragon7USeed').fill('browser-smoke-dragon');

@@ -7075,79 +7075,67 @@ apply();
 <script src="./canvas-3d-engine-phase16-14-motion-blending.js?v=20261204-phase1614blend1" defer></script>
 <script src="./tc3d-stage20-physics-simulation-interchange.js?v=20261204-stage20physics1" defer></script>
 <script>
-/* TROZAL Engine/TC3D control dock — mounts advanced panels below Canvas 3D Preview. */
+/* TROZAL Engine/TC3D dock — Canvas 3D only; preserve every phase panel and move it from legacy Professional workspace. */
 (function(){
-  'use strict';
-  function install(){
-    const previewInfo=document.querySelector('.stageinfo');
-    if(!previewInfo||document.getElementById('trozal3DStageDock'))return;
-    const style=document.createElement('style');
-    style.id='trozal-engine-tc3d-dock-style';
-    style.textContent=`
-      #trozal3DStageDock.trozal-engine-tc3d-dock{display:block;flex:0 0 auto;width:auto;max-width:none;min-width:0;margin:0;padding:10px 14px 12px;background:#171b23;border-top:1px solid #343a48;border-bottom:1px solid #343a48;color:#e9edf5}
-      #trozal3DStageDock .ted-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
-      #trozal3DStageDock .ted-head strong{font-size:12px;letter-spacing:.04em;color:#f4cf7b}
-      #trozal3DStageDock .ted-head small{font-size:10px;color:#9da8bc}
-      #trozal3DStageDock .ted-groups{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-      #trozal3DStageDock .ted-group{min-width:0;border:1px solid #394456;border-radius:8px;background:#202631;overflow:hidden}
-      #trozal3DStageDock .ted-group>summary{cursor:pointer;list-style:none;padding:9px 11px;font-weight:800;font-size:11px;color:#dbe8fa}
-      #trozal3DStageDock .ted-group>summary::-webkit-details-marker{display:none}
-      #trozal3DStageDock .ted-group>summary:after{content:'＋';float:right;color:#f4cf7b}
-      #trozal3DStageDock .ted-group[open]>summary:after{content:'−'}
-      #trozal3DStageDock .ted-group-body{display:grid;gap:6px;padding:0 7px 7px}
-      #trozal3DStageDock .ted-stage{min-width:0;border:1px solid #3b4658;border-radius:7px;background:#171d27;overflow:hidden}
-      #trozal3DStageDock .ted-stage>summary{cursor:pointer;padding:7px 9px;color:#cbd8e9;font-size:10px;font-weight:700;overflow-wrap:anywhere}
-      #trozal3DStageDock .ted-stage[open]>summary{color:#ffda8b;background:#292b30;border-bottom:1px solid #45404a}
-      #trozal3DStageDock .ted-stage>section{margin:0!important;max-width:none!important;width:100%;box-sizing:border-box}
-      #trozal3DStageDock .ted-stage>section>h3{display:none}
-      #trozal3DStageDock .ted-stage>section p{max-width:100%;overflow-wrap:anywhere}
-      #trozal3DStageDock .ted-stage input,#trozal3DStageDock .ted-stage select,#trozal3DStageDock .ted-stage textarea{max-width:100%;box-sizing:border-box}
-      #trozal3DStageDock .ted-stage pre{max-width:100%;overflow:auto}
-      @media(max-width:760px){#trozal3DStageDock.trozal-engine-tc3d-dock{padding:9px 8px}#trozal3DStageDock .ted-groups{grid-template-columns:1fr}#trozal3DStageDock .ted-head{align-items:flex-start;flex-direction:column;gap:2px}}
-    `;
-    document.head.appendChild(style);
-    const host=document.createElement('section');
-    host.id='trozal3DStageDock';
-    host.className='trozal-engine-tc3d-dock';
-    host.setAttribute('aria-label','Engine Phase and TC3D advanced controls');
-    host.innerHTML='<div class="ted-head"><strong>ENGINE PHASE &amp; TC3D CONTROLS</strong><small>Panel lanjutan ditempatkan di bawah preview · pilih satu tahap untuk membuka kontrol</small></div><div class="ted-groups"><details class="ted-group" data-ted-group="engine" open><summary>Engine Phase 16.15–16.23</summary><div class="ted-group-body" data-ted-body="engine"></div></details><details class="ted-group" data-ted-group="tc3d" open><summary>TC3D Stages 21–29</summary><div class="ted-group-body" data-ted-body="tc3d"></div></details></div>';
-    previewInfo.insertAdjacentElement('afterend',host);
-    function wrapPanel(panel){
-      if(!panel||panel.nodeType!==1||panel.parentElement!==host||!panel.classList.contains('panel')||panel.dataset.tedWrapped==='1')return;
-      const id=String(panel.id||'').toLowerCase();
-      const isTc3d=id.includes('tc3d')||id.includes('portability')||id.includes('interchange')||id.includes('stage');
-      const group=isTc3d?'tc3d':'engine';
-      const body=host.querySelector('[data-ted-body="'+group+'"]');
-      if(!body)return;
-      const heading=panel.querySelector('h3');
-      let label=heading?heading.textContent.trim():panel.id||'Advanced controls';
-      label=label.replace(/\s+/g,' ');
-      const item=document.createElement('details');
-      item.className='ted-stage';
-      item.dataset.tedStage='1';
-      const summary=document.createElement('summary');
-      summary.textContent=label;
-      item.appendChild(summary);
-      panel.dataset.tedWrapped='1';
-      item.appendChild(panel);
-      body.appendChild(item);
-      item.addEventListener('toggle',function(){
-        if(!item.open)return;
-        const parentGroup=host.querySelector('[data-ted-group="'+group+'"]');
-        if(parentGroup)parentGroup.open=true;
-        host.querySelectorAll('details.ted-stage[open]').forEach(other=>{if(other!==item)other.open=false;});
-      });
-    }
-    const observer=new MutationObserver(records=>{
-      records.forEach(record=>record.addedNodes.forEach(node=>{
-        if(node.nodeType===1)wrapPanel(node);
-      }));
-    });
-    observer.observe(host,{childList:true});
-    Array.from(host.children).forEach(wrapPanel);
-    host.dataset.ready='1';
-  }
-  install();
+'use strict';
+function install(){
+ const overlay=document.getElementById('trozalCanvas3DOverlay');
+ const main=document.getElementById('trozal3DMain');
+ const viewport=document.getElementById('trozal3DViewport');
+ const left=document.getElementById('trozal3DLeft');
+ const right=document.getElementById('trozal3DRight');
+ if(!overlay||!main||!viewport||!left||!right){return false;}
+ if(document.getElementById('trozal3DStageDock'))return true;
+ const style=document.createElement('style');style.id='trozal-engine-tc3d-dock-style';
+ style.textContent=`
+ #trozal3DStageDock{grid-column:3;grid-row:3;min-width:0;width:100%;max-width:100%;margin:0;padding:10px;border:1px solid #34516a;border-radius:9px;background:#101d2b;color:#e9f5ff;overflow:auto;max-height:42vh}
+ #trozal3DStageDock .ted-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+ #trozal3DStageDock .ted-head strong{font-size:12px;color:#aeeeff;letter-spacing:.04em}
+ #trozal3DStageDock .ted-head small{font-size:10px;color:#9db8ca}
+ #trozal3DStageDock .ted-groups{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ #trozal3DStageDock .ted-group{min-width:0;border:1px solid #34516a;border-radius:7px;background:#14283a;overflow:hidden}
+ #trozal3DStageDock .ted-group>summary{cursor:pointer;list-style:none;padding:8px 10px;font-weight:800;font-size:11px;color:#d8f3ff}
+ #trozal3DStageDock .ted-group>summary::-webkit-details-marker{display:none}
+ #trozal3DStageDock .ted-group-body{display:grid;gap:6px;padding:0 7px 7px}
+ #trozal3DStageDock .ted-stage{min-width:0;border:1px solid #38536a;border-radius:6px;background:#0d1a28;overflow:hidden}
+ #trozal3DStageDock .ted-stage>summary{cursor:pointer;padding:7px 9px;color:#cbe6f4;font-size:10px;font-weight:700}
+ #trozal3DStageDock .ted-stage[open]>summary{color:#ffe0a0;background:#1b3042}
+ #trozal3DStageDock .ted-stage>section{margin:0!important;max-width:none!important;width:100%;box-sizing:border-box}
+ #trozal3DStageDock .ted-stage>section>h3{display:none}
+ #trozal3DStageDock .ted-stage input,#trozal3DStageDock .ted-stage select,#trozal3DStageDock .ted-stage textarea{max-width:100%;box-sizing:border-box}
+ #trozal3DStageDock .ted-stage pre{max-width:100%;overflow:auto}
+ @media(max-width:650px){#trozal3DStageDock{grid-column:1!important;grid-row:5!important;max-height:none}#trozal3DStageDock .ted-groups{grid-template-columns:1fr}}
+ `;
+ document.head.appendChild(style);
+ const host=document.createElement('section');host.id='trozal3DStageDock';host.setAttribute('aria-label','Canvas 3D Engine Phase and TC3D controls');
+ host.innerHTML='<div class="ted-head"><strong>CANVAS 3D · ENGINE PHASE &amp; TC3D</strong><small>Semua kontrol lanjutan ditempatkan di workspace Canvas 3D</small></div><div class="ted-groups"><details class="ted-group" data-ted-group="engine" open><summary>Engine Phase 16.15–16.26</summary><div class="ted-group-body" data-ted-body="engine"></div></details><details class="ted-group" data-ted-group="tc3d" open><summary>TC3D Stages 21–31</summary><div class="ted-group-body" data-ted-body="tc3d"></div></details></div>';
+ viewport.insertAdjacentElement('afterend',host);
+ function isStagePanel(node){
+  if(!node||node.nodeType!==1||!node.classList.contains('panel'))return false;
+  const id=String(node.id||'').toLowerCase();
+  const heading=(node.querySelector('h3,h4')?.textContent||'').toLowerCase();
+  return /phase.?16|phase16|engine.?phase|tc3d|stage.?2[1-9]|stage.?3[01]|motion.?graph/.test(id+' '+heading);
+ }
+ function wrapPanel(panel){
+  if(!isStagePanel(panel)||panel.dataset.tedWrapped==='1')return;
+  const id=String(panel.id||'').toLowerCase();
+  const heading=(panel.querySelector('h3,h4')?.textContent||id||'Advanced controls').trim().replace(/\\s+/g,' ');
+  const isTc3d=/tc3d|stage.?2[1-9]|stage.?3[01]|interchange|portability/.test(id+' '+heading.toLowerCase());
+  const group=isTc3d?'tc3d':'engine';
+  const body=host.querySelector('[data-ted-body="'+group+'"]');
+  if(!body)return;
+  const item=document.createElement('details');item.className='ted-stage';item.dataset.tedStage='1';
+  const summary=document.createElement('summary');summary.textContent=heading;item.appendChild(summary);
+  panel.dataset.tedWrapped='1';item.appendChild(panel);body.appendChild(item);
+  item.addEventListener('toggle',()=>{if(!item.open)return;host.querySelectorAll('details.ted-stage[open]').forEach(other=>{if(other!==item)other.open=false;});});
+ }
+ function scan(){[left,right].forEach(side=>Array.from(side.children).forEach(wrapPanel));}
+ const observer=new MutationObserver(records=>{records.forEach(record=>record.addedNodes.forEach(node=>{wrapPanel(node);if(node?.querySelectorAll)node.querySelectorAll('.panel').forEach(wrapPanel);}));});
+ observer.observe(left,{childList:true,subtree:true});observer.observe(right,{childList:true,subtree:true});scan();
+ host.dataset.ready='1';return true;
+}
+function boot(){if(install())return;const observer=new MutationObserver(()=>{if(install())observer.disconnect();});observer.observe(document.body,{childList:true,subtree:true});}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
 </script>
 <script src="./canvas-3d-engine-phase16-15-animation-controller.js?v=20261205-phase1615a" defer></script>
