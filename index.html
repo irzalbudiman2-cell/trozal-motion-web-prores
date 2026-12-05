@@ -7113,7 +7113,7 @@ apply();
     host.innerHTML='<div class="ted-head"><strong>ENGINE PHASE &amp; TC3D CONTROLS</strong><small>Panel lanjutan ditempatkan di bawah preview · pilih satu tahap untuk membuka kontrol</small></div><div class="ted-groups"><details class="ted-group" data-ted-group="engine" open><summary>Engine Phase 16.15–16.23</summary><div class="ted-group-body" data-ted-body="engine"></div></details><details class="ted-group" data-ted-group="tc3d" open><summary>TC3D Stages 21–29</summary><div class="ted-group-body" data-ted-body="tc3d"></div></details></div>';
     previewInfo.insertAdjacentElement('afterend',host);
     function wrapPanel(panel){
-      if(!panel||panel.nodeType!==1||panel.dataset.tedWrapped==='1')return;
+      if(!panel||panel.nodeType!==1||panel.parentElement!==host||!panel.classList.contains('panel')||panel.dataset.tedWrapped==='1')return;
       const id=String(panel.id||'').toLowerCase();
       const isTc3d=id.includes('tc3d')||id.includes('portability')||id.includes('interchange')||id.includes('stage');
       const group=isTc3d?'tc3d':'engine';
