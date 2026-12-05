@@ -7138,7 +7138,18 @@ function install(){
   node.querySelectorAll?.('.panel').forEach(wrapPanel);
  })));
  observer.observe(left,{childList:true,subtree:true});observer.observe(right,{childList:true,subtree:true});observer.observe(host,{childList:true,subtree:true});
- scan();host.dataset.ready='1';return true;
+ 
+ function mountRegisteredPanels(){
+  const targetModule=/(?:phase16.?1[5-9]|phase16.?2[0-4]|tc3d.*stage.?2[1-9])/i;
+  Object.keys(window).filter(key=>targetModule.test(key)).forEach(key=>{
+   const feature=window[key];
+   if(!feature||typeof feature.mountPanel!=='function')return;
+   try{feature.mountPanel();}catch(error){console.warn('[TROZAL Canvas 3D panel mount]',key,error);}
+  });
+ }
+ mountRegisteredPanels();
+ scan();
+ host.dataset.ready='1';return true;
 }
 function boot(){if(install())return;const observer=new MutationObserver(()=>{if(install())observer.disconnect();});observer.observe(document.body,{childList:true,subtree:true});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
