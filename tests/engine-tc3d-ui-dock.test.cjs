@@ -19,7 +19,7 @@ assert.match(dock, /data-ted-group="engine"/, 'Engine Phase accordion exists');
 assert.match(dock, /data-ted-group="tc3d"/, 'TC3D accordion exists');
 assert.match(dock, /observe\(left,\{childList:true,subtree:true\}\)/, 'late Engine/TC3D panels mounted in left sidebar are collected');
 assert.match(dock, /observe\(right,\{childList:true,subtree:true\}\)/, 'late Engine/TC3D panels mounted in right sidebar are collected');
-assert.match(dock, /phase\.?16\|phase16\|engine\.?phase\|tc3d/, 'Phase 16 and TC3D panel IDs/headings are recognized');
+assert.match(dock, /phase.?16|phase16|engine.?phase|tc3d/, 'Phase 16 and TC3D panel IDs/headings are recognized');
 assert.match(dock, /panel\.dataset\.tedWrapped='1'/, 'panels are moved once without duplicate wrappers');
 assert.match(dock, /details\.ted-stage\[open\]/, 'only one stage accordion remains expanded');
 assert.match(dock, /DOMContentLoaded/, 'installer waits for deferred Canvas 3D studio to mount');
