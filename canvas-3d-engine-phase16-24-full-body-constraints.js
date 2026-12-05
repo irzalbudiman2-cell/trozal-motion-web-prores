@@ -89,7 +89,7 @@ function samplePosition(track,time){
  if(time>=Number(keys[keys.length-1].time))return keys[keys.length-1].value;
  for(let i=1;i<keys.length;i++)if(time<=Number(keys[i].time)){
   const a=keys[i-1],b=keys[i],u=(time-Number(a.time))/(Number(b.time)-Number(a.time)||1),av=a.value,bv=b.value;
-  if(av&&bv&&typeof av==='object')return Object.fromEntries(Object.keys(av).map(k=>[k,Number(av[k])+(Number(bv[k]??av[k])-Number(av[k]))*u]));
+  if(Array.isArray(av)&&Array.isArray(bv))return av.map((v,i)=>Number(v)+(Number(bv[i])-Number(v))*u);if(av&&bv&&typeof av==='object')return Object.fromEntries(Object.keys(av).map(k=>[k,Number(av[k])+(Number(bv[k]??av[k])-Number(av[k]))*u]));
   return Number(av)+(Number(bv)-Number(av))*u;
  }
  return null;
