@@ -1,6 +1,6 @@
 /* Engine Phase 16.22 — live motion graph runtime bound to the active Phase 16.8 rig / 16.9 animator. */
 (function(root,factory){
- const api=factory(root,typeof module!=='undefined'&&module.exports?require('./canvas-3d-engine-phase16-21-complex-motion-graph.js'):root.TROZAL_ENGINE_PHASE16_21,typeof module!=='undefined'&&module.exports?require('./canvas-3d-engine-phase16-9-skeletal-animation.js'):root.TROZAL_ENGINE_PHASE16_9);
+ const api=factory(root,typeof module!=='undefined'&&module.exports?require('./canvas-3d-engine-phase16-21-complex-motion-graph.js'):root.TROZAL_ENGINE_PHASE16_21,typeof module!=='undefined'&&module.exports?(()=>{try{return require('./canvas-3d-engine-phase16-9-skeletal-animation.js');}catch(_){return null;}})():root.TROZAL_ENGINE_PHASE16_9);
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  if(root)root.TROZAL_ENGINE_PHASE16_22=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(root,graphEngine,animationApi){
