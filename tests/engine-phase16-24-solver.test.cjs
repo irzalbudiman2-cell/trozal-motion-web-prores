@@ -16,7 +16,7 @@ test('full-body solver executes ordered foot-lock, balance and reach constraints
  assert.ok(result.changedBodies.includes('pelvis'));
  assert.ok(result.changedBodies.includes('hand'));
  assert.deepEqual(result.pose.bodies.find(b=>b.id==='foot').position,[0,.08,0]);
- assert.ok(Math.abs(Math.hypot(...result.pose.bodies[1].position.map((v,i)=>v-result.pose.bodies[2].position[i]))-1.1)<.001);
+ assert.ok(Math.abs(Math.hypot(...result.pose.bodies[0].position.map((v,i)=>v-result.pose.bodies[2].position[i]))-1.1)<.001);
 });
 test('solver rejects invalid dependency graphs before execution',()=>{
  assert.throws(()=>phase.createOrchestrator({constraintSet:{constraints:[{id:'a',type:'balance',dependencies:['missing']}]}}),/invalid-full-body-constraint-set/);
