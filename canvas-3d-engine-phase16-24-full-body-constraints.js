@@ -147,7 +147,7 @@ async function createInteractionSession(plan,options={}){
  const existing=options.shared||root.TROZAL_PHASE168_WORKSPACE,targets=new Map(),owned=[];
  const registered=new Set((renderer.getPhase16RigStatus().rigs||[]).map(x=>x.id));
  async function addActor(actor,index){
-  if(index===0&&existing?.workspace&&existing.rigId&&registered.has(existing.rigId)){targets.set(actor.id,{workspace:existing.workspace,rigId:existing.rigId,owned:false});return;}
+  if(index===0&&existing?.workspace&&existing.rigId&&registered.has(existing.rigId)){const initial=(renderer.getPhase16RigStatus().rigs||[]).find(x=>x.id===existing.rigId)?.transform||{};targets.set(actor.id,{workspace:existing.workspace,rigId:existing.rigId,owned:false,initial:{...initial},initialPose:existing.workspace.getPoseOverrides()});return;}
   const fixture=phase168.createHumanoidFixture(),workspace=phase168.createWorkspace(fixture.rig,fixture.geometry),rigId='phase1619-'+String(actor.id).replace(/[^a-z0-9_-]/gi,'-')+'-'+Math.random().toString(36).slice(2,7);
   try{await renderer.registerPhase16Rig(rigId,{rig:fixture.rig,geometry:fixture.geometry,color:fixture.color,transform:fixture.transform});}
   catch(error){workspace.dispose();throw error;}
@@ -178,7 +178,7 @@ async function createInteractionSession(plan,options={}){
   });
   return{time:Number(time),activeEvents:active,actors:plan.actors.map(a=>({id:a.id,rigId:targets.get(a.id)?.rigId||null}))};
  }
- function dispose(){for(const item of owned){renderer.removePhase16Rig(item.rigId);item.workspace.dispose();}owned.length=0;if(existing?.workspace&&existing.rigId){const original=(renderer.getPhase16RigStatus().rigs||[]).find(x=>x.id===existing.rigId)?.transform;if(original)renderer.setPhase16RigTransform(existing.rigId,original);}}
+ function dispose(){for(const item of owned){renderer.removePhase16Rig(item.rigId);item.workspace.dispose();}owned.length=0;for(const target of targets.values())if(!target.owned){if(target.initial)renderer.setPhase16RigTransform(target.rigId,target.initial);if(target.initialPose)renderer.setPhase16RigPose(target.rigId,target.initialPose);}}
  return{apply,dispose,targets};
 }
 function downloadJSON(value,name){
@@ -332,7 +332,7 @@ function installPanels(){
   const pkg=JSON.parse($('textarea',sourcePanel).value),manifest=stage28.createRuntimeManifest(pkg);
   const backend=$('[data-backend]',p).value,report=stage29.validatePortability(manifest,{backend});
   $('[data-input]',p).value=JSON.stringify(manifest,null,2);$('[data-report]',p).textContent=JSON.stringify(report,null,2);
-  return'PORTABILITY '+(report.valid?'VALID':'INVALID')+' · '+report.stats.bindingCount+' bindings · '+report.stats.errorCount+' errors · backend '+backend;
+  return undefined;
  });
  p=$('#tc3dStage28RuntimePanel');
  if(p&&!p.__bridgeStatus){p.__bridgeStatus=true;const original=p.querySelector('output');if(original){const tip=root.document.createElement('small');tip.textContent='Runtime Stage 28 executes its graph through Phase 16.22; Stage 29 can validate this package.';tip.style.display='block';original.insertAdjacentElement('afterend',tip);}}
