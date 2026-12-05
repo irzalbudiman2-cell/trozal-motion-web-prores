@@ -1,0 +1,229 @@
+/* TROZAL functional action bridge — real Canvas 3D rig, scene, renderer and runtime handoff. */
+(function(root,factory){
+  const api=factory(root);
+  if(root)root.TROZAL_FUNCTIONAL_ACTION_BRIDGE=api;
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  if(root&&root.document)api.install();
+})(typeof globalThis!=='undefined'?globalThis:this,function(root){
+'use strict';
+const byPanel=new WeakMap(),runtimeByPanel=new WeakMap();
+const NUM=(v,d=0)=>Number.isFinite(Number(v))?Number(v):d;
+const copy=v=>JSON.parse(JSON.stringify(v));
+function norm(v){return String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
+function resolveBoneTarget(name,available){
+ const ids=(available||[]).map(b=>typeof b==='string'?b:String(b.id||b.name||'')).filter(Boolean);
+ const wanted=norm(name),direct=ids.find(id=>norm(id)===wanted);
+ if(direct)return direct;
+ const aliases={
+  lefthand:['handl','handleft','handdotl','wristl','wristleft','lefthand','forearml'],
+  righthand:['handr','handright','handdotr','wristr','wristright','righthand','forearmr'],
+  leftforearm:['forearml','forearmleft','lowerarml','lowerarmleft','armlowerl'],
+  rightforearm:['forearmr','forearmright','lowerarmr','lowerarmright','armlowerr'],
+  leftupperarm:['upperarml','upperarmleft','arml','armleft'],
+  rightupperarm:['upperarmr','upperarmright','armr','armright'],
+  leftlowerleg:['shinl','shinleft','lowerlegl','lowerlegleft'],
+  rightlowerleg:['shinr','shinright','lowerlegr','lowerlegright'],
+  leftfoot:['footl','footleft','anklel','ankleleft','lowerlegl'],
+  rightfoot:['footr','footright','ankler','ankleright','lowerlegr'],
+  pelvis:['pelvis','hip','hips','root'],
+  head:['head','skull'],
+  chest:['chest','spine','spine1','spine2','upperbody']
+ };
+ const candidates=aliases[wanted]||[wanted];
+ for(const candidate of candidates){const hit=ids.find(id=>norm(id)===candidate);if(hit)return hit;}
+ const fuzzy=ids.find(id=>norm(id).includes(wanted)||wanted.includes(norm(id)));
+ return fuzzy||null;
+}
+function eulerQuaternion(euler){
+ const x=NUM(euler&&euler[0]),y=NUM(euler&&euler[1]),z=NUM(euler&&euler[2]);
+ const c1=Math.cos(x/2),c2=Math.cos(y/2),c3=Math.cos(z/2),s1=Math.sin(x/2),s2=Math.sin(y/2),s3=Math.sin(z/2);
+ return [s1*c2*c3+c1*s2*s3,c1*s2*c3-s1*c2*s3,c1*c2*s3+s1*s2*c3,c1*c2*c3-s1*s2*s3];
+}
+function interpolateValue(a,b,t){
+ if(typeof a==='number'&&typeof b==='number')return a+(b-a)*t;
+ if(Array.isArray(a)&&Array.isArray(b))return a.map((v,i)=>interpolateValue(v,b[i]===undefined?v:b[i],t));
+ if(a&&b&&typeof a==='object'&&typeof b==='object'){
+  const out={};for(const k of new Set([...Object.keys(a),...Object.keys(b)]))out[k]=k in a&&k in b?interpolateValue(a[k],b[k],t):(t<.5?(a[k]??b[k]):(b[k]??a[k]));
+  return out;
+ }
+ return t<.5?a:b;
+}
+function sampleKeyframes(keys,time,valueKey){
+ const sorted=(keys||[]).filter(k=>Number.isFinite(Number(k.time))).slice().sort((a,b)=>Number(a.time)-Number(b.time));
+ if(!sorted.length)return null;const t=Math.max(0,NUM(time));
+ const value=k=>{if(valueKey)return k[valueKey];const out={...k};delete out.time;return out;};
+ if(t<=Number(sorted[0].time))return copy(value(sorted[0]));
+ if(t>=Number(sorted[sorted.length-1].time))return copy(value(sorted[sorted.length-1]));
+ for(let i=1;i<sorted.length;i++){const a=sorted[i-1],b=sorted[i];if(t<=Number(b.time)){const span=Number(b.time)-Number(a.time),u=span>0?(t-Number(a.time))/span:0;return interpolateValue(value(a),value(b),u);}}
+ return null;
+}
+function workspaceContext(){
+ const shared=root.TROZAL_PHASE168_WORKSPACE,workspace=shared&&shared.workspace,renderer=root.TROZAL_CANVAS_3D;
+ if(!workspace||typeof workspace.updateBoneTransform!=='function'||typeof workspace.getPoseOverrides!=='function')throw Error('Buat Demo Humanoid di Rig Workspace (Engine Phase 16.8) terlebih dahulu.');
+ if(!renderer||typeof renderer.setPhase16RigPose!=='function')throw Error('Canvas 3D rig renderer belum siap.');
+ return{workspace,renderer,rigId:shared.rigId};
+}
+function publishPose(workspace,renderer,rigId){
+ const pose=workspace.getPoseOverrides();renderer.setPhase16RigPose(rigId,pose);return pose;
+}
+function applyBonePoseToWorkspace(bones,workspace,renderer,rigId){
+ const rig=workspace.getState().rig,available=rig.bones||[],applied=[],missing=[];
+ for(const [name,value] of Object.entries(bones||{})){
+  const target=resolveBoneTarget(name,available);if(!target){missing.push(name);continue;}
+  workspace.updateBoneTransform(target,{rotation:eulerQuaternion(value)});applied.push(target);
+ }
+ if(!applied.length)throw Error('Tidak ada bone target yang cocok pada rig aktif: '+missing.join(', '));
+ publishPose(workspace,renderer,rigId);
+ return{applied,missing,pose:workspace.getPoseOverrides()};
+}
+function valueVector(value){
+ if(Array.isArray(value))return value.slice(0,3).map(v=>NUM(v));
+ if(value&&typeof value==='object')return[NUM(value.x),NUM(value.y),NUM(value.z)];
+ return null;
+}
+function applyClipToWorkspace(clip,time,workspace,renderer,rigId,sampler){
+ const rig=workspace.getState().rig,available=rig.bones||[],applied=[],missing=[];
+ for(const track of clip.tracks||[]){
+  if(track.enabled===false||(track.targetType&&track.targetType!=='bone'))continue;
+  const target=resolveBoneTarget(track.target,available);if(!target){missing.push(track.target);continue;}
+  const value=typeof sampler==='function'?sampler(track,time):sampleKeyframes(track.keyframes,time,'value');
+  if(value==null)continue;
+  const property=String(track.property||'position');
+  if(property==='position'||property==='translation'){
+   const v=valueVector(value);if(v)workspace.updateBoneTransform(target,{translation:v});
+  }else if(property==='rotation'){
+   const v=valueVector(value);if(v)workspace.updateBoneTransform(target,{rotation:Array.isArray(value)&&value.length===4?value:eulerQuaternion(v)});
+  }else if(property==='scale'){
+   const v=valueVector(value);if(v)workspace.updateBoneTransform(target,{scale:v});
+  }else continue;
+  applied.push(target);
+ }
+ if(!applied.length)throw Error('Tidak ada track bone yang dapat diterapkan pada rig aktif. Periksa mapping target clip.');
+ publishPose(workspace,renderer,rigId);
+ return{time:Number(time)||0,applied,missing,pose:workspace.getPoseOverrides()};
+}
+function makeActorTransforms(event){
+ const ids=Array.isArray(event&&event.actorIds)?event.actorIds.map(String):[];
+ const point=valueVector(event&&event.contactPoint)||[0,0,0],distance=Math.max(.1,NUM(event&&event.distance,.8)),progress=Math.max(0,Math.min(1,NUM(event&&event.progress,1))),spacing=distance*2+(1-progress)*Math.max(.5,distance);
+ return ids.map((id,index)=>({id,transform:{x:point[0]+(index-(ids.length-1)/2)*spacing,y:point[1],z:point[2],rx:0,ry:0,rz:0,sx:1,sy:1,sz:1}}));
+}
+function parsePanel(panel){const area=panel.querySelector('textarea');if(!area)throw Error('Input panel tidak ditemukan.');return JSON.parse(area.value);}
+function ensureStatus(panel){
+ let out=panel.querySelector('[data-functional-status]');
+ if(!out){out=root.document.createElement('div');out.dataset.functionalStatus='true';out.setAttribute('role','status');out.style.cssText='margin-top:8px;padding:8px;border-radius:6px;background:#081b26;color:#bcecff;font:11px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere';panel.appendChild(out);}
+ return out;
+}
+function setStatus(panel,message,error){
+ const out=ensureStatus(panel);out.textContent=(error?'GAGAL · ':'BERHASIL · ')+message;out.style.borderLeft=error?'3px solid #ef4444':'3px solid #22c55e';
+}
+function addTime(panel,initial=0){
+ let input=panel.querySelector('[data-functional-time]');
+ if(!input){const row=root.document.createElement('label');row.dataset.functionalSettings='true';row.style.cssText='display:flex;align-items:center;gap:8px;margin-top:8px;font-size:11px';row.textContent='Waktu (detik)';input=root.document.createElement('input');input.type='number';input.min='0';input.step='0.05';input.value=String(initial);input.dataset.functionalTime='true';input.style.cssText='width:100px;padding:5px';row.appendChild(input);panel.appendChild(row);}
+ return input;
+}
+function addAction(panel,key,label,handler){
+ if(!panel||panel.querySelector('[data-functional-action="'+key+'"]'))return;
+ let row=panel.querySelector('[data-functional-actions]');
+ if(!row){row=root.document.createElement('div');row.dataset.functionalActions='true';row.style.cssText='display:flex;gap:7px;flex-wrap:wrap;margin-top:8px';panel.appendChild(row);}
+ const button=root.document.createElement('button');button.type='button';button.dataset.functionalAction=key;button.textContent=label;
+ button.style.cssText='padding:7px 10px;border:1px solid #60a5fa;border-radius:6px;background:#123b58;color:#e0f2fe;font-weight:700;cursor:pointer';
+ button.addEventListener('click',async()=>{try{button.disabled=true;const result=await handler();setStatus(panel,typeof result==='string'?result:JSON.stringify(result));}catch(error){setStatus(panel,error&&error.message||String(error),true);}finally{button.disabled=false;}});
+ row.appendChild(button);ensureStatus(panel);
+}
+function timeValue(panel,defaultValue=0){return Math.max(0,NUM(addTime(panel,defaultValue).value,defaultValue));}
+function normalizeGraphForRig(graph){
+ const out=copy(graph),api=root.TROZAL_ENGINE_PHASE16_9;
+ let names=[];try{names=(api&&api.createDemoClips?api.createDemoClips():[]).map(c=>String(c.name).toLowerCase());}catch(_){}
+ for(const node of out.nodes||[]){if(node.type!=='clip'||!node.clipId)continue;const name=String(node.clipId),lower=name.toLowerCase();if(names.some(n=>n===lower||n.includes(lower)||lower.includes(n)))continue;
+  if(/walk|run|locomotion|gait/.test(lower)&&names.some(n=>n.includes('walk')))node.clipId='Walk Cycle';
+  else if(/idle|rest|neutral/.test(lower)&&names.some(n=>n.includes('idle')))node.clipId='Idle';
+ }
+ return out;
+}
+function executeGraph(graph,time,events=[]){
+ const api=root.TROZAL_ENGINE_PHASE16_22;if(!api||typeof api.createRuntime!=='function')throw Error('Engine Phase 16.22 Live Runtime belum dimuat.');
+ const runtime=api.createRuntime({graph:normalizeGraphForRig(graph)});let result,status;try{runtime.attach();result=runtime.tick(time,{events});status=runtime.getStatus();}finally{runtime.detach();}
+ return{time:result.time,nodes:(graph.nodes||[]).length,frames:status.frameCount,adapter:status.adapterStatus&&status.adapterStatus.lastStatus||'runtime executed',outputs:result.outputs};
+}
+async function ensureActorRig(id){
+ const canvas=root.TROZAL_CANVAS_3D,rigApi=root.TROZAL_ENGINE_PHASE16_8;if(!canvas||typeof canvas.registerPhase16Rig!=='function'||!rigApi)throw Error('Rig registration API belum tersedia.');
+ let status=canvas.getPhase16RigStatus?canvas.getPhase16RigStatus():{},existing=(status.rigs||[]).map(r=>String(r.id||r.rigId||r.name||''));
+ if(existing.includes(String(id)))return false;
+ const fixture=rigApi.createHumanoidFixture();
+ try{await canvas.registerPhase16Rig(String(id),{rig:fixture.rig,geometry:fixture.geometry,color:fixture.color,transform:fixture.transform});return true;}
+ catch(error){status=canvas.getPhase16RigStatus?canvas.getPhase16RigStatus():{};existing=(status.rigs||[]).map(r=>String(r.id||r.rigId||r.name||''));if(existing.includes(String(id)))return false;throw error;}
+}
+async function applyInteractionPlan(plan,time){
+ const api=root.TROZAL_ENGINE_PHASE16_19,canvas=root.TROZAL_CANVAS_3D;if(!api)throw Error('Engine Phase 16.19 belum dimuat.');
+ const sample=api.sampleInteractions(plan,time);const event=sample[0];if(!event)throw Error('Tidak ada event interaksi aktif pada waktu ini. Geser kontrol Waktu ke rentang start–end event.');
+ const placements=makeActorTransforms(event),registered=[];
+ for(const item of placements){if(await ensureActorRig(item.id))registered.push(item.id);canvas.setPhase16RigTransform(item.id,item.transform);}
+ return{event:event.id,type:event.type,time,actors:placements.map(x=>x.id),newRigs:registered,placements:placements.map(x=>x.transform)};
+}
+function cameraPoseFromKey(key){
+ if(!key)return null;
+ let position=valueVector(key.position);
+ if(!position&&key.value){position=valueVector(key.value.position)||valueVector(key.value);}
+ if(!position)position=valueVector(key);
+ const target=valueVector(key.target)||[0,.2,0];
+ return position?{position,target,rotation:key.rotation||key.value&&key.value.rotation||null,fov:key.fov||key.value&&key.value.fov}:null;
+}
+async function applyActorProxies(packageProject){
+ const canvas=root.TROZAL_CANVAS_3D;if(!canvas||typeof canvas.getProject!=='function'||typeof canvas.applyProjectAsync!=='function')throw Error('Canvas 3D scene import API belum siap.');
+ const current=canvas.getProject(),actors=Array.isArray(packageProject.actors)?packageProject.actors:[];
+ if(!actors.length)throw Error('Paket ini belum berisi actors untuk dibuatkan preview scene.');
+ const project=copy(current),existing=new Set((project.objects||[]).map(o=>String(o.id)));
+ const types=new Set(['cube','sphere','torus','cylinder','cone','plane']);
+ for(const actor of actors){const id='tc3d-actor-'+String(actor.id||'actor-'+(project.objects.length+1));if(existing.has(id))continue;
+  const position=valueVector(actor.position||actor.transform&&actor.transform.position)||[0,0,0],transform=actor.transform||{},type=types.has(actor.primitive||actor.type)?(actor.primitive||actor.type):'cube';
+  project.objects.push({id,name:String(actor.name||actor.id||'TC3D Actor').slice(0,40),type,x:position[0],y:position[1],z:position[2],rx:0,ry:0,rz:0,sx:NUM(transform.scale&&transform.scale[0],1),sy:NUM(transform.scale&&transform.scale[1],1),sz:NUM(transform.scale&&transform.scale[2],1),color:/^#[0-9a-f]{6}$/i.test(actor.color||'')?actor.color:'#46b8d4',metallic:.2,roughness:.5,emission:0,materialPreset:'custom',animation:'none',speed:.5,amount:.5,parentId:null,keyframes:[]});
+  existing.add(id);if(project.objects.length>=100)break;
+ }
+ if(project.objects.length>100)throw Error('Batas Canvas 3D adalah 100 objek.');
+ await canvas.applyProjectAsync(project);return{importedActors:Math.min(actors.length,project.objects.length-(current.objects||[]).length),note:'Actor proxies dibuat sebagai objek Canvas 3D; mesh/rig binary eksternal tetap mengikuti asset reference paket.'};
+}
+function installPanelActions(){
+ if(!root.document)return;const d=root.document;
+ const p17=d.getElementById('trozalPhase1617CharacterPanel');
+ if(p17)addAction(p17,'phase1617-apply','Terapkan Pose ke Rig',()=>{const env=workspaceContext(),api=root.TROZAL_ENGINE_PHASE16_17,rig=env.workspace.getState().rig;const result=api.createCharacterMotion({rig}).evaluate(parsePanel(p17),root.performance?root.performance.now()/1000:0);const applied=applyBonePoseToWorkspace(result.bones,env.workspace,env.renderer,env.rigId);let morphCount=0;const morphFn=env.renderer.setPhase16RigMorphWeights||env.renderer.setRigMorphWeights;if(typeof morphFn==='function'){morphFn.call(env.renderer,env.rigId,result.morphs);morphCount=Object.keys(result.morphs||{}).length;}return{boneTransforms:applied.applied,missingBones:applied.missing,morphTargetsApplied:morphCount,morphTargetsGenerated:Object.keys(result.morphs||{}).length};});
+ const p18=d.getElementById('trozalPhase1618MotionReconstructionPanel');
+ if(p18){addTime(p18,.033);addAction(p18,'phase1618-apply','Reconstruct & Terapkan Pose',()=>{const env=workspaceContext(),api=root.TROZAL_ENGINE_PHASE16_18,clip=api.createMotionReconstructor().reconstruct(parsePanel(p18));const applied=applyClipToWorkspace(clip,timeValue(p18,.033),env.workspace,env.renderer,env.rigId,api.sampleTrack);return{clipDuration:clip.duration,fps:clip.fps,appliedBones:applied.applied,missingBones:applied.missing,diagnostics:clip.diagnostics};});}
+ const p19=d.getElementById('trozalPhase1619InteractionPanel');
+ if(p19){addTime(p19,0);addAction(p19,'phase1619-apply','Jalankan Interaksi Aktor',async()=>{const api=root.TROZAL_ENGINE_PHASE16_19,plan=api.createInteractionPlan(parsePanel(p19));return applyInteractionPlan(plan,timeValue(p19,0));});}
+ const p20=d.getElementById('trozalPhase1620CinematicPanel');
+ if(p20){addTime(p20,2);addAction(p20,'phase1620-camera','Terapkan Camera Track ke Viewport',()=>{const api=root.TROZAL_ENGINE_PHASE16_20,canvas=root.TROZAL_CANVAS_3D,doc=parsePanel(p20),t=timeValue(p20,2);const sample=api.sampleCinematicSequence(doc,t),track=doc.cameraTracks.find(x=>!sample.shots.length||x.cameraId===sample.shots[0].cameraId)||doc.cameraTracks[0],key=track&&api.sampleCameraTrack(track,t);if(!key)throw Error('Camera keyframe tidak ditemukan pada waktu tersebut.');if(typeof canvas.setCameraPose!=='function')throw Error('Camera Pose Adapter belum tersedia pada Canvas 3D.');canvas.setCameraPose(cameraPoseFromKey(key));return{time:t,shot:sample.shots[0]&&sample.shots[0].id,camera:track.cameraId,pose:cameraPoseFromKey(key)};});}
+ const p21=d.getElementById('trozalPhase1621MotionGraphPanel');
+ if(p21){addTime(p21,1);addAction(p21,'phase1621-run','Jalankan Graph ke Rig Aktif',()=>executeGraph(parsePanel(p21),timeValue(p21,1),['impact']));}
+ const p23=d.getElementById('trozalPhase1623AdaptivePanel');
+ if(p23)addAction(p23,'phase1623-apply','Terapkan Variasi ke Rig',()=>{const env=workspaceContext(),api=root.TROZAL_ENGINE_PHASE16_23,amp=NUM(p23.querySelector('[data-amplitude]')&&p23.querySelector('[data-amplitude]').value,.15),freq=NUM(p23.querySelector('[data-frequency]')&&p23.querySelector('[data-frequency]').value,1),seed=p23.querySelector('[data-seed]')&&p23.querySelector('[data-seed]').value||'trozal-1623',motion=api.synthesizeMotion({x:0,y:0,z:0,rotationY:0},{seed,amplitude:amp,frequency:freq,time:1.25}),rig=env.workspace.getState().rig,ids=rig.bones||[],pelvis=resolveBoneTarget('pelvis',ids)||resolveBoneTarget('root',ids);if(!pelvis)throw Error('Bone root/pelvis tidak ditemukan.');const current=env.workspace.getPoseOverrides()[pelvis],translation=current.translation||[0,0,0],v=motion.values;env.workspace.updateBoneTransform(pelvis,{translation:[translation[0]+v.x,translation[1]+v.y,translation[2]+v.z],rotation:eulerQuaternion([0,v.rotationY,0])});publishPose(env.workspace,env.renderer,env.rigId);return{seed,amplitude:amp,frequency:freq,appliedBone:pelvis,variation:motion.values};});
+ const p29=d.getElementById('tc3dStage29PortabilityPanel');
+ if(p29){addTime(p29,1);addAction(p29,'tc3d29-run','Validate & Jalankan Portable Runtime',()=>{const stage29=root.TROZAL_TC3D_STAGE29,stage28=root.TROZAL_TC3D_STAGE28,manifest=parsePanel(p29),backend=p29.querySelector('[data-backend]')&&p29.querySelector('[data-backend]').value,report=stage29.validatePortability(manifest,{backend});if(!report.valid)throw Error('Portability validation failed: '+report.issues.map(x=>x.code).join(', '));const input=copy(manifest);if(input.source&&input.source.graph)input.source.graph=normalizeGraphForRig(input.source.graph);const runtime=stage28.createRuntime(input);let result,status;try{runtime.attach();result=runtime.tick(timeValue(p29,1),{events:[]});status=runtime.getStatus();}finally{runtime.detach();}return{valid:true,backend,graphNodes:result.order.length,frameCount:status.frameCount,adapter:status.adapterStatus&&status.adapterStatus.lastStatus};});}
+ const p27=d.getElementById('tc3dStage27MotionGraphPanel');
+ if(p27)addAction(p27,'tc3d27-run','Build Package & Jalankan Graph',()=>{const api=root.TROZAL_TC3D_STAGE27,pkg=api.createPackage(parsePanel(p27)),graph=pkg.project.motionGraph,result=executeGraph(graph,1,[]);return{package:pkg.format,stats:pkg.manifest.stats,runtime:result};});
+ const p26=d.getElementById('tc3dStage26CinematicSequencePanel');
+ if(p26){addTime(p26,1);addAction(p26,'tc3d26-camera','Build Sequence & Terapkan Kamera',()=>{const api=root.TROZAL_TC3D_STAGE26,canvas=root.TROZAL_CANVAS_3D,pkg=api.createPackage(parsePanel(p26)),scene=pkg.project,t=timeValue(p26,1),track=scene.cameraTracks[0],key=track&&sampleKeyframes(track.keys,t,null);if(!key)throw Error('Camera track tidak berisi keyframe yang dapat disampling.');const pose=cameraPoseFromKey(key);if(!pose||typeof canvas.setCameraPose!=='function')throw Error('Camera Pose Adapter tidak tersedia.');canvas.setCameraPose(pose);return{package:pkg.format,time:t,camera:track.cameraId,pose};});}
+ const p25=d.getElementById('tc3dStage25UniversalPackagePanel');
+ if(p25)addAction(p25,'tc3d25-scene','Import Actor Proxies ke Scene',async()=>{const api=root.TROZAL_TC3D_STAGE25,input=parsePanel(p25),pkg=api.createPackage(input);const applied=await applyActorProxies(pkg.project);return{package:pkg.format,stats:pkg.manifest.stats,...applied};});
+ const p24=d.getElementById('tc3dStage24CinematicScenePanel');
+ if(p24){addTime(p24,2);addAction(p24,'tc3d24-camera','Terapkan Shot & Camera ke Viewport',()=>{const api=root.TROZAL_TC3D_STAGE24,canvas=root.TROZAL_CANVAS_3D,scene=parsePanel(p24),t=timeValue(p24,2),sample=api.sampleShot(scene,t),shot=(scene.shots||[]).find(s=>s.id===sample.id)||scene.shots&&scene.shots.find(s=>t>=s.start&&t<s.end);let key=sample.camera||null;if(!key&&shot&&shot.cameraTrack){const keys=shot.cameraTrack.keyframes||shot.cameraTrack.keys||[];key=sampleKeyframes(keys,t,'value');}const pose=cameraPoseFromKey(key);if(!pose)throw Error('Shot aktif tidak memiliki camera keyframe yang dapat diterapkan.');if(typeof canvas.setCameraPose!=='function')throw Error('Camera Pose Adapter tidak tersedia.');canvas.setCameraPose(pose);return{shot:sample.id,time:t,camera:sample.cameraId||shot&&shot.cameraId,pose};});}
+ const p23tc=d.getElementById('tc3dStage23RecoveryPanel');
+ if(p23tc){addTime(p23tc,0);addAction(p23tc,'tc3d23-apply','Recover & Terapkan Motion ke Rig',()=>{const api=root.TROZAL_TC3D_STAGE23,env=workspaceContext(),result=api.recoverAnimationPackage(parsePanel(p23tc)),doc=result.document||result.recovered&&result.recovered.document||result.recovered;if(!doc||!Array.isArray(doc.tracks))throw Error('Recovery selesai, tetapi package tidak memiliki bone tracks yang dapat diterapkan.');const applied=applyClipToWorkspace(doc,timeValue(p23tc,0),env.workspace,env.renderer,env.rigId);return{valid:result.validation&&result.validation.valid,repairs:result.repairs||[],appliedBones:applied.applied,missingBones:applied.missing};});}
+ const p22=d.getElementById('tc3dStage22ImportPanel');
+ if(p22)addAction(p22,'tc3d22-import','Convert & Import ke Canvas 3D',async()=>{const api=root.TROZAL_TC3D_STAGE22,htmlAdapter=root.TROZAL_HTML_TO_TC3D,tc=root.TROZAL_CANVAS3D_TC3D,canvas=root.TROZAL_CANVAS_3D;if(!api||!htmlAdapter||!tc||typeof tc.toProject!=='function')throw Error('HTML-to-TC3D adapter belum siap.');const source=p22.querySelector('textarea').value,result=api.convertHTML(source,htmlAdapter),project=tc.toProject(result.document);await canvas.applyProjectAsync(project);return{target:result.targetFormat,objects:result.report.objects,confidence:result.confidence,imported:true,warnings:result.report.warnings||[]};});
+ const p21tc=d.getElementById('tc3dStage21Panel');
+ if(p21tc)addAction(p21tc,'tc3d21-renderer','Negotiate & Terapkan Renderer',async()=>{const api=root.TC3DStage21RendererInterchange,canvas=root.TROZAL_CANVAS_3D;if(!api||!canvas)throw Error('Renderer interchange API belum siap.');const requested=p21tc.querySelector('select').value,caps=canvas.capabilities||{},negotiated=api.negotiate({renderer:requested},{webgpu:!!caps.webgpu,webgl2:!!caps.webgl2,webgl1:!!caps.webgl1,canvas2d:true,'multi-render':false});await canvas.setRenderer(negotiated.renderer);const scene=canvas.getProject(),pkg=api.createPackage(scene,{renderer:negotiated.renderer});return{requested,active:negotiated.renderer,fallback:negotiated.fallback,package:pkg.format,rendererStatus:canvas.status};});
+ const p20tc=d.getElementById('trozal3DTC3DScene20');
+ if(p20tc)addAction(p20tc,'tc3d20-import','Apply Scene Sample to Canvas 3D',async()=>{const status=p20tc.querySelector('#trozal20_status');const canvas=root.TROZAL_CANVAS_3D;if(!canvas||!root.TROZAL_CANVAS3D_TC3D)throw Error('TC3D converter belum siap.');const doc=root.TROZAL_CANVAS3D_TC3D.fromProject(canvas.getProject());await canvas.applyProjectAsync(root.TROZAL_CANVAS3D_TC3D.toProject(doc));if(status)status.textContent='SCENE APPLIED · '+doc.scene.objects.length+' objects · Canvas 3D renderer aktif';return{applied:true,objects:doc.scene.objects.length};});
+ const p19tc=d.getElementById('trozal3DTC3DMotion19');
+ if(p19tc)addAction(p19tc,'tc3d19-apply','Apply Sample Clip to Active Rig',()=>{const api=root.TROZAL_TC3D_STAGE19,env=workspaceContext(),clip=api.createMotionClip({name:'TROZAL Stage 19 Sample',tracks:{pelvis:[{time:0,value:[0,0,0]},{time:1,value:[.25,0,0]}]},events:[{time:.5,type:'foot-contact',side:'left'}]});const normalized={tracks:[{targetType:'bone',target:'pelvis',property:'position',keyframes:clip.tracks.pelvis.map(k=>({time:k.time,value:k.value}))}]};const applied=applyClipToWorkspace(normalized,1,env.workspace,env.renderer,env.rigId);return{clip:clip.name,appliedBones:applied.applied};});
+}
+let observer=null,scheduled=false;
+function install(){
+ if(!root.document)return false;
+ const run=()=>{scheduled=false;installPanelActions();};
+ run();
+ if(!observer&&root.document.body&&typeof root.MutationObserver==='function'){observer=new root.MutationObserver(()=>{if(scheduled)return;scheduled=true;Promise.resolve().then(run);});observer.observe(root.document.body,{childList:true,subtree:true});}
+ return true;
+}
+return Object.freeze({VERSION:'1.0.0',resolveBoneTarget,eulerQuaternion,sampleKeyframes,makeActorTransforms,applyBonePoseToWorkspace,applyClipToWorkspace,executeGraph,install,installPanelActions});
+});
