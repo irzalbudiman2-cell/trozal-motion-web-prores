@@ -11,7 +11,7 @@ test('Stage 28 manifest preserves executable graph and builds typed bindings',()
  assert.equal(stage28.validateRuntimeManifest(manifest).valid,true);
 });
 test('Stage 28 runtime attaches, evaluates graph and dispatches output to renderer adapter',()=>{
- const pkg=stage27.createPackage({motionGraph:{nodes:[{id:'walk',type:'clip',clipId:'Walk Cycle'},{id:'out',type:'output'}],edges:[{from:'walk',to:'out'}]},clips:[{id:'walk'}],renderSettings:{fps:30}});
+ const pkg=stage27.createPackage({motionGraph:{nodes:[{id:'walk',type:'clip',clipId:'Walk Cycle'},{id:'out',type:'output'}],edges:[{from:'walk',to:'out'}]},clips:[{id:'Walk Cycle'}],renderSettings:{fps:30}});
  const manifest=stage28.createRuntimeManifest(pkg),calls=[];
  const runtime=stage28.createRuntime(manifest,{adapters:{attach:()=>calls.push('attach'),applyClip:v=>calls.push('clip:'+v.clipId),applyOutput:v=>calls.push('output:'+v.kind),afterFrame:r=>calls.push('frame:'+r.time)}});
  runtime.attach();const result=runtime.tick(1);
