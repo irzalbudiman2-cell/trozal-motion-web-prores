@@ -1,0 +1,17 @@
+name: TC3D Stage 28 Motion Graph Runtime Interchange Validation
+on:
+  pull_request:
+    paths: ['tc3d-stage28-motion-graph-runtime.js','tests/tc3d-stage28-motion-graph-runtime.test.cjs','index.html']
+  push:
+    branches: [main]
+    paths: ['tc3d-stage28-motion-graph-runtime.js','tests/tc3d-stage28-motion-graph-runtime.test.cjs','index.html']
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: node --check tc3d-stage28-motion-graph-runtime.js
+      - run: node --test tests/tc3d-stage28-motion-graph-runtime.test.cjs
+      - run: grep -q 'tc3d-stage28-motion-graph-runtime.js' index.html
