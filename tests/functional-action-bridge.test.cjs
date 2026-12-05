@@ -11,6 +11,7 @@ const stage16=require('../tc3d-stage16-motion-interchange.js');
 const stage10=require('../tc3d-stage10-asset-assembly.js');
 const stage11=require('../tc3d-stage11-material-texture.js');
 const stage14=require('../tc3d-stage14-interchange.js');
+const stage17=require('../tc3d-stage17-export-manifest.js');
 
 test('resolves expressive feature names to actual humanoid rig bone ids',()=>{
  const rig=[{id:'pelvis'},{id:'spine'},{id:'head'},{id:'upperArmL'},{id:'forearmL'},{id:'upperArmR'},{id:'forearmR'},{id:'lowerLegL'}];
@@ -80,6 +81,16 @@ test('Stage 15 and 16 validate skeleton and motion interchange and retarget a sa
  const workspace={getState:()=>({rig:{bones}}),updateBoneTransform:(id,patch)=>{pose[id]={...pose[id],...patch};},getPoseOverrides:()=>JSON.parse(JSON.stringify(pose))};
  const applied=bridge.applyClipToWorkspace({tracks:[{targetType:'bone',target:'pelvis',property:'position',keyframes:[{time:0,value:[0,0,0]},{time:1,value:[1,0,0]}]}]},.5,workspace,{setPhase16RigPose(){}},'rig');
  assert.deepEqual(applied.applied,['pelvis']);assert.deepEqual(pose.pelvis.translation,[.5,0,0]);
+});
+
+
+test('Stage 17 creates a validated export manifest without replacing Build ProRes media rendering',()=>{
+ const manifest=stage17.createManifest({objects:[{id:'cube'}],fps:30,duration:2},{format:'prores4444',fps:30,width:1920,height:1080,startFrame:0,endFrame:59});
+ const validation=stage17.validateManifest(manifest);
+ assert.equal(validation.valid,true);
+ assert.equal(manifest.export.videoCodec,'prores_ks');
+ assert.equal(manifest.export.pixelFormat,'yuva444p10le');
+ assert.equal(manifest.export.frameCount,60);
 });
 
 test('converts Euler angles to a normalized quaternion',()=>{
