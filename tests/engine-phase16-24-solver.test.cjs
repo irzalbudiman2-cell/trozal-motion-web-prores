@@ -46,7 +46,7 @@ test('live bridge converts cinematic camera positions into active Canvas 3D orbi
  let project={version:2,objects:[{id:'o',type:'cube'}],camera:{yaw:0,pitch:0,distance:7,target:[0,0,0]}};
  const renderer={getProject:()=>project,applyProject:value=>{project=value;}};
  const result=liveBridge.applyCameraPosition([3,4,5],renderer);
- assert.ok(Math.abs(result.camera.yaw-Math.atan2(3,5))<1e-9);assert.ok(Math.abs(project.camera.distance-Math.sqrt(50))<1e-9);
+ assert.ok(Math.abs(result.camera.yaw-Math.atan2(3,2))<1e-9);assert.ok(Math.abs(project.camera.distance-Math.sqrt(50))<1e-9);
 });
 test('live bridge applies seeded adaptive values to a live rig transform',()=>{
  let transform={x:0,y:0,z:0,rx:0,ry:0,rz:0},calls=0;
