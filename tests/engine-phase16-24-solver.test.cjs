@@ -26,3 +26,36 @@ test('pose execution is deterministic for the same input and time',()=>{
  const run=()=>phase.createOrchestrator({constraintSet:config}).solve(.1,{pose:config.pose}).pose;
  assert.deepEqual(run(),run());
 });
+
+const liveBridge=require('../canvas-3d-engine-phase16-24-full-body-constraints.js')&&globalThis.TROZAL_CANVAS3D_FUNCTIONAL_BRIDGES;
+test('live bridge applies expressive joint rotations to the registered rig pose',()=>{
+ const state={rig:{bones:[{id:'head',parentId:null,translation:[0,1,0],rotation:[0,0,0,1]},{id:'spine',parentId:null,translation:[0,.5,0],rotation:[0,0,0,1]},{id:'upperArmL',parentId:'spine',translation:[-.2,0,0],rotation:[0,0,0,1]},{id:'forearmL',parentId:'upperArmL',translation:[-.2,0,0],rotation:[0,0,0,1]}]}};
+ const workspace={getState:()=>state,updateBoneTransform:(id,patch)=>{Object.assign(state.rig.bones.find(b=>b.id===id),patch);},getPoseOverrides:()=>Object.fromEntries(state.rig.bones.map(b=>[b.id,{translation:b.translation,rotation:b.rotation,scale:[1,1,1]}]))};
+ let applied=null;const renderer={setPhase16RigPose:(id,pose)=>{applied={id,pose};}};
+ const result=liveBridge.applyCharacterMotion({bones:{head:{rotation:[0,0,.2]},chest:{rotation:[0,.1,0]},leftHand:{rotation:[0,0,.3]}},morphs:{smile:1}},{shared:{workspace,rigId:'rig-1'},renderer});
+ assert.equal(result.applied.length,3);assert.equal(applied.id,'rig-1');assert.notDeepEqual(state.rig.bones[0].rotation,[0,0,0,1]);
+});
+test('live bridge retargets sampled reconstruction points into local rig transforms',()=>{
+ const state={rig:{bones:[{id:'pelvis',parentId:null,translation:[0,1,0],rotation:[0,0,0,1]},{id:'spine',parentId:'pelvis',translation:[0,.5,0],rotation:[0,0,0,1]},{id:'upperArmL',parentId:'spine',translation:[-.2,0,0],rotation:[0,0,0,1]}]}};
+ const workspace={getState:()=>state,updateBoneTransform:(id,patch)=>{Object.assign(state.rig.bones.find(b=>b.id===id),patch);},getPoseOverrides:()=>({updated:true})};
+ let count=0;const renderer={setPhase16RigPose:()=>count++};
+ const result=liveBridge.applyReconstructionFrame({tracks:[{targetType:'bone',target:'upperArmL',keyframes:[{time:0,value:{x:-.3,y:.2,z:0}},{time:1,value:{x:-.5,y:.4,z:0}}]}]},.5,{shared:{workspace,rigId:'rig-2'},renderer});
+ assert.deepEqual(result.applied,['upperArmL']);assert.equal(count,1);assert.ok(Number.isFinite(state.rig.bones[2].translation[1]));
+});
+test('live bridge converts cinematic camera positions into active Canvas 3D orbit camera values',()=>{
+ let project={version:2,objects:[{id:'o',type:'cube'}],camera:{yaw:0,pitch:0,distance:7,target:[0,0,0]}};
+ const renderer={getProject:()=>project,applyProject:value=>{project=value;}};
+ const result=liveBridge.applyCameraPosition([3,4,5],renderer);
+ assert.ok(Math.abs(result.camera.yaw-Math.atan2(3,5))<1e-9);assert.ok(Math.abs(project.camera.distance-Math.sqrt(50))<1e-9);
+});
+test('live bridge applies seeded adaptive values to a live rig transform',()=>{
+ let transform={x:0,y:0,z:0,rx:0,ry:0,rz:0},calls=0;
+ const renderer={getPhase16RigStatus:()=>({rigs:[{id:'rig-3',transform}]}),setPhase16RigTransform:(id,v)=>{assert.equal(id,'rig-3');transform={...transform,...v};calls++;}};
+ const result=liveBridge.applyAdaptiveVariation({values:{x:.2,y:.3,z:0,rx:1,ry:2,rz:3},deterministic:true},{shared:{rigId:'rig-3'},renderer});
+ assert.equal(calls,1);assert.equal(result.deterministic,true);assert.equal(transform.x,.2);
+});
+test('live bridge activates requested renderer and reports actual fallback',async()=>{
+ let active='webgl2';const renderer={setRenderer:async name=>{active=name==='webgpu'?'webgl2':name;},get status(){return{renderer:active};}};
+ const result=await liveBridge.activateRenderer('webgpu',renderer);
+ assert.equal(result.active,'webgl2');assert.equal(result.fallback,true);
+});
