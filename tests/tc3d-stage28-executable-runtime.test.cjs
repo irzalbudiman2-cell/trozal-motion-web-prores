@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const stage27=require('../tc3d-stage27-complex-motion-graph.js');
 const stage28=require('../tc3d-stage28-motion-graph-runtime.js');
 test('Stage 28 manifest preserves executable graph and builds typed bindings',()=>{
- const pkg=stage27.createPackage({motionGraph:{nodes:[{id:'walk',type:'clip',clipId:'Walk Cycle'},{id:'out',type:'output'}],edges:[{from:'walk',to:'out'}]},clips:[{id:'walk'}],renderSettings:{fps:30}});
+ const pkg=stage27.createPackage({motionGraph:{nodes:[{id:'walk',type:'clip',clipId:'Walk Cycle'},{id:'out',type:'output'}],edges:[{from:'walk',to:'out'}]},clips:[{id:'Walk Cycle'}],renderSettings:{fps:30}});
  const manifest=stage28.createRuntimeManifest(pkg);
  assert.equal(manifest.source.graph.nodes.length,2);
  assert.equal(manifest.bindings.length,2);
