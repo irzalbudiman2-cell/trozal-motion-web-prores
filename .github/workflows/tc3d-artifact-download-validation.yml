@@ -1,0 +1,26 @@
+name: Engine and TC3D Artifact Download Validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'canvas-3d-artifact-downloads.js'
+      - 'tests/tc3d-artifact-downloads.test.cjs'
+      - 'index.html'
+  push:
+    branches: [main]
+    paths:
+      - 'canvas-3d-artifact-downloads.js'
+      - 'tests/tc3d-artifact-downloads.test.cjs'
+      - 'index.html'
+jobs:
+  artifact-downloads:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check universal download bridge
+        run: node --check canvas-3d-artifact-downloads.js
+      - name: Test all Engine / TC3D artifact serialization paths
+        run: node --test tests/tc3d-artifact-downloads.test.cjs
