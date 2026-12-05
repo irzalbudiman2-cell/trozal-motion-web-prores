@@ -15,8 +15,8 @@ function resolveBoneTarget(name,available){
  const wanted=norm(name),direct=ids.find(id=>norm(id)===wanted);
  if(direct)return direct;
  const aliases={
-  lefthand:['handl','handleft','handdotl','wristl','wristleft','lefthand','forearml'],
-  righthand:['handr','handright','handdotr','wristr','wristright','righthand','forearmr'],
+  lefthand:['handl','handleft','handdotl','wristl','wristleft','lefthand'],
+  righthand:['handr','handright','handdotr','wristr','wristright','righthand'],
   leftforearm:['forearml','forearmleft','lowerarml','lowerarmleft','armlowerl'],
   rightforearm:['forearmr','forearmright','lowerarmr','lowerarmright','armlowerr'],
   leftupperarm:['upperarml','upperarmleft','arml','armleft'],
