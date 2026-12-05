@@ -16,15 +16,19 @@ assert.match(dock, /#trozal3DStageDock\{grid-column:2;grid-row:2/, 'desktop dock
 assert.match(dock, /#trozal3DStageDock\{grid-column:1!important;grid-row:2!important/, 'mobile dock remains directly below preview');
 assert.match(dock, /class="ted-panels"/, 'dock uses a flat list of independent panels');
 assert.doesNotMatch(dock, /data-ted-group|ted-groups|ted-group-body/, 'Engine and TC3D are not wrapped in outer groups');
-assert.match(dock, /document\.createElement\('details'\)/, 'each panel receives its own disclosure control');
+assert.match(dock, /document\.createElement\('details'\)/, 'each runtime panel receives its own disclosure control');
 assert.match(dock, /item\.appendChild\(panel\);list\.appendChild\(item\)/, 'each original panel is placed in its own disclosure');
 assert.doesNotMatch(dock, /details\.ted-stage\[open\]|other\.open=false/, 'opening one panel does not close another panel');
 assert.match(dock, /observe\(left,\{childList:true,subtree:true\}\)/, 'late panels in left sidebar are collected');
 assert.match(dock, /observe\(right,\{childList:true,subtree:true\}\)/, 'late panels in right sidebar are collected');
-assert.match(dock, /phase\\s\*16|phase16|engine.\?phase|tc3d|stage.\?2/, 'Engine Phase and TC3D headings are recognized');
+assert.ok(dock.includes(String.raw`phase\s*16`), 'Engine Phase headings are recognized');
+assert.match(dock, /tc3d|stage\.\?2/i, 'TC3D Stage headings are recognized');
 assert.match(dock, /panel\.dataset\.tedWrapped='1'/, 'panels are moved once without duplicate wrappers');
 assert.match(dock, /DOMContentLoaded/, 'installer waits for deferred Canvas 3D studio');
 assert.match(dock, /new MutationObserver/, 'installer observes dynamically mounted panels');
+for (const slot of ['engine-16-25', 'engine-16-26', 'tc3d-stage-31']) {
+  assert.ok(dock.includes('data-ted-placeholder="' + slot + '"'), slot + ' has an independent placeholder panel');
+}
 
 const expected = [
   'canvas-3d-engine-phase16-15-animation-controller.js',
