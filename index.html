@@ -6686,7 +6686,7 @@ body[data-ui-layout="classic"] .ui-layout-btn[aria-pressed="true"]{background:#d
   add('info','Debug aktif: JavaScript, Promise, resource, console, fetch, XHR, dan interaksi UI dipantau.','SYSTEM');
  }
  function boot(){setup();if(!document.getElementById('trozalDebugFab'))setTimeout(boot,250);}
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+ boot();
  window.addEventListener('error',e=>{
   if(e.target&&e.target!==window){const el=e.target;add('err','Gagal memuat <'+el.tagName.toLowerCase()+'> '+(el.src||el.href||el.currentSrc||'(URL tidak tersedia)'),'RESOURCE LOAD');return;}
   add('err',(e.message||'Unknown error')+' | '+(e.filename||'(file tidak diketahui)')+':'+(e.lineno||0)+':'+(e.colno||0)+(e.error&&e.error.stack?'\n'+e.error.stack:''),'JAVASCRIPT');
@@ -7131,13 +7131,13 @@ function install(){
   const summary=document.createElement('summary');summary.textContent=heading;item.appendChild(summary);
   panel.dataset.tedWrapped='1';item.appendChild(panel);list.appendChild(item);
  };
- const scan=()=>[left,right].forEach(side=>side.querySelectorAll('.panel').forEach(wrapPanel));
+ const scan=()=>[left,right,host].forEach(side=>side.querySelectorAll('.panel').forEach(wrapPanel));
  const observer=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
   if(node.nodeType!==1)return;
   if(node.matches?.('.panel'))wrapPanel(node);
   node.querySelectorAll?.('.panel').forEach(wrapPanel);
  })));
- observer.observe(left,{childList:true,subtree:true});observer.observe(right,{childList:true,subtree:true});
+ observer.observe(left,{childList:true,subtree:true});observer.observe(right,{childList:true,subtree:true});observer.observe(host,{childList:true,subtree:true});
  scan();host.dataset.ready='1';return true;
 }
 function boot(){if(install())return;const observer=new MutationObserver(()=>{if(install())observer.disconnect();});observer.observe(document.body,{childList:true,subtree:true});}
