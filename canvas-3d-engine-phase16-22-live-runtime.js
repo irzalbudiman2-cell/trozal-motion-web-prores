@@ -33,7 +33,7 @@
  }
  function mountPanel(){
   if(typeof document==='undefined'||document.getElementById('trozalPhase1622RuntimePanel'))return false;
-  const host=document.getElementById('trozal3DRight')||document.getElementById('trozal3DLeft');if(!host)return false;
+  const host=document.getElementById('trozal3DStageDock')||document.getElementById('trozal3DRight')||document.getElementById('trozal3DLeft');if(!host)return false;
   const p=document.createElement('section');p.id='trozalPhase1622RuntimePanel';p.className='panel workspace-panel';
   p.style.cssText='margin:10px 0;padding:12px;border-left:4px solid #34d399;border-radius:9px;background:#10352d;color:#d1fae5';
   p.innerHTML='<h3>Engine Phase 16.22 · Live Motion Graph Runtime</h3><p>Connect graph evaluation to renderer, rig, constraint and event adapters.</p><label>Runtime graph JSON</label><textarea rows="7" style="width:100%" aria-label="Runtime graph JSON">{"nodes":[{"id":"walk","type":"clip","clipId":"walk-cycle"},{"id":"out","type":"output"}],"edges":[{"from":"walk","to":"out"}]}</textarea><div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" data-action="attach">Attach Runtime</button><button type="button" data-action="tick">Evaluate 1s</button><button type="button" data-action="detach">Detach</button></div><output aria-live="polite"></output><small>Renderer-specific adapters are injected by the active Canvas 2D/WebGL/WebGPU backend.</small>';
