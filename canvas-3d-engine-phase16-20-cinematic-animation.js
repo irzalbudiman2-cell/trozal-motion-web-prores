@@ -1,7 +1,7 @@
 /* Engine Phase 16.20 — cinematic shot sequencing, camera tracks and cue sampling. */
 (function(root,factory){const api=factory();if(typeof module!=='undefined'&&module.exports)module.exports=api;if(root)root.TROZAL_ENGINE_PHASE16_20=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
-const finite=v=>Number.isFinite(Number(v)),clone=v=>JSON.parse(JSON.stringify(v));
+const finite=v=>Number.isFinite(Number(v)),clone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
 const vec=v=>Array.isArray(v)&&v.length===3&&v.every(finite);
 function validateCinematicSequence(input={}){
  const doc=clone(input),issues=[],cameras=Array.isArray(doc.cameras)?doc.cameras:[],shots=Array.isArray(doc.shots)?doc.shots:[],transitions=Array.isArray(doc.transitions)?doc.transitions:[],tracks=Array.isArray(doc.cameraTracks)?doc.cameraTracks:[],cues=Array.isArray(doc.cues)?doc.cues:[];
