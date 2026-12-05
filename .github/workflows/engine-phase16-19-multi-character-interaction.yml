@@ -1,0 +1,24 @@
+name: Engine Phase 16.19 Multi-Character Interaction Validation
+on:
+  pull_request:
+    paths:
+      - 'canvas-3d-engine-phase16-19-multi-character-interaction.js'
+      - 'tests/engine-phase16-19-multi-character-interaction.test.cjs'
+      - 'index.html'
+  push:
+    branches: [main]
+    paths:
+      - 'canvas-3d-engine-phase16-19-multi-character-interaction.js'
+      - 'tests/engine-phase16-19-multi-character-interaction.test.cjs'
+      - 'index.html'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check canvas-3d-engine-phase16-19-multi-character-interaction.js
+      - run: node --test tests/engine-phase16-19-multi-character-interaction.test.cjs
+      - run: grep -q 'canvas-3d-engine-phase16-19-multi-character-interaction.js' index.html
