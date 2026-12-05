@@ -13,7 +13,8 @@ const GESTURES={
  wave:{wrist:[0,0,.45],elbow:[0,0,-.2],fingers:[1,1,1,1,1]}
 };
 function createCharacterMotion(options={}){
- const rig=options.rig||{},boneNames=new Set((rig.bones||[]).map(b=>String(typeof b==='string'?b:b.name))),morphNames=new Set((rig.morphTargets||[]).map(String));
+ const rig=options.rig||{},boneNames=new Set((rig.bones||[]).map(b=>String(typeof b==='string'?b:(b.id??b.name??''))).filter(Boolean)),morphNames=new Set((rig.morphTargets||[]).map(String));
+ const boneAliases={chest:['spine','spine1','spine2'],leftForearm:['forearmL','lowerArmL'],rightForearm:['forearmR','lowerArmR']};
  const defaults={smile:0,browRaise:0,blink:0,jawOpen:0,eyeSquint:0,headTilt:0,lookAt:[0,0,1],leftGesture:'neutral',rightGesture:'neutral',bodyEnergy:.5,breath:.0};
  function evaluate(input={},time=0){
   const t=finite(time,'time'),face={};
@@ -23,11 +24,11 @@ function createCharacterMotion(options={}){
   for(const side of ['left','right']){const name=String(input[side+'Gesture']||'neutral');if(!GESTURES[name])throw Error('unknown-gesture:'+name);gestures[side]={name,pose:GESTURES[name]};}
   const body={energy:clamp(finite(input.bodyEnergy??defaults.bodyEnergy,'bodyEnergy')),breath:clamp(finite(input.breath??defaults.breath,'breath')),headTilt:finite(input.headTilt??0,'headTilt'),secondarySway:Math.sin(t*2.1)*clamp(input.bodyEnergy??.5)*.08};
   const bones={};
-  const addBone=(name,rotation)=>{if(!boneNames.size||boneNames.has(name))bones[name]={rotation};};
+  const addBone=(name,rotation)=>{const aliases=boneAliases[name]||[];if(!boneNames.size||boneNames.has(name)||aliases.some(id=>boneNames.has(id)))bones[name]={rotation};};
   addBone('head',[0,0,body.headTilt]);addBone('chest',[0,Math.sin(t*1.7)*body.energy*.025,body.breath*.025]);
   for(const side of ['left','right']){const pose=gestures[side].pose;addBone(side+'Hand',pose.wrist);addBone(side+'Forearm',pose.elbow);}
   const morphs={};for(const [name,value] of Object.entries({smile:face.smile,browRaise:face.browRaise,blink:face.blink,jawOpen:face.jawOpen,eyeSquint:face.eyeSquint}))if(!morphNames.size||morphNames.has(name))morphs[name]=value;
-  return{time:t,face,eyes:{lookAt,blink:face.blink},hands:gestures,bones,morphs,body,diagnostics:{unknownRigBones:boneNames.size?Object.keys(bones).filter(n=>!boneNames.has(n)):[],morphTargetsBound:Object.keys(morphs).length}};
+  return{time:t,face,eyes:{lookAt,blink:face.blink},hands:gestures,bones,morphs,body,diagnostics:{unknownRigBones:boneNames.size?Object.keys(bones).filter(n=>!boneNames.has(n)&&!(boneAliases[n]||[]).some(id=>boneNames.has(id))):[],morphTargetsBound:Object.keys(morphs).length}};
  }
  return Object.freeze({evaluate,rig:{bones:[...boneNames],morphTargets:[...morphNames]}});
 }
