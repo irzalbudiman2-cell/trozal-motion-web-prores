@@ -255,6 +255,12 @@ async function applyStage11Material(input){
  root.TROZAL_TC3D_RESOURCE_REGISTRY={materials:validation.materialCount,textures:validation.textureCount,document:next};
  return{applied:true,targetObject:targetId,materialId:material.id,color:hex,metallic:target.metallic,roughness:target.roughness,textureReferences:textureCount,registry:validation,note:input.texture?'Texture reference registered in TC3D; bitmap sampling still depends on a renderer texture loader.':'PBR material values applied to the live Canvas 3D object.'};
 }
+function buildStage17Manifest(){
+ const api=root.TROZAL_TC3D_STAGE17,canvas=root.TROZAL_CANVAS_3D;if(!api||!canvas)throw Error('Stage17 export manifest API belum siap.');
+ const input=JSON.parse(root.document.getElementById('tc3dStage1016Workspace').querySelector('textarea').value),settings=input.exportSettings||{},manifest=api.createManifest(canvas.getProject(),settings),textValue=api.serializeManifest(manifest);
+ const blob=new Blob([textValue],{type:'application/vnd.trozal.tc3d-export-manifest+json'}),url=URL.createObjectURL(blob),a=root.document.createElement('a');a.href=url;a.download='trozal-tc3d-export-manifest.json';a.click();root.setTimeout(()=>URL.revokeObjectURL(url),1200);
+ return{downloaded:true,format:manifest.export.format,resolution:manifest.export.width+'x'+manifest.export.height,fps:manifest.export.fps,frameCount:manifest.export.frameCount,videoCodec:manifest.export.videoCodec,notice:'Manifest metadata generated; media rendering remains in Build ProRes.'};
+}
 function applyStage16Motion(input,time){
  const api=root.TROZAL_TC3D_STAGE16,stage15=root.TROZAL_TC3D_STAGE15;if(!api||!stage15)throw Error('Stage15/16 interchange API belum siap.');
  const doc=input.tc3dDocument||input.document;if(!doc)throw Error('TC3D skeleton/motion document tidak tersedia.');
@@ -265,7 +271,7 @@ function applyStage16Motion(input,time){
 }
 function installPanelActions(){
  if(!root.document)return;const d=root.document;const lower=ensureLowerStageWorkspace();
- if(lower){addTime(lower,.5);addAction(lower,'tc3d10-asset-import','Stage 10 · Import Asset to Scene',()=>importStage10Asset(parsePanel(lower)));addAction(lower,'tc3d11-material-apply','Stage 11 · Apply PBR Material',()=>applyStage11Material(parsePanel(lower)));addAction(lower,'tc3d15-16-validate','Stage 15–16 · Validate Skeleton & Motion',()=>validateLowerStageExtensions(parsePanel(lower)));addAction(lower,'tc3d16-motion-apply','Stage 16 · Apply Motion Clip to Rig',()=>applyStage16Motion(parsePanel(lower),timeValue(lower,.5)));}
+ if(lower){addTime(lower,.5);addAction(lower,'tc3d10-asset-import','Stage 10 · Import Asset to Scene',()=>importStage10Asset(parsePanel(lower)));addAction(lower,'tc3d11-material-apply','Stage 11 · Apply PBR Material',()=>applyStage11Material(parsePanel(lower)));addAction(lower,'tc3d15-16-validate','Stage 15–16 · Validate Skeleton & Motion',()=>validateLowerStageExtensions(parsePanel(lower)));addAction(lower,'tc3d17-manifest','Stage 17 · Download Export Manifest',()=>buildStage17Manifest());addAction(lower,'tc3d16-motion-apply','Stage 16 · Apply Motion Clip to Rig',()=>applyStage16Motion(parsePanel(lower),timeValue(lower,.5)));}
  const p17=d.getElementById('trozalPhase1617CharacterPanel');
  if(p17)addAction(p17,'phase1617-apply','Terapkan Pose ke Rig',()=>{const env=workspaceContext(),api=root.TROZAL_ENGINE_PHASE16_17,rig=env.workspace.getState().rig;const result=api.createCharacterMotion({rig}).evaluate(parsePanel(p17),root.performance?root.performance.now()/1000:0);const applied=applyBonePoseToWorkspace(result.bones,env.workspace,env.renderer,env.rigId);let morphCount=0;const morphFn=env.renderer.setPhase16RigMorphWeights||env.renderer.setRigMorphWeights;if(typeof morphFn==='function'){morphFn.call(env.renderer,env.rigId,result.morphs);morphCount=Object.keys(result.morphs||{}).length;}return{boneTransforms:applied.applied,missingBones:applied.missing,morphTargetsApplied:morphCount,morphTargetsGenerated:Object.keys(result.morphs||{}).length};});
  const p18=d.getElementById('trozalPhase1618MotionReconstructionPanel');
@@ -308,5 +314,5 @@ function install(){
  if(!observer&&root.document.body&&typeof root.MutationObserver==='function'){observer=new root.MutationObserver(()=>{if(scheduled)return;scheduled=true;Promise.resolve().then(run);});observer.observe(root.document.body,{childList:true,subtree:true});}
  return true;
 }
-return Object.freeze({VERSION:'1.0.0',resolveBoneTarget,eulerQuaternion,sampleKeyframes,makeActorTransforms,applyBonePoseToWorkspace,applyClipToWorkspace,executeGraph,applyStage20SceneSample,runPhysicsInterchange,validateLowerStageExtensions,importStage10Asset,applyStage11Material,applyStage16Motion,install,installPanelActions});
+return Object.freeze({VERSION:'1.0.0',resolveBoneTarget,eulerQuaternion,sampleKeyframes,makeActorTransforms,applyBonePoseToWorkspace,applyClipToWorkspace,executeGraph,applyStage20SceneSample,runPhysicsInterchange,validateLowerStageExtensions,importStage10Asset,applyStage11Material,applyStage16Motion,buildStage17Manifest,install,installPanelActions});
 });
