@@ -1,0 +1,24 @@
+name: TC3D Stage 25 Universal Animation Package Validation
+on:
+  pull_request:
+    paths:
+      - 'tc3d-stage25-universal-animation-package.js'
+      - 'tests/tc3d-stage25-universal-animation-package.test.cjs'
+      - 'index.html'
+  push:
+    branches: [main]
+    paths:
+      - 'tc3d-stage25-universal-animation-package.js'
+      - 'tests/tc3d-stage25-universal-animation-package.test.cjs'
+      - 'index.html'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check tc3d-stage25-universal-animation-package.js
+      - run: node --test tests/tc3d-stage25-universal-animation-package.test.cjs
+      - run: grep -q 'tc3d-stage25-universal-animation-package.js' index.html
