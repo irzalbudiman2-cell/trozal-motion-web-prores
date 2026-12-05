@@ -1,0 +1,28 @@
+name: Global Aspect Ratio Contract
+on:
+  push:
+    branches: [global-aspect-ratio-contract-browser, global-aspect-ratio-contract-ollama]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'trozal-global-aspect-ratio.js'
+      - 'tests/trozal-global-aspect-ratio.test.cjs'
+      - 'index.html'
+      - 'canvas-3d-studio.js'
+      - '.github/workflows/global-aspect-ratio-contract.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ratio-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate global ratio math and viewport matrix
+        run: |
+          node --check trozal-global-aspect-ratio.js
+          node --check tests/trozal-global-aspect-ratio.test.cjs
+          node tests/trozal-global-aspect-ratio.test.cjs
