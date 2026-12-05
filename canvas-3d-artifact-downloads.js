@@ -30,7 +30,7 @@ function filenameForPanel(panel,extension){
   return 'trozal-'+slug(heading||id||'canvas3d-result')+'.'+(extension==='json'?'json':'txt');
 }
 function shouldAutoDownload(label,payload){
-  return !!payload&&payload.extension==='json'&&/(export|package|manifest)/i.test(String(label||''));
+  return !!payload&&payload.extension==='json'&&/(export|package|manifest|validate)/i.test(String(label||''));
 }
 function download(doc,payload,filename){
   if(!doc||!doc.defaultView||!payload)throw new Error('Download runtime is unavailable');
