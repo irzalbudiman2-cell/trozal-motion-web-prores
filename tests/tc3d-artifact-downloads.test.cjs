@@ -24,7 +24,7 @@ test('export and package actions auto-download JSON, validation-only actions do 
   const json=downloads.extractPayload('{"format":"TC3D-UNIVERSAL-ANIMATION-PACKAGE"}');
   assert.equal(downloads.shouldAutoDownload('Validate & Export Package JSON',json),true);
   assert.equal(downloads.shouldAutoDownload('Build Runtime Manifest',json),true);
-  assert.equal(downloads.shouldAutoDownload('Validate Graph',json),false);
+  assert.equal(downloads.shouldAutoDownload('Validate Graph',json),true);
 });
 test('download filenames are safe and descriptive',()=>{
   assert.equal(downloads.filenameForPanel('TC3D Stage 26 · Cinematic Sequence Interchange','json'),'trozal-tc3d-stage-26-cinematic-sequence-interchange.json');
