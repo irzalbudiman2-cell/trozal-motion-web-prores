@@ -1,0 +1,23 @@
+name: Functional Engine and TC3D Action Bridge Validation
+on:
+  pull_request:
+    paths:
+      - 'canvas-3d-functional-action-bridge.js'
+      - 'canvas-3d-studio.js'
+      - 'index.html'
+      - 'tests/functional-action-bridge.test.cjs'
+      - '.github/workflows/functional-action-bridge-validation.yml'
+  push:
+    branches: [main]
+jobs:
+  bridge-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run functional adapter tests
+        run: node --test tests/functional-action-bridge.test.cjs
+      - name: Check bridge syntax
+        run: node --check canvas-3d-functional-action-bridge.js
