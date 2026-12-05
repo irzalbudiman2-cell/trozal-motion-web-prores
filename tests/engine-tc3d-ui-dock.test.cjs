@@ -58,4 +58,6 @@ for (const asset of expected) {
   const source = fs.readFileSync(asset, 'utf8');
   assert.match(source, /mountPanel|trozal3DStageDock/, asset + ' provides a Canvas 3D panel mount');
 }
+assert.match(dock, /mountRegisteredPanels\(\)/, 'lazy Canvas 3D startup remounts feature panels after the dock appears');
+assert.match(dock, /targetModule=/, 'remount registry is restricted to the requested Engine/TC3D modules');
 console.log('Independent Engine/TC3D panels below Canvas 3D preview: PASS');
