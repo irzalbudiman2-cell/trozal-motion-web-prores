@@ -30,7 +30,8 @@ function filenameForPanel(panel,extension){
   return 'trozal-'+slug(heading||id||'canvas3d-result')+'.'+(extension==='json'?'json':'txt');
 }
 function shouldAutoDownload(label,payload){
-  return !!payload&&payload.extension==='json'&&/(export|package|manifest|validate)/i.test(String(label||''));
+  const action=/(simulate|step|build|generate|analy[sz]e|reconstruct|bake|rig|solve|retarget|blend|run|create|compile|validate|export|package|manifest|import|convert|optimi[sz]e|recover|render|process|calculate|evaluate|apply|preview|test)/i;
+  return !!payload&&!!payload.text&&action.test(String(label||''));
 }
 function download(doc,payload,filename){
   if(!doc||!doc.defaultView||!payload)throw new Error('Download runtime is unavailable');
@@ -95,7 +96,7 @@ function install(win){
     const button=target&&target.closest?target.closest('#trozal3DStageDock button'):null;
     if(!button||button.hasAttribute('data-trozal-artifact-download'))return;
     const label=button.textContent||'';
-    if(!/(export|package|manifest)/i.test(label))return;
+    if(!/(simulate|step|build|generate|analy[sz]e|reconstruct|bake|rig|solve|retarget|blend|run|create|compile|validate|export|package|manifest|import|convert|optimi[sz]e|recover|render|process|calculate|evaluate|apply|preview|test)/i.test(label))return;
     const panel=button.closest('.panel');
     if(!panel)return;
     win.queueMicrotask(()=>{
