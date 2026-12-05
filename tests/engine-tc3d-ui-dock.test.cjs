@@ -13,6 +13,7 @@ assert.match(dock, /host\.id='trozal3DLeft'/, 'legacy stage mount target is reta
 assert.match(dock, /data-ted-group="engine"/, 'Engine Phase group exists');
 assert.match(dock, /data-ted-group="tc3d"/, 'TC3D group exists');
 assert.match(dock, /new MutationObserver/, 'late-mounted stage panels are collected');
+assert.ok(dock.includes('panel.parentElement!==host') && dock.includes("!panel.classList.contains('panel')"), 'observer ignores nested accordion wrappers');
 assert.match(dock, /details\.ted-stage\[open\]/, 'opening one stage collapses the other stage panels');
 assert.match(dock, /@media\(max-width:760px\)/, 'dock has a responsive mobile layout');
 assert.match(dock, /install\(\);\s*\}\)\(\);/, 'dock installs synchronously before deferred stage scripts');
