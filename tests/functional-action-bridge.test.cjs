@@ -3,6 +3,9 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const bridge=require('../canvas-3d-functional-action-bridge.js');
 const phase17=require('../canvas-3d-engine-phase16-17-advanced-character-motion.js');
+const stage18=require('../tc3d-stage18-gait-interchange.js');
+const physicsPackage=require('../tc3d-stage20-physics-simulation-interchange.js');
+const physicsEngine=require('../canvas-3d-engine-phase16-16-physics-completion.js');
 
 test('resolves expressive feature names to actual humanoid rig bone ids',()=>{
  const rig=[{id:'pelvis'},{id:'spine'},{id:'head'},{id:'upperArmL'},{id:'forearmL'},{id:'upperArmR'},{id:'forearmR'},{id:'lowerLegL'}];
@@ -19,6 +22,27 @@ test('Phase 16.17 reads rig bone ids and creates retargetable expressive transfo
  const result=engine.evaluate({leftGesture:'wave',rightGesture:'open',headTilt:.1},.5);
  assert.deepEqual(Object.keys(result.bones),['head','chest','leftForearm','rightForearm']);
  assert.deepEqual(result.diagnostics.unknownRigBones,[]);
+});
+
+
+test('Stage 18 gait profile applies cycle settings, speed, phase and stabilization',()=>{
+ const profile=stage18.createGaitProfile({cycleDuration:1.6,stanceRatio:.7,strideLength:1.1,speed:1.5,phaseOffset:.25,stabilization:{footLock:.8,balance:.9,pelvisDamping:.5,groundHeight:.02}});
+ const calls=[],gait={configure:v=>calls.push(['configure',v]),setSpeed:v=>calls.push(['speed',v]),seek:v=>calls.push(['seek',v])},stabilizer={configure:v=>calls.push(['stabilizer',v])};
+ const result=stage18.applyGaitProfile(profile,{gaitController:gait,stabilizer});
+ assert.equal(result.applied,true);assert.deepEqual(calls.map(x=>x[0]),['configure','speed','seek','stabilizer']);
+ assert.deepEqual(calls[0][1],{cycleDuration:1.6,stanceRatio:.7,strideLength:1.1,speed:1.5});assert.equal(calls[2][1],.4);
+});
+test('Phase 16.11 gait controller updates cycle configuration from imported profile',()=>{
+ const gait=require('../canvas-3d-engine-phase16-11-gait-cycle.js').createGaitController();
+ const state=gait.configure({cycleDuration:1.5,stanceRatio:.7,strideLength:1.1,speed:1.4});
+ assert.equal(state.cycleDuration,1.5);assert.equal(state.stanceRatio,.7);assert.equal(state.strideLength,1.1);assert.equal(state.speed,1.4);
+});
+test('Stage20 physics package executes Phase16.16 simulation and creates visible Canvas3D bodies',async()=>{
+ const pkg=physicsPackage.createPhysicsPackage({duration:2,fps:30,rigidBodies:[{id:'ball',mass:1,mode:'dynamic',position:[0,1,0],velocity:[0,0,0],radius:.1}],colliders:[],joints:[],softBodies:[],cloth:[],hair:[],caches:[]});
+ let applied=null;const previous={stage:globalThis.TROZAL_TC3D_STAGE20_PHYSICS,engine:globalThis.TROZAL_ENGINE_PHASE16_16_COMPLETION,canvas:globalThis.TROZAL_CANVAS_3D};
+ globalThis.TROZAL_TC3D_STAGE20_PHYSICS=physicsPackage;globalThis.TROZAL_ENGINE_PHASE16_16_COMPLETION=physicsEngine;globalThis.TROZAL_CANVAS_3D={getProject:()=>({objects:[],fps:30,duration:2}),applyProjectAsync:async p=>{applied=p;}};
+ try{const result=await bridge.runPhysicsInterchange(pkg,.5);assert.equal(result.valid,true);assert.equal(result.bodyCount,1);assert.ok(result.elapsed>0);assert.ok(applied.objects.some(o=>o.id==='tc3d-physics-ball'&&o.type==='sphere'));assert.ok(applied.objects[0].y<1);}
+ finally{if(previous.stage===undefined)delete globalThis.TROZAL_TC3D_STAGE20_PHYSICS;else globalThis.TROZAL_TC3D_STAGE20_PHYSICS=previous.stage;if(previous.engine===undefined)delete globalThis.TROZAL_ENGINE_PHASE16_16_COMPLETION;else globalThis.TROZAL_ENGINE_PHASE16_16_COMPLETION=previous.engine;if(previous.canvas===undefined)delete globalThis.TROZAL_CANVAS_3D;else globalThis.TROZAL_CANVAS_3D=previous.canvas;}
 });
 
 test('converts Euler angles to a normalized quaternion',()=>{
