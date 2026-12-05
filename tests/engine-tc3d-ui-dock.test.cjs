@@ -9,7 +9,8 @@ const dock = html.slice(dockStart, dockEnd);
 
 assert.match(dock, /document\.querySelector\('\.stageinfo'\)/, 'preview status row is the insertion anchor');
 assert.match(dock, /previewInfo\.insertAdjacentElement\('afterend',host\)/, 'dock is inserted immediately below the preview');
-assert.match(dock, /host\.id='trozal3DLeft'/, 'legacy stage mount target is retained as a compatibility host');
+assert.match(dock, /host\.id='trozal3DStageDock'/, 'dock uses a unique ID and avoids Canvas 3D overlay collisions');
+assert.doesNotMatch(dock, /host\.id='trozal3DLeft'/, 'dock must not duplicate Canvas 3D overlay sidebar IDs');
 assert.match(dock, /data-ted-group="engine"/, 'Engine Phase group exists');
 assert.match(dock, /data-ted-group="tc3d"/, 'TC3D group exists');
 assert.match(dock, /new MutationObserver/, 'late-mounted stage panels are collected');
