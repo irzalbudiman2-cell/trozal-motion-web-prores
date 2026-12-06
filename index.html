@@ -7091,10 +7091,21 @@ function install(){
  style.textContent=`
  #trozal3DMain{grid-template-rows:minmax(0,1fr) auto}
  #trozal3DStageDock{grid-column:2;grid-row:2;align-self:stretch;min-width:0;width:100%;max-width:100%;max-height:34vh;margin:0;padding:9px;border:1px solid #34516a;border-radius:9px;background:#101d2b;color:#e9f5ff;overflow:auto;position:relative;z-index:8;pointer-events:auto}
+ #trozal3DLeft,#trozal3DRight{min-height:0!important;max-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;scrollbar-gutter:stable;touch-action:pan-y}
+ #trozal3DLeft *,#trozal3DRight *{overscroll-behavior:contain}
  #trozal3DStageDock .ted-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
  #trozal3DStageDock .ted-head strong{font-size:12px;color:#aeeeff;letter-spacing:.04em}
  #trozal3DStageDock .ted-head small{font-size:10px;color:#9db8ca}
  #trozal3DStageDock .ted-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #trozal3DStageDock{height:34vh!important;max-height:34vh!important;min-height:150px;display:flex!important;flex-direction:column;overflow:hidden!important;box-sizing:border-box}
+  #trozal3DStageDock .ted-head{flex:0 0 auto}
+  #trozal3DStageDock .ted-scroll-controls{display:flex;gap:5px;align-items:center}
+  #trozal3DStageDock .ted-scroll-controls button{padding:4px 8px;border:1px solid #52728b;border-radius:5px;background:#17344a;color:#d9f3ff;font-size:10px;font-weight:800}
+  #trozal3DStageDock .ted-panels{flex:1 1 auto;min-height:0;max-height:none!important;align-content:start;grid-auto-rows:max-content;overflow-y:scroll!important;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#6ca8c9 #102033}
+  #trozal3DStageDock .ted-panels::-webkit-scrollbar{width:12px}
+  #trozal3DStageDock .ted-panels::-webkit-scrollbar-track{background:#102033;border-radius:8px}
+  #trozal3DStageDock .ted-panels::-webkit-scrollbar-thumb{background:#6ca8c9;border:2px solid #102033;border-radius:8px}
+ 
  #trozal3DStageDock .ted-stage{display:block;min-width:0;border:1px solid #38536a;border-radius:6px;background:#0d1a28;overflow:hidden;pointer-events:auto}
  #trozal3DStageDock .ted-stage>summary{display:block;cursor:pointer;position:relative;z-index:1;pointer-events:auto;list-style:none;padding:8px 10px;color:#cbe6f4;font-size:10px;font-weight:700;user-select:none}
  #trozal3DStageDock .ted-stage>summary::-webkit-details-marker{display:none}
@@ -7115,14 +7126,17 @@ function install(){
  `;
  document.head.appendChild(style);
  const host=document.createElement('section');host.id='trozal3DStageDock';host.setAttribute('aria-label','Independent Engine Phase 16.15–16.26 and TC3D Stage 21–31 panels');
- host.innerHTML='<div class="ted-head"><strong>ENGINE PHASE 16.15–16.26 · TC3D STAGE 21–32</strong><small>Setiap Phase dan Stage mempunyai panel buka/tutup sendiri</small></div><div class="ted-panels"><details class="ted-stage" data-ted-placeholder="engine-16-25"><summary>Engine Phase 16.25 · Panel</summary><p>Panel tersedia; modul fitur Phase 16.25 belum dimuat.</p></details><details class="ted-stage" data-ted-placeholder="engine-16-26"><summary>Engine Phase 16.26 · Panel</summary><p>Panel tersedia; modul fitur Phase 16.26 belum dimuat.</p></details><details class="ted-stage" data-ted-placeholder="tc3d-stage-31"><summary>TC3D Stage 31 · Panel</summary><p>Panel tersedia; modul fitur Stage 31 belum dimuat.</p></details><details class="ted-stage" data-ted-placeholder="tc3d-stage-32"><summary>TC3D Stage 32 · Panel</summary><p>Panel tersedia; modul fitur Stage 32 belum dimuat.</p></details></div>';
+ host.innerHTML='<div class="ted-head"><strong>ENGINE PHASE 16.15–16.26 · TC3D STAGE 21–32</strong><small>Gulir daftar untuk semua Phase dan Stage</small><div class="ted-scroll-controls"><button type="button" data-ted-scroll="up" aria-label="Gulir panel ke atas">▲ Atas</button><button type="button" data-ted-scroll="down" aria-label="Gulir panel ke bawah">▼ Bawah</button></div></div><div class="ted-panels"><details class="ted-stage" data-ted-placeholder="engine-16-25"><summary>Engine Phase 16.25 · Panel</summary><p>Panel tersedia; modul fitur Phase 16.25 belum dimuat.</p></details><details class="ted-stage" data-ted-placeholder="engine-16-26"><summary>Engine Phase 16.26 · Panel</summary><p>Panel tersedia; modul fitur Phase 16.26 belum dimuat.</p></details><details class="ted-stage" data-ted-placeholder="tc3d-stage-31"><summary>TC3D Stage 31 · Panel</summary><p>Panel tersedia; modul fitur Stage 31 belum dimuat.</p></details><details class="ted-stage" data-ted-placeholder="tc3d-stage-32"><summary>TC3D Stage 32 · Panel</summary><p>Panel tersedia; modul fitur Stage 32 belum dimuat.</p></details></div>';
  viewport.insertAdjacentElement('afterend',host);
  const list=host.querySelector('.ted-panels');
+  host.querySelectorAll('[data-ted-scroll]').forEach(button=>button.addEventListener('click',()=>{
+   list.scrollBy({top:button.dataset.tedScroll==='up'?-Math.max(180,list.clientHeight*.8):Math.max(180,list.clientHeight*.8),behavior:'smooth'});
+  }));
  const isStagePanel=node=>{
-  if(!node||node.nodeType!==1||!node.classList.contains('panel'))return false;
+  if(!node||node.nodeType!==1||(!node.classList.contains('panel')&&!node.classList.contains('workspace-panel')))return false;
   const id=String(node.id||'').toLowerCase();
-  const heading=(node.querySelector('h3,h4')?.textContent||'').toLowerCase();
-  return /phase\s*16|phase16|engine.?phase|tc3d|stage.?2[1-9]|stage.?3[01]/i.test(id+' '+heading);
+  const heading=(node.querySelector('h3,h4')?.textContent||node.textContent||'').toLowerCase();
+  return /phase\s*16|phase16|engine.?phase|tc3d|stage\s*\d+/i.test(id+' '+heading);
  };
  const wrapPanel=panel=>{
   if(!isStagePanel(panel)||panel.dataset.tedWrapped==='1')return;
@@ -7132,18 +7146,43 @@ function install(){
   const summary=document.createElement('summary');summary.textContent=heading;item.appendChild(summary);
   panel.dataset.tedWrapped='1';item.appendChild(panel);list.appendChild(item);
  };
- const scan=()=>[left,right,host].forEach(side=>side.querySelectorAll('.panel').forEach(wrapPanel));
+ const scan=()=>document.querySelectorAll('.panel,.workspace-panel').forEach(wrapPanel);
  const observer=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
   if(node.nodeType!==1)return;
-  if(node.matches?.('.panel'))wrapPanel(node);
+  if(node.matches?.('.panel,.workspace-panel'))wrapPanel(node);
   node.querySelectorAll?.('.panel').forEach(wrapPanel);
  })));
- observer.observe(left,{childList:true,subtree:true});observer.observe(right,{childList:true,subtree:true});observer.observe(host,{childList:true,subtree:true});
+ /* Feature modules may mount before the dock exists and choose a sidebar fallback.
+    Scan and observe the document so panels mounted in any overlay/sidebar are collected. */
+ observer.observe(left,{childList:true,subtree:true});
+ observer.observe(right,{childList:true,subtree:true});
+ observer.observe(host,{childList:true,subtree:true});
+ observer.observe(document.body,{childList:true,subtree:true});
  
  function mountRegisteredPanels(){
   const entries=[
+   {name:'Engine Phase 16.15',feature:window.TrozalEnginePhase1615},
+   {name:'Engine Phase 16.16',feature:window.TROZAL_ENGINE_PHASE16_16_COMPLETION},
+   {name:'Engine Phase 16.17',feature:window.TROZAL_ENGINE_PHASE16_17},
+   {name:'Engine Phase 16.18',feature:window.TROZAL_ENGINE_PHASE16_18},
+   {name:'Engine Phase 16.19',feature:window.TROZAL_ENGINE_PHASE16_19},
+   {name:'Engine Phase 16.20',feature:window.TROZAL_ENGINE_PHASE16_20},
+   {name:'Engine Phase 16.21',feature:window.TROZAL_ENGINE_PHASE16_21},
+   {name:'Engine Phase 16.22',feature:window.TROZAL_ENGINE_PHASE16_22},
+   {name:'Engine Phase 16.23',feature:window.TROZAL_ENGINE_PHASE16_23},
+   {name:'Engine Phase 16.24',feature:window.TROZAL_ENGINE_PHASE16_24},
    {name:'Engine Phase 16.25',feature:window.TROZAL_ENGINE_PHASE16_25,panelId:'trozalEnginePhase1625Panel'},
    {name:'Engine Phase 16.26',feature:window.TROZAL_ENGINE_PHASE16_26,panelId:'trozalEnginePhase1626Panel'},
+   {name:'TC3D Stage 21',feature:window.TC3DStage21RendererInterchange},
+   {name:'TC3D Stage 22',feature:window.TROZAL_TC3D_STAGE22_IMPORT},
+   {name:'TC3D Stage 23',feature:window.TROZAL_TC3D_STAGE23},
+   {name:'TC3D Stage 24',feature:window.TROZAL_TC3D_STAGE24},
+   {name:'TC3D Stage 25',feature:window.TROZAL_TC3D_STAGE25},
+   {name:'TC3D Stage 26',feature:window.TROZAL_TC3D_STAGE26},
+   {name:'TC3D Stage 27',feature:window.TROZAL_TC3D_STAGE27},
+   {name:'TC3D Stage 28',feature:window.TROZAL_TC3D_STAGE28},
+   {name:'TC3D Stage 29',feature:window.TROZAL_TC3D_STAGE29},
+   {name:'TC3D Stage 30',feature:window.TROZAL_TC3D_STAGE30},
    {name:'TC3D Stage 31',feature:window.TROZAL_TC3D_STAGE31,panelId:'tc3dStage31RuntimePanel'},
    {name:'TC3D Stage 32',feature:window.TROZAL_TC3D_STAGE32,panelId:'tc3dStage32InterchangePanel'}
   ];
@@ -7155,9 +7194,10 @@ function install(){
      console.error('[TROZAL Canvas 3D module missing]',entry.name);
      return;
     }
-    entry.feature.mountPanel();
-    mountStatus[entry.name]=document.getElementById(entry.panelId)?'MOUNTED':'PANEL_NOT_MOUNTED';
-    if(mountStatus[entry.name]!=='MOUNTED')console.error('[TROZAL Canvas 3D mount failed]',entry.name);
+    const result=entry.feature.mountPanel();
+    const mounted=entry.panelId?!!document.getElementById(entry.panelId):result!==false;
+    mountStatus[entry.name]=mounted?'MOUNTED':(result===false?'ALREADY_MOUNTED_OR_HOST_UNAVAILABLE':'PANEL_NOT_MOUNTED');
+    if(entry.panelId&&!mounted)console.error('[TROZAL Canvas 3D mount failed]',entry.name);
    }catch(error){
     mountStatus[entry.name]='ERROR';
     console.error('[TROZAL Canvas 3D panel mount]',entry.name,error);
@@ -7167,6 +7207,9 @@ function install(){
  }
  mountRegisteredPanels();
  scan();
+ /* Legacy modules self-mount during deferred script loading, often into a sidebar
+    before this dock is installed. Re-scan the whole document after all scripts settle. */
+ [0,120,400,1000,2200].forEach(delay=>setTimeout(()=>{scan();mountRegisteredPanels();scan();},delay));
  host.dataset.ready='1';return true;
 }
 function boot(){if(install())return;const observer=new MutationObserver(()=>{if(install())observer.disconnect();});observer.observe(document.body,{childList:true,subtree:true});}

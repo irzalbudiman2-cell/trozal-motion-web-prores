@@ -47,6 +47,30 @@ const path = require('node:path');
       ].every(name => status[name] === 'MOUNTED');
     });
 
+    const dock = page.locator('#trozal3DStageDock');
+    const dockVisibility = await dock.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const list = el.querySelector('.ted-panels');
+      return {
+        width: r.width, height: r.height, top: r.top, bottom: r.bottom,
+        visible: r.width > 0 && r.height > 0 && getComputedStyle(el).display !== 'none',
+        oldPanelCount: el.querySelectorAll('.ted-stage[data-ted-stage="1"]').length,
+        listClientHeight: list?.clientHeight || 0,
+        listScrollHeight: list?.scrollHeight || 0,
+        listOverflowY: list ? getComputedStyle(list).overflowY : 'missing',
+        scrollButtons: el.querySelectorAll('[data-ted-scroll]').length
+      };
+    });
+    assert.ok(dockVisibility.visible, 'Engine/TC3D dock must be visibly rendered below the preview.');
+    assert.ok(dockVisibility.oldPanelCount >= 19, 'All legacy Engine/TC3D panels must remain mounted in the dock; found ' + dockVisibility.oldPanelCount);
+    assert.ok(dockVisibility.listScrollHeight > dockVisibility.listClientHeight, 'The complete panel list must be vertically scrollable.');
+    assert.equal(dockVisibility.listOverflowY, 'scroll', 'The panel list must expose a vertical scrollbar.');
+    assert.equal(dockVisibility.scrollButtons, 2, 'Visible up/down controls must be present.');
+    await dock.locator('[data-ted-scroll="down"]').click();
+    await page.waitForFunction(() => document.querySelector('#trozal3DStageDock .ted-panels')?.scrollTop > 0);
+    await dock.locator('[data-ted-scroll="up"]').click();
+    await page.waitForFunction(() => document.querySelector('#trozal3DStageDock .ted-panels')?.scrollTop < 5);
+
     const panels = [
       { id: 'trozalEnginePhase1625Panel', controls: '[data-scene]', button: '[data-compile]', output: '[data-status]' },
       { id: 'trozalEnginePhase1626Panel', controls: '[data-input]', button: '[data-analyze]', output: '[data-status]' },
