@@ -7147,7 +7147,7 @@ function install(){
  const scan=()=>document.querySelectorAll('.panel,.workspace-panel').forEach(wrapPanel);
  const observer=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
   if(node.nodeType!==1)return;
-  if(node.matches?.('.panel'))wrapPanel(node);
+  if(node.matches?.('.panel,.workspace-panel'))wrapPanel(node);
   node.querySelectorAll?.('.panel').forEach(wrapPanel);
  })));
  /* Feature modules may mount before the dock exists and choose a sidebar fallback.
