@@ -7221,6 +7221,25 @@ function install(){
     console.error('[TROZAL Canvas 3D panel mount]',entry.name,error);
    }
   });
+  try{
+   const core=window.TROZAL_ENGINE_PHASE16,rigEditor=window.TROZAL_ENGINE_PHASE16_2;
+   let rigPanel=right.querySelector('.trozal-advanced-rig-editor');
+   if(!rigPanel&&core?.createRig&&rigEditor?.createEditor&&rigEditor?.mountPanel){
+    const rig=core.createRig([
+     {id:'root',translation:[0,0,0]},
+     {id:'pelvis',parentId:'root',translation:[0,1,0]},
+     {id:'spine',parentId:'pelvis',translation:[0,.45,0]},
+     {id:'head',parentId:'spine',translation:[0,.45,0]},
+     {id:'upper-arm.L',parentId:'spine',translation:[-.3,.25,0]},
+     {id:'upper-arm.R',parentId:'spine',translation:[.3,.25,0]}
+    ],{source:'TROZAL Canvas 3D Phase 16.2'});
+    rigEditor.mountPanel(rigEditor.createEditor(rig),right);
+    rigPanel=right.querySelector('.trozal-advanced-rig-editor');
+    if(rigPanel)rigPanel.classList.add('panel','workspace-panel');
+   }
+   mountStatus['Engine Phase 16.2']=rigPanel?'MOUNTED':(rigEditor?'PANEL_NOT_MOUNTED':'MODULE_NOT_LOADED');
+  }catch(error){mountStatus['Engine Phase 16.2']='ERROR';console.error('[TROZAL Phase 16.2 mount]',error);}
+  scan();
   host.dataset.featureMountStatus=JSON.stringify(mountStatus);
  }
  mountRegisteredPanels();
