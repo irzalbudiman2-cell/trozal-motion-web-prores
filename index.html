@@ -7144,7 +7144,7 @@ function install(){
   const summary=document.createElement('summary');summary.textContent=heading;item.appendChild(summary);
   panel.dataset.tedWrapped='1';item.appendChild(panel);list.appendChild(item);
  };
- const scan=()=>document.querySelectorAll('.panel').forEach(wrapPanel);
+ const scan=()=>document.querySelectorAll('.panel,.workspace-panel').forEach(wrapPanel);
  const observer=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
   if(node.nodeType!==1)return;
   if(node.matches?.('.panel'))wrapPanel(node);
