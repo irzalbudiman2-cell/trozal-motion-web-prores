@@ -7091,6 +7091,8 @@ function install(){
  style.textContent=`
  #trozal3DMain{grid-template-rows:minmax(0,1fr) auto}
  #trozal3DStageDock{grid-column:2;grid-row:2;align-self:stretch;min-width:0;width:100%;max-width:100%;max-height:34vh;margin:0;padding:9px;border:1px solid #34516a;border-radius:9px;background:#101d2b;color:#e9f5ff;overflow:auto;position:relative;z-index:8;pointer-events:auto}
+ #trozal3DLeft,#trozal3DRight{min-height:0!important;max-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;scrollbar-gutter:stable;touch-action:pan-y}
+ #trozal3DLeft *,#trozal3DRight *{overscroll-behavior:contain}
  #trozal3DStageDock .ted-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
  #trozal3DStageDock .ted-head strong{font-size:12px;color:#aeeeff;letter-spacing:.04em}
  #trozal3DStageDock .ted-head small{font-size:10px;color:#9db8ca}
@@ -7134,7 +7136,7 @@ function install(){
   if(!node||node.nodeType!==1||(!node.classList.contains('panel')&&!node.classList.contains('workspace-panel')))return false;
   const id=String(node.id||'').toLowerCase();
   const heading=(node.querySelector('h3,h4')?.textContent||node.textContent||'').toLowerCase();
-  return /phase\s*16|phase16|engine.?phase|tc3d|stage.?2[1-9]|stage.?3\d/i.test(id+' '+heading);
+  return /phase\s*16|phase16|engine.?phase|tc3d|stage\s*\d+/i.test(id+' '+heading);
  };
  const wrapPanel=panel=>{
   if(!isStagePanel(panel)||panel.dataset.tedWrapped==='1')return;
@@ -7205,6 +7207,9 @@ function install(){
  }
  mountRegisteredPanels();
  scan();
+ /* Legacy modules self-mount during deferred script loading, often into a sidebar
+    before this dock is installed. Re-scan the whole document after all scripts settle. */
+ [0,120,400,1000,2200].forEach(delay=>setTimeout(()=>{scan();mountRegisteredPanels();scan();},delay));
  host.dataset.ready='1';return true;
 }
 function boot(){if(install())return;const observer=new MutationObserver(()=>{if(install())observer.disconnect();});observer.observe(document.body,{childList:true,subtree:true});}
