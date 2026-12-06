@@ -7251,6 +7251,7 @@ function install(){
  [0,120,400,1000,2200].forEach(delay=>setTimeout(()=>{mountRegisteredPanels();scan();},delay));
  return true;
 }
+window.TROZAL_INSTALL_ENGINE_TC3D_DOCK=install;
 function boot(){if(install())return;const observer=new MutationObserver(()=>{if(install())observer.disconnect();});observer.observe(document.body,{childList:true,subtree:true});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
