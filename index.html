@@ -7141,7 +7141,7 @@ function install(){
  observer.observe(left,{childList:true,subtree:true});observer.observe(right,{childList:true,subtree:true});observer.observe(host,{childList:true,subtree:true});
  
  function mountRegisteredPanels(){
-  const targetModule=/(?:phase16.?1[5-9]|phase16.?2[0-4]|tc3d.*stage.?2[1-9])/i;
+  const targetModule=/(?:phase16.?1[5-9]|phase16.?2[0-6]|tc3d.*stage.?2[1-9]|tc3d.*stage.?3[0-2])/i;
   Object.keys(window).filter(key=>targetModule.test(key)).forEach(key=>{
    const feature=window[key];
    if(!feature||typeof feature.mountPanel!=='function')return;
