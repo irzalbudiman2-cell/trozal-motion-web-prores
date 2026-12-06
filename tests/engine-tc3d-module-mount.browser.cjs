@@ -39,7 +39,7 @@ const path = require('node:path');
     // Do not await that promise: wait for the observable dock/mount contract below.
     await page.evaluate(() => {
       try {
-        const result = window.TROZAL_CANVAS_3D.open({ initializeRenderer: false });
+        const result = window.TROZAL_CANVAS_3D.mountUI();
         if (result && typeof result.catch === 'function') {
           result.catch(error => { window.__canvas3dOpenError = String(error?.message || error); });
         }
