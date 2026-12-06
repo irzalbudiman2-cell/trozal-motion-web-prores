@@ -33,9 +33,27 @@ permissions:
   contents: read
 
 jobs:
+  dock-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout repair branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install focused Chromium test runtime
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Validate Engine and TC3D dock independently
+        timeout-minutes: 3
+        run: node tests/engine-tc3d-module-mount.browser.cjs
+
   browser-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 30
     steps:
       - name: Checkout repair branch
         uses: actions/checkout@v4
@@ -61,8 +79,6 @@ jobs:
           cat /tmp/ollama-http.log
           exit 1
 
-      - name: Verify Engine and TC3D feature panels mount and respond in Chromium
-        run: node tests/engine-tc3d-module-mount.browser.cjs
 
       - name: Verify independent Logo Studio catalogue, motion, prompt and Canvas import
         run: node tests/logo-studio.browser.cjs

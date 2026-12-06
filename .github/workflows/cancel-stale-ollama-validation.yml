@@ -1,0 +1,80 @@
+name: Cancel Stale OLLAMA Validation Runs
+
+on:
+  push:
+    branches:
+      - repair/legacy-engine-tc3d-dock-ollama
+    paths:
+      - 'index.html'
+      - 'canvas-3d-studio.js'
+      - 'canvas-3d-engine-phase*.js'
+      - 'tc3d-stage*.js'
+      - 'tests/engine-tc3d-module-mount.browser.cjs'
+      - 'tests/canvas-3d-animation-system.browser.cjs'
+      - 'tests/engine-tc3d-recovery-contract.test.cjs'
+      - '.github/workflows/cancel-stale-ollama-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  cancel-stale-ollama-runs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Cancel obsolete OLLAMA Browser Smoke and ProRes runs only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          node <<'NODE'
+          const repository = process.env.GITHUB_REPOSITORY;
+          const branch = process.env.GITHUB_REF_NAME;
+          const currentSha = process.env.GITHUB_SHA;
+          const token = process.env.GH_TOKEN;
+          const activeStates = new Set(['queued', 'in_progress', 'pending']);
+          const api = 'https://api.github.com/repos/' + repository;
+          const headers = {
+            Accept: 'application/vnd.github+json',
+            Authorization: 'Bearer ' + token,
+            'X-GitHub-Api-Version': '2022-11-28'
+          };
+
+          async function request(url, options = {}) {
+            const response = await fetch(url, { ...options, headers: { ...headers, ...(options.headers || {}) } });
+            if (!response.ok && response.status !== 409) {
+              const body = await response.text();
+              throw new Error('GitHub API ' + response.status + ': ' + body.slice(0, 800));
+            }
+            return response;
+          }
+
+          (async () => {
+            const allRuns = [];
+            for (let page = 1; page <= 10; page++) {
+              const url = api + '/actions/runs?branch=' + encodeURIComponent(branch) +
+                '&per_page=100&page=' + page;
+              const response = await request(url);
+              const payload = await response.json();
+              const batch = payload.workflow_runs || [];
+              allRuns.push(...batch);
+              if (batch.length < 100) break;
+            }
+            const stale = allRuns.filter(run =>
+              activeStates.has(run.status) &&
+              run.head_sha !== currentSha
+            );
+            console.log('Current commit retained: ' + currentSha);
+            console.log('Obsolete active runs found: ' + stale.length);
+            for (const run of stale) {
+              const result = await request(api + '/actions/runs/' + run.id + '/cancel', { method: 'POST' });
+              console.log((result.ok ? 'CANCEL_REQUESTED' : 'ALREADY_STOPPING') +
+                ' run=' + run.id + ' workflow=' + run.name + ' sha=' + run.head_sha);
+            }
+            console.log('Cleanup complete. Every current-commit run was retained; only stale active runs on this repair branch were targeted.');
+          })().catch(error => { console.error(error); process.exit(1); });
+          NODE

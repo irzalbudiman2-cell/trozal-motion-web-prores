@@ -22,3 +22,22 @@ test('Engine Phase 10 deformation runtime is loaded and testable',()=>{
  assert.deepEqual(result.positions,[1,0,0]);assert.equal(result.stats.finite,true);
  assert.deepEqual(D.evaluateCorrectives([0,0,0],[{driver:'jaw',range:[0,1],deltas:[0,0,2]}],{jaw:.5}),[0,0,1]);
 });
+
+test('legacy Engine/TC3D panel roots are explicitly routed into the preview dock',()=>{
+ const roots=[
+  '#trozal3DTC3DPanel','#trozal3DFootContact','#trozal3DGaitPanel','#trozal3DGaitStabilization',
+  '#trozal3DLocomotionRetarget16_13','#trozal3DFullBodyDynamics16_14','#trozal3DMotionBlend1614',
+  '#trozal3DStage13Outliner','#trozal3DStage14Interchange','#trozal3DStage9Editor','#trozal3DStage10Assets',
+  '#trozal3DTC3DGait18','#trozal3DTC3DMotion19','#trozal3DTC3DScene20','#trozal3DPhysicsInterchange20'
+ ];
+ for(const selector of roots)assert.ok(html.includes(selector),'dock discovers '+selector);
+ assert.match(html,/\.trozal-advanced-rig-editor/,'Phase 16.2 editor is explicitly mounted');
+ assert.match(html,/TROZAL_ENGINE_PHASE16_2/,'Phase 16.2 API is connected');
+ assert.match(html,/classList\.add\('panel','workspace-panel'\)/,'custom Phase 16.2 panel joins the dock scanner');
+ assert.match(html,/querySelectorAll\('\.panel,\.workspace-panel,'\+legacyRootSelector\)/,'dock scans legacy roots even without generic panel classes');
+});
+test('legacy script sources are not loaded more than once',()=>{
+ const sources=[...html.matchAll(/<script\b[^>]*\bsrc=(["'])([^"']+)\1[^>]*>\s*<\/script>/gi)].map(m=>m[2]);
+ const duplicates=sources.filter((src,i)=>sources.indexOf(src)!==i);
+ assert.deepEqual(duplicates,[],'duplicate script loads: '+duplicates.join(', '));
+});

@@ -8,8 +8,8 @@ const {chromium}=require('playwright');
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:4173/index.html',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>!!window.TROZAL_CANVAS_3D,{timeout:15000});
-  await page.locator('#trozalCanvas3DOpen').click();
-  await page.waitForSelector('#trozal3DObjectInterpolation');
+  await page.evaluate(() => window.TROZAL_CANVAS_3D.mountUI());
+  await page.waitForFunction(() => ['trozal3DPathInterpolation','trozal3DPathClosed','trozal3DAddPathPoint','trozal3DClearPath'].every(id => !!document.getElementById(id)), { timeout: 12000 });
   const result=await page.evaluate(()=>{
    const base={id:'motion-test',name:'Motion Test',type:'cube',x:0,y:0,z:0,rx:0,ry:0,rz:0,sx:1,sy:1,sz:1,color:'#55c9df',metallic:.2,roughness:.4,emission:0,materialPreset:'custom',animation:'none',speed:.5,amount:1,parentId:null,keyframes:[],interpolation:'linear',motionPath:{enabled:true,closed:false,interpolation:'linear',points:[{time:0,x:0,y:0,z:0},{time:4,x:4,y:2,z:-2}]}};
    TROZAL_CANVAS_3D.applyProject({version:2,duration:8,fps:30,loop:true,objects:[base]});

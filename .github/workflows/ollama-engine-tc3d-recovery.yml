@@ -1,0 +1,89 @@
+name: OLLAMA Engine and TC3D Recovery Validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'canvas-3d-studio.js'
+      - 'canvas-3d-tc3d.js'
+      - 'canvas-3d-engine-phase*.js'
+      - 'tc3d-stage*.js'
+      - 'tests/engine-tc3d-recovery-contract.test.cjs'
+      - 'tests/engine-tc3d-module-mount.browser.cjs'
+      - 'tests/canvas-3d-animation-system.browser.cjs'
+      - 'tests/engine-tc3d-ui-dock.test.cjs'
+      - 'tests/legacy-engine-tc3d-panel-audit.test.cjs'
+      - '.github/workflows/ollama-engine-tc3d-recovery.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ollama-engine-tc3d-recovery-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  module-contract:
+    name: Engine 16.25-16.26 and TC3D 31-32 module contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout OLLAMA repair branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check recovery module syntax
+        run: |
+          node --check canvas-3d-studio.js
+          node --check canvas-3d-engine-phase16-25-multi-character-choreography.js
+          node --check canvas-3d-engine-phase16-26-quality-bake.js
+          node --check tc3d-stage31-multi-character-runtime-interchange.js
+          node --check tc3d-stage32-universal-interchange.js
+      - name: Verify runtime behavior and preservation of legacy panels
+        run: |
+          node --test tests/engine-tc3d-recovery-contract.test.cjs
+          node --test tests/legacy-engine-tc3d-panel-audit.test.cjs
+          node tests/engine-tc3d-ui-dock.test.cjs
+
+  browser-panel-smoke:
+    name: Real Chromium UI mount and panel interaction
+    needs: module-contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout OLLAMA repair branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install focused Chromium test runtime
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Start local OLLAMA app server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/ollama-recovery-http.log 2>&1 &
+          echo $! > /tmp/ollama-recovery-http.pid
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/index.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/ollama-recovery-http.log
+          exit 1
+      - name: Verify Engine Phase 16.15-16.26 and TC3D Stage 21-32 dock mount and controls
+        timeout-minutes: 3
+        run: node tests/engine-tc3d-module-mount.browser.cjs
+      - name: Verify Canvas 3D motion path, interpolation and 3-axis orbit
+        timeout-minutes: 3
+        run: node tests/canvas-3d-animation-system.browser.cjs
+      - name: Stop local OLLAMA app server
+        if: always()
+        run: |
+          if [ -f /tmp/ollama-recovery-http.pid ]; then
+            kill "$(cat /tmp/ollama-recovery-http.pid)" 2>/dev/null || true
+          fi
