@@ -7095,6 +7095,15 @@ function install(){
  #trozal3DStageDock .ted-head strong{font-size:12px;color:#aeeeff;letter-spacing:.04em}
  #trozal3DStageDock .ted-head small{font-size:10px;color:#9db8ca}
  #trozal3DStageDock .ted-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #trozal3DStageDock{height:34vh!important;max-height:34vh!important;min-height:150px;display:flex!important;flex-direction:column;overflow:hidden!important;box-sizing:border-box}
+  #trozal3DStageDock .ted-head{flex:0 0 auto}
+  #trozal3DStageDock .ted-scroll-controls{display:flex;gap:5px;align-items:center}
+  #trozal3DStageDock .ted-scroll-controls button{padding:4px 8px;border:1px solid #52728b;border-radius:5px;background:#17344a;color:#d9f3ff;font-size:10px;font-weight:800}
+  #trozal3DStageDock .ted-panels{flex:1 1 auto;min-height:0;max-height:none!important;align-content:start;grid-auto-rows:max-content;overflow-y:scroll!important;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#6ca8c9 #102033}
+  #trozal3DStageDock .ted-panels::-webkit-scrollbar{width:12px}
+  #trozal3DStageDock .ted-panels::-webkit-scrollbar-track{background:#102033;border-radius:8px}
+  #trozal3DStageDock .ted-panels::-webkit-scrollbar-thumb{background:#6ca8c9;border:2px solid #102033;border-radius:8px}
+ 
  #trozal3DStageDock .ted-stage{display:block;min-width:0;border:1px solid #38536a;border-radius:6px;background:#0d1a28;overflow:hidden;pointer-events:auto}
  #trozal3DStageDock .ted-stage>summary{display:block;cursor:pointer;position:relative;z-index:1;pointer-events:auto;list-style:none;padding:8px 10px;color:#cbe6f4;font-size:10px;font-weight:700;user-select:none}
  #trozal3DStageDock .ted-stage>summary::-webkit-details-marker{display:none}
@@ -7115,14 +7124,17 @@ function install(){
  `;
  document.head.appendChild(style);
  const host=document.createElement('section');host.id='trozal3DStageDock';host.setAttribute('aria-label','Independent Engine Phase 16.15–16.26 and TC3D Stage 21–31 panels');
- host.innerHTML='<div class="ted-head"><strong>ENGINE PHASE 16.15–16.26 · TC3D STAGE 21–32</strong><small>Setiap Phase dan Stage mempunyai panel buka/tutup sendiri</small></div><div class="ted-panels"><details class="ted-stage" data-ted-placeholder="engine-16-25"><summary>Engine Phase 16.25 · Panel</summary><p>Panel tersedia; modul fitur Phase 16.25 belum dimuat.</p></details><details class="ted-stage" data-ted-placeholder="engine-16-26"><summary>Engine Phase 16.26 · Panel</summary><p>Panel tersedia; modul fitur Phase 16.26 belum dimuat.</p></details><details class="ted-stage" data-ted-placeholder="tc3d-stage-31"><summary>TC3D Stage 31 · Panel</summary><p>Panel tersedia; modul fitur Stage 31 belum dimuat.</p></details><details class="ted-stage" data-ted-placeholder="tc3d-stage-32"><summary>TC3D Stage 32 · Panel</summary><p>Panel tersedia; modul fitur Stage 32 belum dimuat.</p></details></div>';
+ host.innerHTML='<div class="ted-head"><strong>ENGINE PHASE 16.15–16.26 · TC3D STAGE 21–32</strong><small>Gulir daftar untuk semua Phase dan Stage</small><div class="ted-scroll-controls"><button type="button" data-ted-scroll="up" aria-label="Gulir panel ke atas">▲ Atas</button><button type="button" data-ted-scroll="down" aria-label="Gulir panel ke bawah">▼ Bawah</button></div></div><div class="ted-panels"><details class="ted-stage" data-ted-placeholder="engine-16-25"><summary>Engine Phase 16.25 · Panel</summary><p>Panel tersedia; modul fitur Phase 16.25 belum dimuat.</p></details><details class="ted-stage" data-ted-placeholder="engine-16-26"><summary>Engine Phase 16.26 · Panel</summary><p>Panel tersedia; modul fitur Phase 16.26 belum dimuat.</p></details><details class="ted-stage" data-ted-placeholder="tc3d-stage-31"><summary>TC3D Stage 31 · Panel</summary><p>Panel tersedia; modul fitur Stage 31 belum dimuat.</p></details><details class="ted-stage" data-ted-placeholder="tc3d-stage-32"><summary>TC3D Stage 32 · Panel</summary><p>Panel tersedia; modul fitur Stage 32 belum dimuat.</p></details></div>';
  viewport.insertAdjacentElement('afterend',host);
  const list=host.querySelector('.ted-panels');
+  host.querySelectorAll('[data-ted-scroll]').forEach(button=>button.addEventListener('click',()=>{
+   list.scrollBy({top:button.dataset.tedScroll==='up'?-Math.max(180,list.clientHeight*.8):Math.max(180,list.clientHeight*.8),behavior:'smooth'});
+  }));
  const isStagePanel=node=>{
   if(!node||node.nodeType!==1||!node.classList.contains('panel'))return false;
   const id=String(node.id||'').toLowerCase();
   const heading=(node.querySelector('h3,h4')?.textContent||'').toLowerCase();
-  return /phase\s*16|phase16|engine.?phase|tc3d|stage.?2[1-9]|stage.?3[01]/i.test(id+' '+heading);
+  return /phase\s*16|phase16|engine.?phase|tc3d|stage.?2[1-9]|stage.?3\d/i.test(id+' '+heading);
  };
  const wrapPanel=panel=>{
   if(!isStagePanel(panel)||panel.dataset.tedWrapped==='1')return;
