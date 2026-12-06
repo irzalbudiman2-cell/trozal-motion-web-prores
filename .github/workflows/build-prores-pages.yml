@@ -63,6 +63,9 @@ on:
       - 'tc3d-stage32-universal-interchange.js'
       - 'tests/engine-phase16-26-quality-bake.test.cjs'
       - 'tests/tc3d-stage32-universal-interchange.test.cjs'
+      - 'tests/engine-tc3d-module-mount-registry.test.cjs'
+      - 'tests/engine-tc3d-module-mount.browser.cjs'
+      - 'tests/engine-tc3d-ui-dock.test.cjs'
       - 'index.html'
       - 'canvas-3d-studio.js'
       - 'canvas-3d-engine-phase16-12-export-studio.js'
@@ -1043,6 +1046,7 @@ jobs:
           grep -q 'tc3d-stage32-universal-interchange.js' site/index.html
           test -s site/canvas-3d-engine-phase16-26-quality-bake.js
           test -s site/tc3d-stage32-universal-interchange.js
+          node --test tests/engine-tc3d-module-mount-registry.test.cjs
 
       - name: Configure GitHub Pages
         if: github.event_name != 'pull_request'
