@@ -55,10 +55,17 @@ jobs:
           }
 
           (async () => {
-            const url = api + '/actions/runs?branch=' + encodeURIComponent(branch) + '&per_page=100';
-            const response = await request(url);
-            const payload = await response.json();
-            const stale = (payload.workflow_runs || []).filter(run =>
+            const allRuns = [];
+            for (let page = 1; page <= 10; page++) {
+              const url = api + '/actions/runs?branch=' + encodeURIComponent(branch) +
+                '&per_page=100&page=' + page;
+              const response = await request(url);
+              const payload = await response.json();
+              const batch = payload.workflow_runs || [];
+              allRuns.push(...batch);
+              if (batch.length < 100) break;
+            }
+            const stale = allRuns.filter(run =>
               targetWorkflowIds.has(run.workflow_id) &&
               activeStates.has(run.status) &&
               run.head_sha !== currentSha
