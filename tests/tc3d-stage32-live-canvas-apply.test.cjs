@@ -2,7 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const api=require('../tc3d-stage32-universal-interchange.js');
 
-const scene={id:'scene-live',duration:2,objects:[{id:'hero',name:'Hero',type:'sphere',x:1,y:2,z:3}],materials:[{id:'hero-mat'}],lights:[{id:'key'}],cameras:[{id:'main',position:[0,2,8],target:[0,0,0]}],rigs:[{id:'hero-rig'}],animations:[{id:'move-hero',tracks:[{objectId:'hero',property:'position',keyframes:[{time:0,value:[0,0,0]},{time:1,value:[2,1,0]}]}]}]};
+const scene={id:'scene-live',duration:2,objects:[{id:'hero',name:'Hero',type:'sphere',materialId:'hero-mat',x:1,y:2,z:3}],materials:[{id:'hero-mat',color:'#ff0000',metallic:.8,roughness:.2}],lights:[{id:'key'}],cameras:[{id:'main',position:[0,2,8],target:[0,0,0]}],rigs:[{id:'hero-rig'}],animations:[{id:'move-hero',tracks:[{objectId:'hero',property:'position',keyframes:[{time:0,value:[0,0,0]},{time:1,value:[2,1,0]}]}]}]};
 
 test('applies universal scene objects to the active Canvas 3D project',async()=>{
  let applied=null,camera=null,renderer=null;
@@ -20,6 +20,8 @@ test('applies universal scene objects to the active Canvas 3D project',async()=>
  assert.equal(applied.objects.length,1);
  assert.equal(applied.objects[0].id,'hero');
  assert.equal(applied.objects[0].type,'sphere');
+ assert.equal(applied.objects[0].color,'#ff0000');
+ assert.equal(applied.objects[0].metallic,.8);
  assert.equal(applied.objects[0].keyframes.length,2);
  assert.deepEqual(applied.objects[0].keyframes[1].values,{x:2,y:1,z:0});
  assert.equal(applied.trozalTC3D.materials.length,1);
