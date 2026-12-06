@@ -66,6 +66,25 @@ const path = require('node:path');
     });
     console.log('[smoke] dock installer diagnostics', JSON.stringify(installResult));
     assert.equal(installResult.ok, true, 'Dock must exist immediately after the Canvas 3D viewport in the active overlay: ' + JSON.stringify(installResult));
+    const inspectDock = () => page.evaluate(() => {
+      const overlay = document.getElementById('trozalCanvas3DOverlay');
+      const viewport = overlay?.querySelector('#trozal3DViewport');
+      const dock = document.getElementById('trozal3DStageDock');
+      return {
+        url: location.href,
+        readyState: document.readyState,
+        overlayCount: document.querySelectorAll('#trozalCanvas3DOverlay').length,
+        dockCount: document.querySelectorAll('#trozal3DStageDock').length,
+        dockConnected: !!dock?.isConnected,
+        dockParent: dock?.parentElement?.id || null,
+        dockInsideOverlay: !!dock && !!overlay?.contains(dock),
+        dockFollowsViewport: !!dock && dock.previousElementSibling === viewport,
+        mainPresent: !!document.getElementById('trozal3DMain')
+      };
+    });
+    console.log('[smoke] dock DOM immediately', JSON.stringify(await inspectDock()));
+    await page.waitForTimeout(200);
+    console.log('[smoke] dock DOM after mount timers', JSON.stringify(await inspectDock()));
     await page.locator('#trozal3DStageDock').waitFor({ state: 'attached', timeout: 5000 });
     console.log('[smoke] dock attached');
     await page.waitForFunction(() => {
