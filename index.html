@@ -7250,7 +7250,11 @@ function install(){
  return true;
 }
 window.TROZAL_INSTALL_ENGINE_TC3D_DOCK=install;
-function boot(){if(install())return;const observer=new MutationObserver(()=>{if(install())observer.disconnect();});observer.observe(document.body,{childList:true,subtree:true});}
+function boot(){
+ if(install())return;
+ const retry=()=>setTimeout(()=>{if(install())window.removeEventListener('trozal:canvas3d-mounted',retry);},0);
+ window.addEventListener('trozal:canvas3d-mounted',retry);
+}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
 </script>
