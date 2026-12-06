@@ -17,7 +17,7 @@ async function applyToCanvas(input,options={}){
  if(Number(p.scene.duration)<1||Number(p.scene.duration)>120)throw Error('canvas3d-duration-must-be-between-1-and-120-seconds');
  const materials=new Map((p.scene.materials||[]).filter(m=>m&&m.id!=null).map(m=>[String(m.id),m]));
  const allowed=new Set(['cube','sphere','torus','cylinder','cone','plane','mesh']),defaults={x:0,y:0,z:0,rx:0,ry:0,rz:0,sx:1,sy:1,sz:1,color:'#36c7dc',metallic:.3,roughness:.34,emission:0,materialPreset:'custom',animation:'none',speed:.5,amount:.5,parentId:null,keyframes:[]};
- const vec=(v)=>Array.isArray(v)?v:[v&&v.x,v&&v.y,v&&v.z];
+ const vec=(v)=>Array.isArray(v)?v.slice(0,3):v&&typeof v==='object'?[v.x,v.y,v.z]:null;
  const objects=sourceObjects.map((raw,index)=>{
   if(!raw||raw.id==null)throw Error('scene-object-id-required');
   const id=String(raw.id),type=raw.type==='box'?'cube':String(raw.type||'cube');
