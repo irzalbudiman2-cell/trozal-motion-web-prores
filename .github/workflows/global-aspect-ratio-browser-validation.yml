@@ -1,0 +1,42 @@
+name: Global Aspect Ratio Browser Validation
+on:
+  push:
+    branches: [global-aspect-ratio-contract-browser, global-aspect-ratio-contract-ollama]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'trozal-global-aspect-ratio.js'
+      - 'tests/trozal-global-aspect-ratio.browser.cjs'
+      - 'index.html'
+      - 'canvas-3d-studio.js'
+      - '.github/workflows/global-aspect-ratio-browser-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ratio-browser-matrix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Start static preview server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/ratio-preview.log 2>&1 &
+          echo $! > /tmp/ratio-preview.pid
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/index.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/ratio-preview.log
+          exit 1
+      - name: Validate every global ratio against viewport matrix
+        run: node tests/trozal-global-aspect-ratio.browser.cjs
+      - name: Stop static preview server
+        if: always()
+        run: if [ -f /tmp/ratio-preview.pid ]; then kill "$(cat /tmp/ratio-preview.pid)" || true; fi
