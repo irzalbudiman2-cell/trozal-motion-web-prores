@@ -40,11 +40,11 @@ async function createCanvasRuntime(compiled,options={}){
  if(!renderer||typeof renderer.registerPhase16Rig!=='function'||typeof renderer.setPhase16RigTransform!=='function'||typeof renderer.setPhase16RigPose!=='function')throw Error('Canvas 3D multi-rig pose API is unavailable');
  if(!rigApi||typeof rigApi.createHumanoidFixture!=='function'||typeof rigApi.createWorkspace!=='function')throw Error('Engine Phase 16.8 rig workspace is unavailable');
  if(!animationApi||typeof animationApi.createRigAnimator!=='function'||typeof animationApi.createDemoClips!=='function')throw Error('Engine Phase 16.9 skeletal animator is unavailable');
- const doc=compiled&&compiled.format==='TROZAL-ENGINE-PHASE16-25-COMPILED'?clone(compiled):compileChoreography(compiled),clips=animationApi.createDemoClips(),clipInfo=clips.map(c=>({name:c.name,duration:Number(c.duration)||1})),actors=new Map();
+ const doc=compiled&&compiled.format==='TROZAL-ENGINE-PHASE16-25-COMPILED'?clone(compiled):compileChoreography(compiled),clips=animationApi.createDemoClips(),clipInfo=clips.map(c=>({name:c.name,duration:Number(c.duration)||1})),actors=new Map(),created=[];
  let status=renderer.getPhase16RigStatus?renderer.getPhase16RigStatus():{},registered=new Set((status.rigs||[]).map(r=>String(r.id||r.rigId||r.name||'')));
  for(const actor of doc.characters){
   const id=String(actor.id),fixture=rigApi.createHumanoidFixture(),workspace=rigApi.createWorkspace(fixture.rig,fixture.geometry);
-  if(!registered.has(id)){await renderer.registerPhase16Rig(id,{rig:fixture.rig,geometry:fixture.geometry,color:fixture.color,transform:fixture.transform});registered.add(id);}
+  if(!registered.has(id)){await renderer.registerPhase16Rig(id,{rig:fixture.rig,geometry:fixture.geometry,color:fixture.color,transform:fixture.transform});registered.add(id);created.push(id);}
   const animator=animationApi.createRigAnimator(workspace,clips);
   actors.set(id,{workspace,animator,clip:null,startTime:0});
   renderer.setPhase16RigPose(id,workspace.getPoseOverrides());
@@ -59,7 +59,7 @@ async function createCanvasRuntime(compiled,options={}){
   onEvent(e){if(typeof options.onEvent==='function')options.onEvent(e);}
  };
  const runtime=createRuntime(doc,{adapters});
- return{runtime,dispose(){for(const actor of actors.values())actor.workspace.dispose();actors.clear();},getStatus(){return{actors:actors.size,registeredRigs:[...registered],runtime:runtime.getState()};}};
+ return{runtime,dispose(){for(const actor of actors.values())actor.workspace.dispose();actors.clear();for(const id of created)if(typeof renderer.removePhase16Rig==='function')renderer.removePhase16Rig(id);created.length=0;},getStatus(){return{actors:actors.size,registeredRigs:[...registered],runtime:runtime.getState()};}};
 }
 function mountPanel(){
  if(typeof document==='undefined')return false;
