@@ -15,21 +15,6 @@ on:
       - 'tests/engine-tc3d-ui-dock.test.cjs'
       - 'tests/legacy-engine-tc3d-panel-audit.test.cjs'
       - '.github/workflows/ollama-engine-tc3d-recovery.yml'
-  push:
-    branches:
-      - repair/legacy-engine-tc3d-dock-ollama
-    paths:
-      - 'index.html'
-      - 'canvas-3d-studio.js'
-      - 'canvas-3d-tc3d.js'
-      - 'canvas-3d-engine-phase*.js'
-      - 'tc3d-stage*.js'
-      - 'tests/engine-tc3d-recovery-contract.test.cjs'
-      - 'tests/engine-tc3d-module-mount.browser.cjs'
-      - 'tests/canvas-3d-animation-system.browser.cjs'
-      - 'tests/engine-tc3d-ui-dock.test.cjs'
-      - 'tests/legacy-engine-tc3d-panel-audit.test.cjs'
-      - '.github/workflows/ollama-engine-tc3d-recovery.yml'
   workflow_dispatch:
 
 permissions:
