@@ -7131,9 +7131,9 @@ function install(){
    list.scrollBy({top:button.dataset.tedScroll==='up'?-Math.max(180,list.clientHeight*.8):Math.max(180,list.clientHeight*.8),behavior:'smooth'});
   }));
  const isStagePanel=node=>{
-  if(!node||node.nodeType!==1||!node.classList.contains('panel'))return false;
+  if(!node||node.nodeType!==1||(!node.classList.contains('panel')&&!node.classList.contains('workspace-panel')))return false;
   const id=String(node.id||'').toLowerCase();
-  const heading=(node.querySelector('h3,h4')?.textContent||'').toLowerCase();
+  const heading=(node.querySelector('h3,h4')?.textContent||node.textContent||'').toLowerCase();
   return /phase\s*16|phase16|engine.?phase|tc3d|stage.?2[1-9]|stage.?3\d/i.test(id+' '+heading);
  };
  const wrapPanel=panel=>{
