@@ -43,6 +43,7 @@ const expected = [
   'canvas-3d-engine-phase16-23-adaptive-motion.js',
   'canvas-3d-engine-phase16-24-full-body-constraints.js',
   'canvas-3d-engine-phase16-25-multi-character-choreography.js',
+  'canvas-3d-engine-phase16-26-quality-bake.js',
   'tc3d-stage21-renderer-interchange.js',
   'tc3d-stage22-universal-import.js',
   'tc3d-stage23-animation-validation-recovery.js',
@@ -53,7 +54,8 @@ const expected = [
   'tc3d-stage28-motion-graph-runtime.js',
   'tc3d-stage29-animation-portability.js',
   'tc3d-stage30-multi-character-choreography.js',
-  'tc3d-stage31-multi-character-runtime-interchange.js'
+  'tc3d-stage31-multi-character-runtime-interchange.js',
+  'tc3d-stage32-universal-interchange.js'
 ];
 for (const asset of expected) {
   assert.ok(html.includes(asset), 'index loads ' + asset);
