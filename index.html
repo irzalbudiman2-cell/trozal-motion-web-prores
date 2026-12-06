@@ -7165,7 +7165,8 @@ function install(){
  observer.observe(left,{childList:true,subtree:true});
  observer.observe(right,{childList:true,subtree:true});
  observer.observe(host,{childList:true,subtree:true});
- observer.observe(document.body,{childList:true,subtree:true});
+ // Deliberately do not observe document.body: Canvas 3D creates many transient nodes,
+ // and a global subtree observer starves renderer/input events during studio startup.
  
  function mountRegisteredPanels(){
   const entries=[
