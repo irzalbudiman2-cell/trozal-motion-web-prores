@@ -7243,12 +7243,13 @@ function install(){
   scan();
   host.dataset.featureMountStatus=JSON.stringify(mountStatus);
  }
- mountRegisteredPanels();
  scan();
- /* Legacy modules self-mount during deferred script loading, often into a sidebar
-    before this dock is installed. Re-scan the whole document after all scripts settle. */
- [0,120,400,1000,2200].forEach(delay=>setTimeout(()=>{scan();mountRegisteredPanels();scan();},delay));
- host.dataset.ready='1';return true;
+ host.dataset.ready='1';
+ /* Mount feature panels after the observer callback returns. This keeps Canvas 3D
+    shell creation responsive and prevents the full feature registry from blocking
+    the UI while the dock host is being inserted. Retry for deferred feature scripts. */
+ [0,120,400,1000,2200].forEach(delay=>setTimeout(()=>{mountRegisteredPanels();scan();},delay));
+ return true;
 }
 function boot(){if(install())return;const observer=new MutationObserver(()=>{if(install())observer.disconnect();});observer.observe(document.body,{childList:true,subtree:true});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
