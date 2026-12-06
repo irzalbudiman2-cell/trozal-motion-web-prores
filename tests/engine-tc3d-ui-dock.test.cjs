@@ -66,5 +66,5 @@ assert.match(dock, /mountRegisteredPanels\(\)/, 'lazy Canvas 3D startup remounts
 for (const globalName of ['TROZAL_ENGINE_PHASE16_25', 'TROZAL_ENGINE_PHASE16_26', 'TROZAL_TC3D_STAGE31', 'TROZAL_TC3D_STAGE32']) {
   assert.ok(dock.includes('window.' + globalName), globalName + ' is mounted through the explicit feature registry');
 }
-assert.match(dock, /host\\.dataset\\.featureMountStatus=JSON\\.stringify\\(mountStatus\\)/, 'dock records actual feature mount results');
+assert.match(dock, /host\.dataset\.featureMountStatus=JSON\.stringify\(mountStatus\)/, 'dock records actual feature mount results');
 console.log('Independent Engine/TC3D panels below Canvas 3D preview: PASS');
