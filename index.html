@@ -7086,7 +7086,12 @@ function install(){
  const left=document.getElementById('trozal3DLeft');
  const right=document.getElementById('trozal3DRight');
  if(!overlay||!main||!viewport||!left||!right)return false;
- if(document.getElementById('trozal3DStageDock'))return true;
+ const existingDock=overlay.querySelector('#trozal3DStageDock');
+ if(existingDock){
+  if(existingDock.parentElement!==viewport.parentElement||existingDock.previousElementSibling!==viewport)viewport.insertAdjacentElement('afterend',existingDock);
+  return true;
+ }
+ document.querySelectorAll('[id="trozal3DStageDock"]').forEach(node=>{if(!overlay.contains(node))node.remove();});
  const style=document.createElement('style');style.id='trozal-engine-tc3d-dock-style';
  style.textContent=`
  #trozal3DMain{grid-template-rows:minmax(0,1fr) auto}
