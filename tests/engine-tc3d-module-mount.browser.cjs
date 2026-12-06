@@ -11,7 +11,7 @@ const path = require('node:path');
     : repoRoot;
   const port = 4174;
   const server = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1', '--directory', siteRoot], { stdio: 'ignore' });
-  const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader'] });
+  const browser = await chromium.launch({ headless: true, timeout: 20000, args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader'] });
 
   try {
     let ready = false;
@@ -25,15 +25,21 @@ const path = require('node:path');
     assert.ok(ready, 'TROZAL test server did not start');
 
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-    page.setDefaultTimeout(30000);
+    page.setDefaultTimeout(12000);
+    page.setDefaultNavigationTimeout(15000);
+    console.log('[smoke] browser/page ready');
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
 
-    await page.goto('http://127.0.0.1:' + port + '/index.html', { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => typeof window.TROZAL_CANVAS_3D?.open === 'function');
-    await page.evaluate(() => window.TROZAL_CANVAS_3D.open());
+    await page.goto('http://127.0.0.1:' + port + '/index.html', { waitUntil: 'domcontentloaded', timeout: 15000 });
+    console.log('[smoke] document loaded');
+    await page.waitForFunction(() => typeof window.TROZAL_CANVAS_3D?.open === 'function', null, { timeout: 15000 });
+    console.log('[smoke] Canvas 3D API ready; opening studio');
+    await page.evaluate(() => window.TROZAL_CANVAS_3D.open(), null, { timeout: 15000 });
+    console.log('[smoke] Canvas 3D open returned');
 
-    await page.locator('#trozal3DStageDock').waitFor({ state: 'attached' });
+    await page.locator('#trozal3DStageDock').waitFor({ state: 'attached', timeout: 12000 });
+    console.log('[smoke] dock attached');
     await page.waitForFunction(() => {
       const host = document.getElementById('trozal3DStageDock');
       if (!host?.dataset.featureMountStatus) return false;
@@ -45,7 +51,8 @@ const path = require('node:path');
         'TC3D Stage 31',
         'TC3D Stage 32'
       ].every(name => status[name] === 'MOUNTED');
-    });
+    }, null, { timeout: 12000 });
+    console.log('[smoke] latest feature panels mounted');
 
     const dock = page.locator('#trozal3DStageDock');
     const dockVisibility = await dock.evaluate(el => {
@@ -61,6 +68,7 @@ const path = require('node:path');
         scrollButtons: el.querySelectorAll('[data-ted-scroll]').length
       };
     });
+    console.log('[smoke] dock metrics', JSON.stringify(dockVisibility));
     assert.ok(dockVisibility.visible, 'Engine/TC3D dock must be visibly rendered below the preview.');
     assert.ok(dockVisibility.oldPanelCount >= 19, 'All legacy Engine/TC3D panels must remain mounted in the dock; found ' + dockVisibility.oldPanelCount);
     assert.ok(dockVisibility.listScrollHeight > dockVisibility.listClientHeight, 'The complete panel list must be vertically scrollable.');
@@ -79,12 +87,14 @@ const path = require('node:path');
     ];
 
     for (const panel of panels) {
+      console.log('[smoke] checking panel', panel.id);
       const root = page.locator('#' + panel.id);
       await root.waitFor({ state: 'attached' });
       assert.equal(await root.locator(panel.controls).count(), 1, panel.id + ' must contain its feature input, not just a heading');
       await root.locator('summary').click();
     }
 
+    console.log('[smoke] interacting with feature controls');
     const engine25 = page.locator('#trozalEnginePhase1625Panel');
     await engine25.locator('[data-compile]').click();
     await page.waitForFunction(() => document.querySelector('#trozalEnginePhase1625Panel [data-status]')?.textContent.includes('COMPILED'));
