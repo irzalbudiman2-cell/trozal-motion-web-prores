@@ -44,8 +44,17 @@ const path = require('node:path');
       overlay.innerHTML = '<div id="trozalCanvas3DApp" style="height:100%;min-height:620px"><div id="trozal3DMain" style="display:grid;grid-template-columns:250px minmax(0,1fr) 270px;grid-template-rows:minmax(0,1fr);gap:10px;height:100%;min-height:620px;padding:10px"><aside id="trozal3DLeft" style="min-height:0;overflow:auto"></aside><main id="trozal3DViewport" style="grid-column:2;grid-row:1;min-height:400px;height:50vh;background:#07111e"></main><aside id="trozal3DRight" style="min-height:0;overflow:auto"></aside></div></div>';
       document.body.appendChild(overlay);
     });
-    console.log('[smoke] Canvas 3D dock shell inserted; waiting for dock mount');
-
+    console.log('[smoke] Canvas 3D dock shell inserted; invoking dock installer');
+    const installResult = await page.evaluate(() => {
+      const install = window.TROZAL_INSTALL_ENGINE_TC3D_DOCK;
+      if (typeof install !== 'function') return { ok: false, reason: 'dock installer export is missing' };
+      try {
+        return { ok: install() === true, reason: 'installer returned false' };
+      } catch (error) {
+        return { ok: false, reason: String(error?.stack || error) };
+      }
+    });
+    assert.equal(installResult.ok, true, 'Engine/TC3D dock installer must attach to the Canvas 3D shell: ' + installResult.reason);
     await page.locator('#trozal3DStageDock').waitFor({ state: 'attached', timeout: 12000 });
     console.log('[smoke] dock attached');
     await page.waitForFunction(() => {
