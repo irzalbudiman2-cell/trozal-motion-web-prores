@@ -1,0 +1,68 @@
+name: Cancel Stale OLLAMA Validation Runs
+
+on:
+  push:
+    branches:
+      - repair/legacy-engine-tc3d-dock-ollama
+    paths:
+      - '.github/workflows/cancel-stale-ollama-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  cancel-stale-ollama-runs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Cancel obsolete OLLAMA Browser Smoke and ProRes runs only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          node <<'NODE'
+          const repository = process.env.GITHUB_REPOSITORY;
+          const branch = process.env.GITHUB_REF_NAME;
+          const currentSha = process.env.GITHUB_SHA;
+          const token = process.env.GH_TOKEN;
+          const targetWorkflowIds = new Set([418729423, 410059649]);
+          const activeStates = new Set(['queued', 'in_progress', 'pending']);
+          const api = 'https://api.github.com/repos/' + repository;
+          const headers = {
+            Accept: 'application/vnd.github+json',
+            Authorization: 'Bearer ' + token,
+            'X-GitHub-Api-Version': '2022-11-28'
+          };
+
+          async function request(url, options = {}) {
+            const response = await fetch(url, { ...options, headers: { ...headers, ...(options.headers || {}) } });
+            if (!response.ok && response.status !== 409) {
+              const body = await response.text();
+              throw new Error('GitHub API ' + response.status + ': ' + body.slice(0, 800));
+            }
+            return response;
+          }
+
+          (async () => {
+            const url = api + '/actions/runs?branch=' + encodeURIComponent(branch) + '&per_page=100';
+            const response = await request(url);
+            const payload = await response.json();
+            const stale = (payload.workflow_runs || []).filter(run =>
+              targetWorkflowIds.has(run.workflow_id) &&
+              activeStates.has(run.status) &&
+              run.head_sha !== currentSha
+            );
+            console.log('Current commit retained: ' + currentSha);
+            console.log('Obsolete active OLLAMA Browser Smoke/ProRes runs found: ' + stale.length);
+            for (const run of stale) {
+              const result = await request(api + '/actions/runs/' + run.id + '/cancel', { method: 'POST' });
+              console.log((result.ok ? 'CANCEL_REQUESTED' : 'ALREADY_STOPPING') +
+                ' run=' + run.id + ' workflow=' + run.name + ' sha=' + run.head_sha);
+            }
+            console.log('Cleanup complete. Current-commit runs and Engine/TC3D recovery checks were not targeted.');
+          })().catch(error => { console.error(error); process.exit(1); });
+          NODE
