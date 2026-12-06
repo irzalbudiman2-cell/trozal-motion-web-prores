@@ -35,8 +35,20 @@ const path = require('node:path');
     console.log('[smoke] document loaded');
     await page.waitForFunction(() => typeof window.TROZAL_CANVAS_3D?.open === 'function', null, { timeout: 15000 });
     console.log('[smoke] Canvas 3D API ready; opening studio');
-    await page.evaluate(() => window.TROZAL_CANVAS_3D.open(), null, { timeout: 15000 });
-    console.log('[smoke] Canvas 3D open returned');
+    // Opening the studio may return a long-lived async initialization promise.
+    // Do not await that promise: wait for the observable dock/mount contract below.
+    await page.evaluate(() => {
+      try {
+        const result = window.TROZAL_CANVAS_3D.open();
+        if (result && typeof result.catch === 'function') {
+          result.catch(error => { window.__canvas3dOpenError = String(error?.message || error); });
+        }
+      } catch (error) {
+        window.__canvas3dOpenError = String(error?.message || error);
+      }
+      return true;
+    });
+    console.log('[smoke] Canvas 3D open invoked; waiting for dock');
 
     await page.locator('#trozal3DStageDock').waitFor({ state: 'attached', timeout: 12000 });
     console.log('[smoke] dock attached');
