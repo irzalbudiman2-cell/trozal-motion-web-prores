@@ -7159,13 +7159,19 @@ function install(){
   const summary=document.createElement('summary');summary.textContent=heading;item.appendChild(summary);
   panel.dataset.tedWrapped='1';item.appendChild(panel);list.appendChild(item);
  };
+ let legacyScanActive=false;
  const scan=()=>{
-  const selector='.panel,.workspace-panel,'+legacyRootSelector;
-  [left,right,host].forEach(root=>{
-   if(!root)return;
-   if(root.matches?.(selector))wrapPanel(root);
-   root.querySelectorAll?.(selector).forEach(wrapPanel);
-  });
+  if(legacyScanActive)return;
+  legacyScanActive=true;
+  const pending=Array.from(document.querySelectorAll('.panel,.workspace-panel,'+legacyRootSelector));
+  let cursor=0;
+  const batch=()=>{
+   const limit=Math.min(cursor+8,pending.length);
+   for(;cursor<limit;cursor++)wrapPanel(pending[cursor]);
+   if(cursor<pending.length){setTimeout(batch,16);return;}
+   legacyScanActive=false;
+  };
+  batch();
  };
  const observer=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
   if(node.nodeType!==1)return;
