@@ -14,9 +14,11 @@ test('applies universal scene objects to the active Canvas 3D project',async()=>
  const pkg=api.createPackage(scene,{backend:'webgl2',fps:24});
  const result=await api.applyToCanvas(pkg,{canvas,applyRenderer:async backend=>{renderer=backend;}});
  assert.equal(result.applied,true);
- assert.equal(result.objectsCreated,1);
- assert.equal(applied.objects.length,2);
- assert.equal(applied.objects[1].id,'hero');
+ assert.equal(result.objectsApplied,1);
+ assert.equal(applied.version,2);
+ assert.equal(applied.objects.length,1);
+ assert.equal(applied.objects[0].id,'hero');
+ assert.equal(applied.objects[0].type,'sphere');
  assert.equal(applied.trozalTC3D.materials.length,1);
  assert.equal(camera.position[2],8);
  assert.equal(renderer,'webgl2');
