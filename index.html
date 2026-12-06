@@ -7132,25 +7132,33 @@ function install(){
   host.querySelectorAll('[data-ted-scroll]').forEach(button=>button.addEventListener('click',()=>{
    list.scrollBy({top:button.dataset.tedScroll==='up'?-Math.max(180,list.clientHeight*.8):Math.max(180,list.clientHeight*.8),behavior:'smooth'});
   }));
+ const legacyRootSelector=[
+  '#trozal3DTC3DPanel','#trozal3DFootContact','#trozal3DGaitPanel','#trozal3DGaitStabilization',
+  '#trozal3DLocomotionRetarget16_13','#trozal3DFullBodyDynamics16_14','#trozal3DMotionBlend1614',
+  '#trozal3DStage13Outliner','#trozal3DStage14Interchange','#trozal3DStage9Editor','#trozal3DStage10Assets',
+  '#trozal3DTC3DGait18','#trozal3DTC3DMotion19','#trozal3DTC3DScene20','#trozal3DPhysicsInterchange20'
+ ].join(',');
  const isStagePanel=node=>{
-  if(!node||node.nodeType!==1||(!node.classList.contains('panel')&&!node.classList.contains('workspace-panel')))return false;
+  if(!node||node.nodeType!==1)return false;
+  const isKnownRoot=!!node.matches?.(legacyRootSelector);
+  if(!isKnownRoot&&!node.classList.contains('panel')&&!node.classList.contains('workspace-panel'))return false;
   const id=String(node.id||'').toLowerCase();
   const heading=(node.querySelector('h3,h4')?.textContent||node.textContent||'').toLowerCase();
   return /phase\s*16|phase16|engine.?phase|tc3d|stage\s*\d+/i.test(id+' '+heading);
  };
  const wrapPanel=panel=>{
-  if(!isStagePanel(panel)||panel.dataset.tedWrapped==='1')return;
+  if(!isStagePanel(panel)||panel.dataset.tedWrapped==='1'||panel.parentElement?.closest('[data-ted-wrapped="1"]'))return;
   const id=String(panel.id||'').toLowerCase();
   const heading=(panel.querySelector('h3,h4')?.textContent||id||'Engine / TC3D control').trim().replace(/\\s+/g,' ');
   const item=document.createElement('details');item.className='ted-stage';item.dataset.tedStage='1';
   const summary=document.createElement('summary');summary.textContent=heading;item.appendChild(summary);
   panel.dataset.tedWrapped='1';item.appendChild(panel);list.appendChild(item);
  };
- const scan=()=>document.querySelectorAll('.panel,.workspace-panel').forEach(wrapPanel);
+ const scan=()=>document.querySelectorAll('.panel,.workspace-panel,'+legacyRootSelector).forEach(wrapPanel);
  const observer=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
   if(node.nodeType!==1)return;
-  if(node.matches?.('.panel,.workspace-panel'))wrapPanel(node);
-  node.querySelectorAll?.('.panel').forEach(wrapPanel);
+  if(node.matches?.('.panel,.workspace-panel,'+legacyRootSelector))wrapPanel(node);
+  node.querySelectorAll?.('.panel,.workspace-panel,'+legacyRootSelector).forEach(wrapPanel);
  })));
  /* Feature modules may mount before the dock exists and choose a sidebar fallback.
     Scan and observe the document so panels mounted in any overlay/sidebar are collected. */
@@ -7161,6 +7169,16 @@ function install(){
  
  function mountRegisteredPanels(){
   const entries=[
+   {name:'Engine Phase 16.10',feature:window.TROZAL_ENGINE_PHASE16_10},
+   {name:'Engine Phase 16.11',feature:window.TROZAL_ENGINE_PHASE16_11},
+   {name:'Engine Phase 16.12 Gait Stabilization',feature:window.TROZAL_ENGINE_PHASE16_12_GAIT},
+   {name:'Engine Phase 16.13',feature:window.TROZAL_ENGINE_PHASE16_13},
+   {name:'Engine Phase 16.14 Full Body Dynamics',feature:window.TROZAL_ENGINE_PHASE16_14},
+   {name:'Engine Phase 16.14 Motion Blending',feature:window.TROZAL_ENGINE_PHASE16_14_MOTION_BLEND},
+   {name:'TC3D Stage 18',feature:window.TROZAL_TC3D_STAGE18},
+   {name:'TC3D Stage 19',feature:window.TROZAL_TC3D_STAGE19},
+   {name:'TC3D Stage 20',feature:window.TROZAL_TC3D_STAGE20},
+   {name:'TC3D Stage 20 Physics',feature:window.TROZAL_TC3D_STAGE20_PHYSICS},
    {name:'Engine Phase 16.15',feature:window.TrozalEnginePhase1615},
    {name:'Engine Phase 16.16',feature:window.TROZAL_ENGINE_PHASE16_16_COMPLETION},
    {name:'Engine Phase 16.17',feature:window.TROZAL_ENGINE_PHASE16_17},
