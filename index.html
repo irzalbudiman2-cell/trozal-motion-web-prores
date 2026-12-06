@@ -7159,7 +7159,14 @@ function install(){
   const summary=document.createElement('summary');summary.textContent=heading;item.appendChild(summary);
   panel.dataset.tedWrapped='1';item.appendChild(panel);list.appendChild(item);
  };
- const scan=()=>document.querySelectorAll('.panel,.workspace-panel,'+legacyRootSelector).forEach(wrapPanel);
+ const scan=()=>{
+  const selector='.panel,.workspace-panel,'+legacyRootSelector;
+  [left,right,host].forEach(root=>{
+   if(!root)return;
+   if(root.matches?.(selector))wrapPanel(root);
+   root.querySelectorAll?.(selector).forEach(wrapPanel);
+  });
+ };
  const observer=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
   if(node.nodeType!==1)return;
   if(node.matches?.('.panel,.workspace-panel,'+legacyRootSelector))wrapPanel(node);
@@ -7173,64 +7180,55 @@ function install(){
  // Deliberately do not observe document.body: Canvas 3D creates many transient nodes,
  // and a global subtree observer starves renderer/input events during studio startup.
  
- function mountRegisteredPanels(){
-  const entries=[
-   {name:'Engine Phase 16.10',feature:window.TROZAL_ENGINE_PHASE16_10},
-   {name:'Engine Phase 16.11',feature:window.TROZAL_ENGINE_PHASE16_11},
-   {name:'Engine Phase 16.12 Gait Stabilization',feature:window.TROZAL_ENGINE_PHASE16_12_GAIT},
-   {name:'Engine Phase 16.13',feature:window.TROZAL_ENGINE_PHASE16_13},
-   {name:'Engine Phase 16.14 Full Body Dynamics',feature:window.TROZAL_ENGINE_PHASE16_14},
-   {name:'Engine Phase 16.14 Motion Blending',feature:window.TROZAL_ENGINE_PHASE16_14_MOTION_BLEND},
-   {name:'TC3D Stage 18',feature:window.TROZAL_TC3D_STAGE18},
-   {name:'TC3D Stage 19',feature:window.TROZAL_TC3D_STAGE19},
-   {name:'TC3D Stage 20',feature:window.TROZAL_TC3D_STAGE20},
-   {name:'TC3D Stage 20 Physics',feature:window.TROZAL_TC3D_STAGE20_PHYSICS},
-   {name:'Engine Phase 16.15',feature:window.TrozalEnginePhase1615},
-   {name:'Engine Phase 16.16',feature:window.TROZAL_ENGINE_PHASE16_16_COMPLETION},
-   {name:'Engine Phase 16.17',feature:window.TROZAL_ENGINE_PHASE16_17},
-   {name:'Engine Phase 16.18',feature:window.TROZAL_ENGINE_PHASE16_18},
-   {name:'Engine Phase 16.19',feature:window.TROZAL_ENGINE_PHASE16_19},
-   {name:'Engine Phase 16.20',feature:window.TROZAL_ENGINE_PHASE16_20},
-   {name:'Engine Phase 16.21',feature:window.TROZAL_ENGINE_PHASE16_21},
-   {name:'Engine Phase 16.22',feature:window.TROZAL_ENGINE_PHASE16_22},
-   {name:'Engine Phase 16.23',feature:window.TROZAL_ENGINE_PHASE16_23},
-   {name:'Engine Phase 16.24',feature:window.TROZAL_ENGINE_PHASE16_24},
-   {name:'Engine Phase 16.25',feature:window.TROZAL_ENGINE_PHASE16_25,panelId:'trozalEnginePhase1625Panel'},
-   {name:'Engine Phase 16.26',feature:window.TROZAL_ENGINE_PHASE16_26,panelId:'trozalEnginePhase1626Panel'},
-   {name:'TC3D Stage 21',feature:window.TC3DStage21RendererInterchange},
-   {name:'TC3D Stage 22',feature:window.TROZAL_TC3D_STAGE22_IMPORT},
-   {name:'TC3D Stage 23',feature:window.TROZAL_TC3D_STAGE23},
-   {name:'TC3D Stage 24',feature:window.TROZAL_TC3D_STAGE24},
-   {name:'TC3D Stage 25',feature:window.TROZAL_TC3D_STAGE25},
-   {name:'TC3D Stage 26',feature:window.TROZAL_TC3D_STAGE26},
-   {name:'TC3D Stage 27',feature:window.TROZAL_TC3D_STAGE27},
-   {name:'TC3D Stage 28',feature:window.TROZAL_TC3D_STAGE28},
-   {name:'TC3D Stage 29',feature:window.TROZAL_TC3D_STAGE29},
-   {name:'TC3D Stage 30',feature:window.TROZAL_TC3D_STAGE30},
-   {name:'TC3D Stage 31',feature:window.TROZAL_TC3D_STAGE31,panelId:'tc3dStage31RuntimePanel'},
-   {name:'TC3D Stage 32',feature:window.TROZAL_TC3D_STAGE32,panelId:'tc3dStage32InterchangePanel'}
-  ];
-  const mountStatus={};
-  entries.forEach(entry=>{
-   try{
-    if(!entry.feature||typeof entry.feature.mountPanel!=='function'){
-     mountStatus[entry.name]='MODULE_NOT_LOADED';
-     console.error('[TROZAL Canvas 3D module missing]',entry.name);
-     return;
-    }
-    const result=entry.feature.mountPanel();
-    const mounted=entry.panelId?!!document.getElementById(entry.panelId):result!==false;
-    mountStatus[entry.name]=mounted?'MOUNTED':(result===false?'ALREADY_MOUNTED_OR_HOST_UNAVAILABLE':'PANEL_NOT_MOUNTED');
-    if(entry.panelId&&!mounted)console.error('[TROZAL Canvas 3D mount failed]',entry.name);
-   }catch(error){
-    mountStatus[entry.name]='ERROR';
-    console.error('[TROZAL Canvas 3D panel mount]',entry.name,error);
-   }
-  });
+ let registryMountActive=false;
+function mountRegisteredPanels(){
+ if(registryMountActive)return;
+ registryMountActive=true;
+ const mountedFeatures=window.__trozalDockMountedFeatures||(window.__trozalDockMountedFeatures=new WeakSet());
+ const entries=[
+  {name:'Engine Phase 16.10',feature:window.TROZAL_ENGINE_PHASE16_10},
+  {name:'Engine Phase 16.11',feature:window.TROZAL_ENGINE_PHASE16_11},
+  {name:'Engine Phase 16.12 Gait Stabilization',feature:window.TROZAL_ENGINE_PHASE16_12_GAIT},
+  {name:'Engine Phase 16.13',feature:window.TROZAL_ENGINE_PHASE16_13},
+  {name:'Engine Phase 16.14 Full Body Dynamics',feature:window.TROZAL_ENGINE_PHASE16_14},
+  {name:'Engine Phase 16.14 Motion Blending',feature:window.TROZAL_ENGINE_PHASE16_14_MOTION_BLEND},
+  {name:'TC3D Stage 18',feature:window.TROZAL_TC3D_STAGE18},
+  {name:'TC3D Stage 19',feature:window.TROZAL_TC3D_STAGE19},
+  {name:'TC3D Stage 20',feature:window.TROZAL_TC3D_STAGE20},
+  {name:'TC3D Stage 20 Physics',feature:window.TROZAL_TC3D_STAGE20_PHYSICS},
+  {name:'Engine Phase 16.15',feature:window.TrozalEnginePhase1615},
+  {name:'Engine Phase 16.16',feature:window.TROZAL_ENGINE_PHASE16_16_COMPLETION},
+  {name:'Engine Phase 16.17',feature:window.TROZAL_ENGINE_PHASE16_17},
+  {name:'Engine Phase 16.18',feature:window.TROZAL_ENGINE_PHASE16_18},
+  {name:'Engine Phase 16.19',feature:window.TROZAL_ENGINE_PHASE16_19},
+  {name:'Engine Phase 16.20',feature:window.TROZAL_ENGINE_PHASE16_20},
+  {name:'Engine Phase 16.21',feature:window.TROZAL_ENGINE_PHASE16_21},
+  {name:'Engine Phase 16.22',feature:window.TROZAL_ENGINE_PHASE16_22},
+  {name:'Engine Phase 16.23',feature:window.TROZAL_ENGINE_PHASE16_23},
+  {name:'Engine Phase 16.24',feature:window.TROZAL_ENGINE_PHASE16_24},
+  {name:'Engine Phase 16.25',feature:window.TROZAL_ENGINE_PHASE16_25,panelId:'trozalEnginePhase1625Panel'},
+  {name:'Engine Phase 16.26',feature:window.TROZAL_ENGINE_PHASE16_26,panelId:'trozalEnginePhase1626Panel'},
+  {name:'TC3D Stage 21',feature:window.TC3DStage21RendererInterchange},
+  {name:'TC3D Stage 22',feature:window.TROZAL_TC3D_STAGE22_IMPORT},
+  {name:'TC3D Stage 23',feature:window.TROZAL_TC3D_STAGE23},
+  {name:'TC3D Stage 24',feature:window.TROZAL_TC3D_STAGE24},
+  {name:'TC3D Stage 25',feature:window.TROZAL_TC3D_STAGE25},
+  {name:'TC3D Stage 26',feature:window.TROZAL_TC3D_STAGE26},
+  {name:'TC3D Stage 27',feature:window.TROZAL_TC3D_STAGE27},
+  {name:'TC3D Stage 28',feature:window.TROZAL_TC3D_STAGE28},
+  {name:'TC3D Stage 29',feature:window.TROZAL_TC3D_STAGE29},
+  {name:'TC3D Stage 30',feature:window.TROZAL_TC3D_STAGE30},
+  {name:'TC3D Stage 31',feature:window.TROZAL_TC3D_STAGE31,panelId:'tc3dStage31RuntimePanel'},
+  {name:'TC3D Stage 32',feature:window.TROZAL_TC3D_STAGE32,panelId:'tc3dStage32InterchangePanel'}
+ ];
+ let mountStatus={};
+ try{mountStatus=JSON.parse(host.dataset.featureMountStatus||'{}');}catch(_){}
+ let cursor=0;
+ const finish=()=>{
   try{
    const core=window.TROZAL_ENGINE_PHASE16,rigEditor=window.TROZAL_ENGINE_PHASE16_2;
    let rigPanel=right.querySelector('.trozal-advanced-rig-editor');
-   if(!rigPanel&&core?.createRig&&rigEditor?.createEditor&&rigEditor?.mountPanel){
+   if(!rigPanel&&core?.createRig&&rigEditor?.createEditor&&rigEditor?.mountPanel&&!(rigEditor&&mountedFeatures.has(rigEditor))){
     const rig=core.createRig([
      {id:'root',translation:[0,0,0]},
      {id:'pelvis',parentId:'root',translation:[0,1,0]},
@@ -7241,13 +7239,44 @@ function install(){
     ],{source:'TROZAL Canvas 3D Phase 16.2'});
     rigEditor.mountPanel(rigEditor.createEditor(rig),right);
     rigPanel=right.querySelector('.trozal-advanced-rig-editor');
-    if(rigPanel)rigPanel.classList.add('panel','workspace-panel');
+    if(rigPanel){rigPanel.classList.add('panel','workspace-panel');mountedFeatures.add(rigEditor);}
    }
    mountStatus['Engine Phase 16.2']=rigPanel?'MOUNTED':(rigEditor?'PANEL_NOT_MOUNTED':'MODULE_NOT_LOADED');
   }catch(error){mountStatus['Engine Phase 16.2']='ERROR';console.error('[TROZAL Phase 16.2 mount]',error);}
   scan();
   host.dataset.featureMountStatus=JSON.stringify(mountStatus);
- }
+  registryMountActive=false;
+ };
+ const mountNext=()=>{
+  let attempted=0;
+  while(cursor<entries.length&&attempted<1){
+   const entry=entries[cursor++];
+   try{
+    if(entry.feature&&mountedFeatures.has(entry.feature)){mountStatus[entry.name]='MOUNTED';continue;}
+    if(entry.panelId&&document.getElementById(entry.panelId)){
+     mountStatus[entry.name]='MOUNTED';
+     if(entry.feature)mountedFeatures.add(entry.feature);
+     continue;
+    }
+    if(!entry.feature||typeof entry.feature.mountPanel!=='function'){
+     mountStatus[entry.name]='MODULE_NOT_LOADED';
+     attempted++;
+     continue;
+    }
+    attempted++;
+    const result=entry.feature.mountPanel();
+    const mounted=entry.panelId?!!document.getElementById(entry.panelId):result!==false;
+    if(mounted)mountedFeatures.add(entry.feature);
+    mountStatus[entry.name]=mounted?'MOUNTED':(result===false?'ALREADY_MOUNTED_OR_HOST_UNAVAILABLE':'PANEL_NOT_MOUNTED');
+    if(entry.panelId&&!mounted)console.error('[TROZAL Canvas 3D mount failed]',entry.name);
+   }catch(error){mountStatus[entry.name]='ERROR';console.error('[TROZAL Canvas 3D panel mount]',entry.name,error);}
+  }
+  host.dataset.featureMountStatus=JSON.stringify(mountStatus);
+  if(cursor<entries.length){setTimeout(mountNext,16);return;}
+  finish();
+ };
+ mountNext();
+}
  host.dataset.ready='1';
  /* Keep all document-wide panel discovery out of the DOM installer callback. The
     boot MutationObserver must return immediately after the dock shell is inserted. */
