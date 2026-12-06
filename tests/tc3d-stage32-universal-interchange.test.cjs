@@ -1,0 +1,5 @@
+const test=require('node:test');const assert=require('node:assert/strict');const api=require('../tc3d-stage32-universal-interchange.js');
+const scene={id:'s',duration:4,objects:[{id:'o'}],materials:[{id:'m'}],lights:[{id:'l'}],cameras:[{id:'c'}],rigs:[{id:'r'}],animations:[{id:'a'}]};
+test('builds validated renderer-specific universal package and stable roundtrip',()=>{const p=api.createPackage(scene,{backend:'webgpu',fps:24});assert.equal(api.validate(p).valid,true);assert.equal(api.importPackage(api.exportPackage(p)).scene.id,'s');assert.equal(p.render.backend,'webgpu');});
+test('rejects unsupported renderer, malformed collections and duplicate ids',()=>{const p=api.createPackage(scene);assert.equal(api.validate(p,{backend:'vulkan'}).valid,false);const bad=structuredClone(p);bad.scene.objects=[{id:'x'},{id:'x'}];assert.equal(api.validate(bad).valid,false);});
+test('creates complete render handoff with deterministic frame count',()=>{const h=api.buildRenderHandoff(api.createPackage(scene,{fps:24}));assert.equal(h.frameCount,97);assert.equal(h.collections.animations,1);assert.equal(h.format,'TROZAL-TC3D-RENDER-HANDOFF');});

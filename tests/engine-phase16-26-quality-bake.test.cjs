@@ -1,0 +1,5 @@
+const test=require('node:test');const assert=require('node:assert/strict');const api=require('../canvas-3d-engine-phase16-26-quality-bake.js');
+const doc={fps:2,duration:1,samples:[{time:0,values:{root:[0,0,0]}},{time:.5,values:{root:[0,1,0]}},{time:1,values:{root:[0,2,0]}}]};
+test('analyzes valid animation and deterministic quality metrics',()=>{const r=api.analyze(doc);assert.equal(r.valid,true);assert.equal(r.metrics.sampleCount,3);assert.equal(r.qualityScore,100);});
+test('rejects non-finite values and invalid time ranges',()=>{assert.equal(api.validate({...doc,samples:[{time:2,values:{x:NaN}}]}).valid,false);assert.throws(()=>api.bake({...doc,samples:[{time:0,values:{x:NaN}}]}),/invalid/);});
+test('bakes fixed frame count and playback supports seek, step and reset',()=>{const b=api.bake(doc);assert.equal(b.frames.length,3);assert.equal(b.frames[1].values.root[1],1);assert.equal(api.bake(doc).frames[2].values.root[1],2);const p=api.createPlayback(b);assert.equal(p.step().frame,1);assert.equal(p.seek(2).frame,2);assert.equal(p.reset().cursor,0);});
