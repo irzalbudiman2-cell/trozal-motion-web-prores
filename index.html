@@ -7144,15 +7144,18 @@ function install(){
   const summary=document.createElement('summary');summary.textContent=heading;item.appendChild(summary);
   panel.dataset.tedWrapped='1';item.appendChild(panel);list.appendChild(item);
  };
- const scan=()=>overlay.querySelectorAll('.panel').forEach(wrapPanel);
+ const scan=()=>document.querySelectorAll('.panel').forEach(wrapPanel);
  const observer=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
   if(node.nodeType!==1)return;
   if(node.matches?.('.panel'))wrapPanel(node);
   node.querySelectorAll?.('.panel').forEach(wrapPanel);
  })));
- /* Engine/TC3D feature panels are registered in different overlay columns across layouts.
-    Observe the complete Canvas 3D overlay so older phases/stages cannot be missed. */
- observer.observe(overlay,{childList:true,subtree:true});
+ /* Feature modules may mount before the dock exists and choose a sidebar fallback.
+    Scan and observe the document so panels mounted in any overlay/sidebar are collected. */
+ observer.observe(left,{childList:true,subtree:true});
+ observer.observe(right,{childList:true,subtree:true});
+ observer.observe(host,{childList:true,subtree:true});
+ observer.observe(document.body,{childList:true,subtree:true});
  
  function mountRegisteredPanels(){
   const entries=[
