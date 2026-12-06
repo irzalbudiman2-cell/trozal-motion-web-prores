@@ -70,6 +70,7 @@ const overlay=document.createElement('div');overlay.id='trozalCanvas3DOverlay';o
 <div id="trozal3DTimelineMain"><div class="line"><span>SCENE TIMELINE · <span id="trozal3DClock">00:00.00</span></span><span>Duration <input id="trozal3DDuration" type="number" min="1" max="120" step="1" value="8" style="width:48px;background:#081827;color:#dff5ff;border:1px solid #33536b;border-radius:4px"> sec · FPS <select id="trozal3DFps" style="width:50px;background:#081827;color:#dff5ff;border:1px solid #33536b;border-radius:4px"><option>24</option><option selected>30</option><option>60</option></select></span></div><input id="trozal3DTime" type="range" min="0" max="8" step="0.01" value="0"><div id="trozal3DTracks"></div></div>
 <div id="trozal3DTimelineActions"><button type="button" id="trozal3DLoop" aria-pressed="true">↻ Loop: ON</button><button type="button" id="trozal3DExportJson">Export Scene</button></div><div id="trozal3DStatus" role="status" aria-live="polite">Ready.</div></footer></div>`;
 document.body.appendChild(overlay);
+window.dispatchEvent(new CustomEvent('trozal:canvas3d-mounted',{detail:{overlay}}));
 const right=overlay.querySelector('#trozal3DRight');
 
 function mountPhase168RigWorkspace(){
