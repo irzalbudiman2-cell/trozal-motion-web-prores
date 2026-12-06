@@ -1,0 +1,28 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const api=require('../tc3d-stage32-universal-interchange.js');
+
+const scene={id:'scene-live',duration:2,objects:[{id:'hero',name:'Hero',type:'sphere',x:1,y:2,z:3}],materials:[{id:'hero-mat'}],lights:[{id:'key'}],cameras:[{id:'main',position:[0,2,8],target:[0,0,0]}],rigs:[{id:'hero-rig'}],animations:[{id:'walk'}]};
+
+test('applies universal scene objects to the active Canvas 3D project',async()=>{
+ let applied=null,camera=null,renderer=null;
+ const canvas={
+  getProject:()=>({objects:[{id:'existing',type:'box'}]}),
+  applyProjectAsync:async project=>{applied=project;},
+  setCameraPose:pose=>{camera=pose;}
+ };
+ const pkg=api.createPackage(scene,{backend:'webgl2',fps:24});
+ const result=await api.applyToCanvas(pkg,{canvas,applyRenderer:async backend=>{renderer=backend;}});
+ assert.equal(result.applied,true);
+ assert.equal(result.objectsCreated,1);
+ assert.equal(applied.objects.length,2);
+ assert.equal(applied.objects[1].id,'hero');
+ assert.equal(applied.trozalTC3D.materials.length,1);
+ assert.equal(camera.position[2],8);
+ assert.equal(renderer,'webgl2');
+ assert.equal(result.renderer.applied,true);
+});
+
+test('refuses to claim a live scene application when Canvas 3D APIs are unavailable',async()=>{
+ await assert.rejects(()=>api.applyToCanvas(api.createPackage(scene),{canvas:{}}),/canvas3d-project-apply-api-unavailable/);
+});
