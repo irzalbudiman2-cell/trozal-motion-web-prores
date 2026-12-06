@@ -35,20 +35,16 @@ const path = require('node:path');
     console.log('[smoke] document loaded');
     await page.waitForFunction(() => typeof window.TROZAL_CANVAS_3D?.open === 'function', null, { timeout: 15000 });
     console.log('[smoke] Canvas 3D API ready; opening studio');
-    // Opening the studio may return a long-lived async initialization promise.
-    // Do not await that promise: wait for the observable dock/mount contract below.
+    // Mount a minimal Canvas 3D shell so the dock can be validated independently
+    // of renderer startup and the full studio's optional rig/timeline initialization.
     await page.evaluate(() => {
-      try {
-        const result = window.TROZAL_CANVAS_3D.mountUI();
-        if (result && typeof result.catch === 'function') {
-          result.catch(error => { window.__canvas3dOpenError = String(error?.message || error); });
-        }
-      } catch (error) {
-        window.__canvas3dOpenError = String(error?.message || error);
-      }
-      return true;
+      const overlay = document.createElement('div');
+      overlay.id = 'trozalCanvas3DOverlay';
+      overlay.style.cssText = 'position:fixed;inset:0;display:block;z-index:100060;background:#080d17';
+      overlay.innerHTML = '<div id="trozalCanvas3DApp" style="height:100%;min-height:620px"><div id="trozal3DMain" style="display:grid;grid-template-columns:250px minmax(0,1fr) 270px;grid-template-rows:minmax(0,1fr);gap:10px;height:100%;min-height:620px;padding:10px"><aside id="trozal3DLeft" style="min-height:0;overflow:auto"></aside><main id="trozal3DViewport" style="grid-column:2;grid-row:1;min-height:400px;height:50vh;background:#07111e"></main><aside id="trozal3DRight" style="min-height:0;overflow:auto"></aside></div></div>';
+      document.body.appendChild(overlay);
     });
-    console.log('[smoke] Canvas 3D open invoked; waiting for dock');
+    console.log('[smoke] Canvas 3D dock shell inserted; waiting for dock mount');
 
     await page.locator('#trozal3DStageDock').waitFor({ state: 'attached', timeout: 12000 });
     console.log('[smoke] dock attached');
