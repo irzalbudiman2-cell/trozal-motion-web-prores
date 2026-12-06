@@ -7159,8 +7159,28 @@ function install(){
  
  function mountRegisteredPanels(){
   const entries=[
+   {name:'Engine Phase 16.15',feature:window.TrozalEnginePhase1615},
+   {name:'Engine Phase 16.16',feature:window.TROZAL_ENGINE_PHASE16_16_COMPLETION},
+   {name:'Engine Phase 16.17',feature:window.TROZAL_ENGINE_PHASE16_17},
+   {name:'Engine Phase 16.18',feature:window.TROZAL_ENGINE_PHASE16_18},
+   {name:'Engine Phase 16.19',feature:window.TROZAL_ENGINE_PHASE16_19},
+   {name:'Engine Phase 16.20',feature:window.TROZAL_ENGINE_PHASE16_20},
+   {name:'Engine Phase 16.21',feature:window.TROZAL_ENGINE_PHASE16_21},
+   {name:'Engine Phase 16.22',feature:window.TROZAL_ENGINE_PHASE16_22},
+   {name:'Engine Phase 16.23',feature:window.TROZAL_ENGINE_PHASE16_23},
+   {name:'Engine Phase 16.24',feature:window.TROZAL_ENGINE_PHASE16_24},
    {name:'Engine Phase 16.25',feature:window.TROZAL_ENGINE_PHASE16_25,panelId:'trozalEnginePhase1625Panel'},
    {name:'Engine Phase 16.26',feature:window.TROZAL_ENGINE_PHASE16_26,panelId:'trozalEnginePhase1626Panel'},
+   {name:'TC3D Stage 21',feature:window.TC3DStage21RendererInterchange},
+   {name:'TC3D Stage 22',feature:window.TROZAL_TC3D_STAGE22_IMPORT},
+   {name:'TC3D Stage 23',feature:window.TROZAL_TC3D_STAGE23},
+   {name:'TC3D Stage 24',feature:window.TROZAL_TC3D_STAGE24},
+   {name:'TC3D Stage 25',feature:window.TROZAL_TC3D_STAGE25},
+   {name:'TC3D Stage 26',feature:window.TROZAL_TC3D_STAGE26},
+   {name:'TC3D Stage 27',feature:window.TROZAL_TC3D_STAGE27},
+   {name:'TC3D Stage 28',feature:window.TROZAL_TC3D_STAGE28},
+   {name:'TC3D Stage 29',feature:window.TROZAL_TC3D_STAGE29},
+   {name:'TC3D Stage 30',feature:window.TROZAL_TC3D_STAGE30},
    {name:'TC3D Stage 31',feature:window.TROZAL_TC3D_STAGE31,panelId:'tc3dStage31RuntimePanel'},
    {name:'TC3D Stage 32',feature:window.TROZAL_TC3D_STAGE32,panelId:'tc3dStage32InterchangePanel'}
   ];
@@ -7172,9 +7192,10 @@ function install(){
      console.error('[TROZAL Canvas 3D module missing]',entry.name);
      return;
     }
-    entry.feature.mountPanel();
-    mountStatus[entry.name]=document.getElementById(entry.panelId)?'MOUNTED':'PANEL_NOT_MOUNTED';
-    if(mountStatus[entry.name]!=='MOUNTED')console.error('[TROZAL Canvas 3D mount failed]',entry.name);
+    const result=entry.feature.mountPanel();
+    const mounted=entry.panelId?!!document.getElementById(entry.panelId):result!==false;
+    mountStatus[entry.name]=mounted?'MOUNTED':(result===false?'ALREADY_MOUNTED_OR_HOST_UNAVAILABLE':'PANEL_NOT_MOUNTED');
+    if(entry.panelId&&!mounted)console.error('[TROZAL Canvas 3D mount failed]',entry.name);
    }catch(error){
     mountStatus[entry.name]='ERROR';
     console.error('[TROZAL Canvas 3D panel mount]',entry.name,error);
