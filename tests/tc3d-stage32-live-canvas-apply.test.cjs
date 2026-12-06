@@ -16,6 +16,7 @@ test('applies universal scene objects to the active Canvas 3D project',async()=>
  assert.equal(result.applied,true);
  assert.equal(result.objectsApplied,1);
  assert.equal(result.animatedObjects,1);
+ assert.equal(result.materialsApplied,1);
  assert.equal(applied.version,2);
  assert.equal(applied.objects.length,1);
  assert.equal(applied.objects[0].id,'hero');
