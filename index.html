@@ -7243,12 +7243,10 @@ function install(){
   scan();
   host.dataset.featureMountStatus=JSON.stringify(mountStatus);
  }
- scan();
  host.dataset.ready='1';
- /* Mount feature panels after the observer callback returns. This keeps Canvas 3D
-    shell creation responsive and prevents the full feature registry from blocking
-    the UI while the dock host is being inserted. Retry for deferred feature scripts. */
- [0,120,400,1000,2200].forEach(delay=>setTimeout(()=>{mountRegisteredPanels();scan();},delay));
+ /* Keep all document-wide panel discovery out of the DOM installer callback. The
+    boot MutationObserver must return immediately after the dock shell is inserted. */
+ [0,120,400,1000,2200].forEach(delay=>setTimeout(()=>{scan();mountRegisteredPanels();scan();},delay));
  return true;
 }
 window.TROZAL_INSTALL_ENGINE_TC3D_DOCK=install;
