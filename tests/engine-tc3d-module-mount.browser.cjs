@@ -85,7 +85,15 @@ const path = require('node:path');
     console.log('[smoke] dock DOM immediately', JSON.stringify(await inspectDock()));
     await page.waitForTimeout(200);
     console.log('[smoke] dock DOM after mount timers', JSON.stringify(await inspectDock()));
-    await page.locator('#trozal3DStageDock').waitFor({ state: 'attached', timeout: 5000 });
+    const locatorCounts = {
+      body: await page.locator('body').count(),
+      section: await page.locator('section').count(),
+      idSelector: await page.locator('[id="trozal3DStageDock"]').count(),
+      attributeSelector: await page.locator('[id="trozal3DStageDock"]').count()
+    };
+    console.log('[smoke] Playwright selector counts', JSON.stringify(locatorCounts));
+    assert.equal(locatorCounts.attributeSelector, 1, 'Playwright attribute selector must see dock: ' + JSON.stringify(locatorCounts));
+    await page.locator('[id="trozal3DStageDock"]').waitFor({ state: 'attached', timeout: 5000 });
     console.log('[smoke] dock attached');
     await page.waitForFunction(() => {
       const host = document.getElementById('trozal3DStageDock');
@@ -101,7 +109,7 @@ const path = require('node:path');
     }, null, { timeout: 12000 });
     console.log('[smoke] latest feature panels mounted');
 
-    const dock = page.locator('#trozal3DStageDock');
+    const dock = page.locator('[id="trozal3DStageDock"]');
     const dockVisibility = await dock.evaluate(el => {
       const r = el.getBoundingClientRect();
       const list = el.querySelector('.ted-panels');
