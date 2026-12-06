@@ -26,3 +26,17 @@ test('applies universal scene objects to the active Canvas 3D project',async()=>
 test('refuses to claim a live scene application when Canvas 3D APIs are unavailable',async()=>{
  await assert.rejects(()=>api.applyToCanvas(api.createPackage(scene),{canvas:{}}),/canvas3d-project-apply-api-unavailable/);
 });
+
+test('switches the active Canvas 3D renderer through its verified runtime API',async()=>{
+ let active='canvas2d';
+ const canvas={
+  getProject:()=>({objects:[]}),
+  applyProjectAsync:async()=>{},
+  setRenderer:async backend=>{active=backend;},
+  get status(){return{renderer:active};}
+ };
+ const result=await api.applyToCanvas(api.createPackage(scene,{backend:'webgl2'}),{canvas});
+ assert.equal(result.renderer.requested,'webgl2');
+ assert.equal(result.renderer.active,'webgl2');
+ assert.equal(result.renderer.applied,true);
+});
