@@ -37,7 +37,7 @@ test('legacy Engine/TC3D panel roots are explicitly routed into the preview dock
  assert.match(html,/querySelectorAll\('\.panel,\.workspace-panel,'\+legacyRootSelector\)/,'dock scans legacy roots even without generic panel classes');
 });
 test('legacy script sources are not loaded more than once',()=>{
- const sources=[...html.matchAll(/<script\\b[^>]*\\bsrc=(["'])([^"']+)\\1[^>]*>\\s*<\\/script>/gi)].map(m=>m[2]);
+ const sources=[...html.matchAll(/<script\b[^>]*\bsrc=(["'])([^"']+)\1[^>]*>\s*<\/script>/gi)].map(m=>m[2]);
  const duplicates=sources.filter((src,i)=>sources.indexOf(src)!==i);
  assert.deepEqual(duplicates,[],'duplicate script loads: '+duplicates.join(', '));
 });
