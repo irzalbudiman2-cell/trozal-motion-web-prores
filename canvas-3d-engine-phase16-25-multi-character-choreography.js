@@ -43,10 +43,10 @@ async function createCanvasRuntime(compiled,options={}){
  const doc=compiled&&compiled.format==='TROZAL-ENGINE-PHASE16-25-COMPILED'?clone(compiled):compileChoreography(compiled),clips=animationApi.createDemoClips(),clipInfo=clips.map(c=>({name:c.name,duration:Number(c.duration)||1})),actors=new Map(),created=[];
  let status=renderer.getPhase16RigStatus?renderer.getPhase16RigStatus():{},registered=new Set((status.rigs||[]).map(r=>String(r.id||r.rigId||r.name||'')));
  for(const actor of doc.characters){
-  const id=String(actor.id),fixture=rigApi.createHumanoidFixture(),workspace=rigApi.createWorkspace(fixture.rig,fixture.geometry);
+  const id=String(actor.id),resolved=typeof options.resolveRig==='function'?await options.resolveRig(actor):actor.rig&&actor.geometry?actor:null,fixture=resolved||rigApi.createHumanoidFixture();if(!fixture.rig||!fixture.geometry)throw Error('resolved-rig-missing-geometry:'+id);const workspace=rigApi.createWorkspace(fixture.rig,fixture.geometry);
   if(!registered.has(id)){await renderer.registerPhase16Rig(id,{rig:fixture.rig,geometry:fixture.geometry,color:fixture.color,transform:fixture.transform});registered.add(id);created.push(id);}
   const animator=animationApi.createRigAnimator(workspace,clips);
-  actors.set(id,{workspace,animator,clip:null,startTime:0});
+  actors.set(id,{workspace,animator,clip:null,startTime:0,rigSource:resolved?'resolved-rig-reference':'procedural-humanoid-fallback'});
   renderer.setPhase16RigPose(id,workspace.getPoseOverrides());
   const t=actor.transform||actor.position;
   if(t){const v=Array.isArray(t)?{x:Number(t[0])||0,y:Number(t[1])||0,z:Number(t[2])||0}:t;renderer.setPhase16RigTransform(id,{x:Number(v.x)||0,y:Number(v.y)||0,z:Number(v.z)||0,rx:Number(v.rx)||0,ry:Number(v.ry)||0,rz:Number(v.rz)||0,sx:Number(v.sx)||1,sy:Number(v.sy)||1,sz:Number(v.sz)||1});}
@@ -59,7 +59,7 @@ async function createCanvasRuntime(compiled,options={}){
   onEvent(e){if(typeof options.onEvent==='function')options.onEvent(e);}
  };
  const runtime=createRuntime(doc,{adapters});
- return{runtime,dispose(){for(const actor of actors.values())actor.workspace.dispose();actors.clear();for(const id of created)if(typeof renderer.removePhase16Rig==='function')renderer.removePhase16Rig(id);created.length=0;},getStatus(){return{actors:actors.size,registeredRigs:[...registered],runtime:runtime.getState()};}};
+ return{runtime,dispose(){for(const actor of actors.values())actor.workspace.dispose();actors.clear();for(const id of created)if(typeof renderer.removePhase16Rig==='function')renderer.removePhase16Rig(id);created.length=0;},getStatus(){return{actors:actors.size,registeredRigs:[...registered],rigSources:Object.fromEntries([...actors].map(([id,a])=>[id,a.rigSource])),runtime:runtime.getState()};}};
 }
 function mountPanel(){
  if(typeof document==='undefined')return false;
