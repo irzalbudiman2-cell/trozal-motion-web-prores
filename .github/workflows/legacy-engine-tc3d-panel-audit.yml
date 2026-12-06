@@ -1,0 +1,22 @@
+name: Legacy Engine and TC3D Panel Audit
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'canvas-3d-engine-phase*.js'
+      - 'tc3d-stage*.js'
+      - 'tests/legacy-engine-tc3d-panel-audit.test.cjs'
+      - '.github/workflows/legacy-engine-tc3d-panel-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  legacy-panel-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Audit legacy Engine and TC3D UI modules
+        run: node --test tests/legacy-engine-tc3d-panel-audit.test.cjs
