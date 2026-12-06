@@ -22,7 +22,25 @@ function createPackage(scene,options={}){
 function importPackage(input){const p=typeof input==='string'?JSON.parse(input):clone(input),v=validateChoreography(p);if(!v.valid)throw Error('invalid-tc3d-stage30-package:'+v.issues.map(x=>x.code).join(','));return p;}
 function exportPackage(input){return stable(importPackage(input));}
 function buildSchedule(input){const p=importPackage(input);return validateChoreography(p).schedule.map(c=>({...c,frame:Math.round(Number(c.time)*p.scene.fps)}));}
-function mountPanel(){if(typeof document==='undefined'||document.getElementById('tc3dStage30ChoreographyPanel'))return false;const host=document.getElementById('trozal3DStageDock');if(!host)return false;const p=document.createElement('section');p.id='tc3dStage30ChoreographyPanel';p.className='panel workspace-panel';p.innerHTML='<h3>TC3D Stage 30 · Multi-Character Scene Choreography</h3><p>Package characters, shared formations, synchronization markers and timed cues for portable scene handoff.</p><textarea data-scene rows="8" style="width:100%">{"id":"scene-01","fps":30,"duration":8,"characters":[{"id":"hero","rigRef":"rig://hero","role":"lead"},{"id":"partner","rigRef":"rig://partner","role":"support"}],"formations":[{"id":"opening","members":["hero","partner"],"positions":[{"x":-1,"y":0,"z":0},{"x":1,"y":0,"z":0}]}],"syncMarkers":[{"id":"start","time":0},{"id":"impact","time":3.5}],"cues":[{"id":"hero-enter","characterId":"hero","time":0,"action":"enter"},{"id":"partner-react","characterId":"partner","time":3.5,"action":"react"}]}</textarea><div><button type="button" data-build>Validate & build package</button></div><output aria-live="polite"></output>';host.appendChild(p);p.querySelector('button').addEventListener('click',()=>{try{const pkg=createPackage(JSON.parse(p.querySelector('textarea').value));p.querySelector('output').textContent=exportPackage(pkg)+'\nSchedule: '+JSON.stringify(buildSchedule(pkg));}catch(e){p.querySelector('output').textContent=e.message;}});return true;}
+function mountPanel(){
+ if(typeof document==='undefined'||document.getElementById('tc3dStage30ChoreographyPanel'))return false;
+ const host=document.getElementById('trozal3DStageDock');if(!host)return false;
+ const p=document.createElement('section');p.id='tc3dStage30ChoreographyPanel';p.className='panel workspace-panel';
+ p.style.cssText='background:linear-gradient(145deg,#123f43,#0a272d 58%,#123b3d);border:1px solid #35b7a8;border-radius:9px;color:#e7fffa;padding:12px';
+ p.innerHTML='<h3 style="color:#adfff0">TC3D Stage 30 · Multi-Character Scene Choreography</h3><p>Susun aktor, formasi bersama, marker sinkronisasi, cue berwaktu, dan jadwal frame deterministik.</p><textarea data-scene rows="8" style="width:100%;box-sizing:border-box;background:#071c23;color:#effffb;border:1px solid #286c68;border-radius:6px;padding:8px">{"id":"scene-01","fps":30,"duration":8,"characters":[{"id":"hero","rigRef":"rig://hero","role":"lead"},{"id":"partner","rigRef":"rig://partner","role":"support"}],"formations":[{"id":"opening","members":["hero","partner"],"positions":[{"x":-1,"y":0,"z":0},{"x":1,"y":0,"z":0}]}],"syncMarkers":[{"id":"start","time":0},{"id":"impact","time":3.5}],"cues":[{"id":"hero-enter","characterId":"hero","time":0,"action":"enter"},{"id":"partner-react","characterId":"partner","time":3.5,"action":"react"}]}</textarea><div style="display:flex;gap:7px;flex-wrap:wrap;margin:8px 0"><button type="button" data-build>Validate & build package</button><button type="button" data-download disabled>Download TC3D package</button></div><output data-status aria-live="polite" style="display:block;white-space:pre-wrap;overflow-wrap:anywhere;color:#b8fff0;font-size:11px"></output>';
+ host.appendChild(p);
+ let latest=null;
+ const status=p.querySelector('[data-status]'),download=p.querySelector('[data-download]');
+ p.querySelector('[data-build]').addEventListener('click',()=>{
+  try{latest=createPackage(JSON.parse(p.querySelector('[data-scene]').value));const json=exportPackage(latest);status.textContent='VALID · '+JSON.stringify(latest.manifest.stats)+'\nFrame schedule: '+JSON.stringify(buildSchedule(latest));download.disabled=false;download.dataset.payload=json;}
+  catch(e){latest=null;download.disabled=true;delete download.dataset.payload;status.textContent='INVALID · '+e.message;}
+ });
+ download.addEventListener('click',()=>{
+  const payload=download.dataset.payload;if(!payload)return;
+  const url=URL.createObjectURL(new Blob([payload],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='tc3d-stage30-choreography.json';a.click();URL.revokeObjectURL(url);
+ });
+ return true;
+}
 if(typeof document!=='undefined'){const install=()=>mountPanel();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();}
 return Object.freeze({VERSION:'30.0.0',validateChoreography,createPackage,importPackage,exportPackage,buildSchedule,mountPanel});
 });
