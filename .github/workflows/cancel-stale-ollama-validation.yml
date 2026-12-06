@@ -5,6 +5,13 @@ on:
     branches:
       - repair/legacy-engine-tc3d-dock-ollama
     paths:
+      - 'index.html'
+      - 'canvas-3d-studio.js'
+      - 'canvas-3d-engine-phase*.js'
+      - 'tc3d-stage*.js'
+      - 'tests/engine-tc3d-module-mount.browser.cjs'
+      - 'tests/canvas-3d-animation-system.browser.cjs'
+      - 'tests/engine-tc3d-recovery-contract.test.cjs'
       - '.github/workflows/cancel-stale-ollama-validation.yml'
   workflow_dispatch:
 
